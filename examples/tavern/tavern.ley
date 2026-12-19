@@ -2,10 +2,10 @@
 # it looks for scenes whose `when` is true and plays the highest-priority one.
 
 scene tavern_arrival
-  when location == tavern and not met_barkeep
+  when location == tavern
   priority 10
+  once                                    # play this scene one time only
 
-  met_barkeep = true                      # so this scene doesn't play twice
   "Rain drips from your coat as you step inside."
   "{barkeep.name} looks up. {if barkeep.hunger > 6: She looks tired and irritable.|She gives a short nod.}"
 
@@ -29,9 +29,18 @@ scene ask_about_merchant
   return
 
 scene north_road_hint
-  when knows_north_road and not north_road_hinted and location == street
+  when knows_north_road and location == street
   priority 5
+  once
 
-  north_road_hinted = true
   "You remember what Maren said. The north road is just ahead."
   continue
+
+# A way to end the game.
+scene reach_the_coast
+  when knows_north_road and location == street
+  priority 1
+  once
+
+  "The north road ends at the sea, grey and endless."
+  finish_game "The Long Road"

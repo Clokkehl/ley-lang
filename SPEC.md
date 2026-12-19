@@ -45,8 +45,11 @@ Licence: Apache 2.0.
 | 16 | Sequence breaking | Allowed for experts, behind an explicit project flag. |
 | 17 | Player agency | `hub` scenes give the player control. The compiler asks when a scene ends with no hub or continue. |
 | 18 | Inheritance | `is` (single parent, shallow) plus `has` (traits). `is`, `has`, `requires` are reserved words. |
-| 19 | Tooling | One tool, `ley`, with `check`, `format`, `fix`, `run`, `test`, `graph`, `build-rules`, `rules`. Command names are full words. (Short words inside the language, such as `fn` and `int`, are a separate question; see §15.) |
+| 19 | Tooling | One tool, `ley`, with `check`, `format`, `fix`, `run`, `test`, `graph`, `build-rules`, `rules`. Command names are full words. |
 | 20 | Custom rules | Written in pseudocode in a rules inbox file; `ley build-rules` converts them into `ley.toml`. |
+| 21 | Play once | A built-in `once` word marks a scene that can play only one time. |
+| 22 | Type names | Proper names: `int` (whole number), `double` (decimal number), `bool` (true or false), `text` (words). |
+| 23 | Ending a game | The reserved word `finish_game` ends the game. |
 
 ## 3. The game loop
 
@@ -78,6 +81,7 @@ There is no `goto`. You can only:
 | `continue` | Finish this scene and let the game loop pick what happens next. |
 | `hub` | Show options. Each option runs something and returns to the menu. |
 | `sequence` | A helper for a fixed chain of scenes (see 4.2). |
+| `finish_game` | End the game. Nothing runs after it (see 4.5). |
 
 ### 4.1 Hubs
 
@@ -124,6 +128,21 @@ If a scene ends with no `hub`, `continue` or `return`, the compiler asks:
 
 The author decides. The compiler never guesses silently.
 
+### 4.5 Ending the game
+
+A game ends when a scene uses the reserved word `finish_game`:
+
+```
+scene reach_the_coast
+  when knows_north_road and location == coast
+  once
+
+  "The sea opens out before you, grey and endless."
+  finish_game "The Long Road"
+```
+
+The optional text is the name of this ending. The playtester (§13) uses it to report which endings were reached and how often. A game can have as many endings as you like.
+
 ## 5. Scenes
 
 A scene says **when it can happen**, and what happens.
@@ -150,7 +169,16 @@ Three facts to know:
 
 - **A scene with no `when` is only reachable with `call`.** It never plays by itself. Use this for the small scenes a menu option leads to.
 - **Priority: the higher number goes first.** If two scenes could play, the one with the higher `priority` wins. Without a `priority`, a scene counts as 0.
-- **A scene can play more than once** if its `when` stays true. To stop that, have the scene set a yes/no value (like `met_barkeep = true`) and put `not met_barkeep` in its `when`. A built-in `once` word is proposed in §15.
+- **A scene can play more than once** if its `when` stays true. To make it play only one time, add the word `once`:
+
+```
+scene tavern_arrival
+  when location == tavern
+  priority 10
+  once
+```
+
+  After it has played, the game never picks it again. (If it is also reachable with `call`, `once` blocks that too.)
 
 ## 6. Simulation
 
@@ -213,13 +241,18 @@ Everything in this section is optional. A complete game can be written with scen
 Types let the compiler catch mistakes for you, and you can add them whenever you like, or never. Without them it works out what it can. All of these are valid:
 
 ```
-gold = 10                       # inferred as a whole number
+gold = 10                       # inferred as a whole number (int)
 location: Place = tavern        # annotated
-trust: int[0..100] = 50         # a number limited to a range
+trust: int[0..100] = 50         # a whole number limited to a range
+price: double = 2.5             # a number with a decimal part
+met_king: bool = false          # true or false
+name: text = "Maren"           # words
 enum Place = tavern | street | market
 ```
 
 Strictness is set per project: `relaxed` (type problems are hints), `standard` (clear contradictions are errors), `strict` (everything must be annotated).
+
+The four basic types are `int` (whole numbers), `double` (numbers with a decimal part), `bool` (true or false) and `text` (words). Ranges work on both number types, for example `double[0.0..1.0]`.
 
 ### 7.2 Functions
 
@@ -250,7 +283,7 @@ Lists and maps are built in. Sets and queues are planned. Exact syntax is settle
 
 ### 7.5 Reserved words
 
-`scene`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `if`, `else`, `for`, `each`, `in`, `match`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+`scene`, `once`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `if`, `else`, `for`, `each`, `in`, `match`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
 
@@ -392,17 +425,14 @@ Failures use the same codes as the linter (for example `F011: reached by 0 of 10
 ## 15. Open questions
 
 1. Date and time model: abstract ticks, or calendar days with time of day. (Examples assume "every day" is one tick.)
-2. A built-in `once` word for scenes that should play only one time, replacing the "set a flag" pattern in §5.
-3. Short words inside the language: keep `fn`, `int`, `bool`, or use plain forms (`function`, `number`, `yes/no`)? Authors may find the plain forms friendlier.
-4. A "how a game ends" construct (an `end` scene or `finish` word) and how it appears to the player.
-5. What authors see on screen when playing: the player-facing format, and an example of play output.
-6. Randomness: scene tie-breaking and `{a|b|c}` variants use the same seeded source, but variants should be documented separately from tie-breaking.
-7. Relationship data model (per-pair values such as `trust[a][b]`).
-8. Module and namespace rules across files.
-9. Event payload typing.
-10. Localisation: where text strings live.
-11. Exact grammar for inline conditionals and variants.
-12. Whether to include `is` inheritance in v1 or traits only (currently: included, first to cut if scope grows).
-13. Sets, queues, and other data structures.
-14. Accessibility: screen-reader-friendly output for the player and the editor.
-15. Pronunciation note in the README ("lay").
+2. What authors see on screen when playing: the player-facing format, and an example of play output.
+3. Randomness: scene tie-breaking and `{a|b|c}` variants use the same seeded source, but variants should be documented separately from tie-breaking.
+4. Relationship data model (per-pair values such as `trust[a][b]`).
+5. Module and namespace rules across files.
+6. Event payload typing.
+7. Localisation: where text strings live.
+8. Exact grammar for inline conditionals and variants.
+9. Whether to include `is` inheritance in v1 or traits only (currently: included, first to cut if scope grows).
+10. Sets, queues, and other data structures.
+11. Accessibility: screen-reader-friendly output for the player and the editor.
+12. Pronunciation note in the README ("lay").

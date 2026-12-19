@@ -14,9 +14,7 @@ Npc barkeep                               # one specific Npc
 
 location: Place = tavern
 gold: int = 10
-met_barkeep: bool = false                 # yes/no
-knows_north_road: bool = false
-north_road_hinted: bool = false
+knows_north_road: bool = false            # true or false
 
 # Rules: the world changes by itself at every tick (one day).
 rule hunger_grows

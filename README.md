@@ -81,6 +81,9 @@ ley run
 | **return** | This scene is done; go back to whoever called it. |
 | **continue** | This scene is done; let the game decide what happens next. |
 | **priority** | When several scenes could happen, the highest number goes first. |
+| **once** | Put it in a scene to make it play only one time. |
+| **finish_game** | Ends the game. You can name the ending: `finish_game "The Long Road"`. |
+| **int, double, bool, text** | The four kinds of value: whole number, number with a decimal part, true/false, words. You never have to write them down; Ley works them out. |
 | **entity** | A kind of thing in the world, such as a person, with its own facts (hunger, trust). |
 | **rule** | A change the world makes by itself, such as "every day, hunger goes up." |
 | **tick** | One step of time. By default, one day. |
