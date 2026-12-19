@@ -13,6 +13,7 @@ Suites:
   fuzz       damaged copies of every example must give a clean error or finish, never crash or hang
   differential the plain grammar checker and the interpreter's parser must agree on every damaged copy too
   limits     the safety limits must stop runaway programs with a clear message
+  saves      a save loaded at any choice point finishes the game exactly as the original run did
   rust       the Rust parser (core/) gives the same verdict and message as the Python checker on every input
   tools      `ley format` is stable and meaning-preserving, `ley fix` keeps behaviour, `import` is safe
   bench      a big simulation must finish inside a time budget
@@ -540,8 +541,55 @@ def suite_rust(per_file=40):
     return bad, f"{len(corpus)} inputs agree between Python and Rust"
 
 
+def suite_saves():
+    """A save is the seed plus the player's choices. Loading it at ANY choice point and finishing the game the same way
+    must end exactly where the original run ended."""
+    import json
+    import tempfile
+    bad = n = 0
+    ley = os.path.join(ROOT, "proto", "ley.py")
+    tmp = tempfile.mkdtemp()
+    names = ["examples/hollowmere", "examples/tavern", "examples/reference/44-goal-testing/complex", "examples/reference/02-hubs/complex"]
+    for name in names:
+        path = os.path.join(ROOT, name)
+        if not os.path.isdir(path):
+            continue
+        for seed in (3, 11):
+            full = os.path.join(tmp, "full.json")
+            r = subprocess.run([sys.executable, "-I", ley, "run", path, "--seed", str(seed), "--save", full], capture_output=True, text=True)
+            last = [l for l in r.stdout.splitlines() if l.startswith("[")][-1]
+            data = json.load(open(full))
+            ch = data["choices"]
+            cuts = sorted({0, 1, len(ch) // 2, max(len(ch) - 1, 0)} & set(range(len(ch) + 1))) if ch else []
+            for k in cuts:
+                n += 1
+                part = dict(data, choices=ch[:k])
+                json.dump(part, open(os.path.join(tmp, "part.json"), "w"))
+                rest = "".join(f"{c}\n" for c in ch[k:])
+                r2 = subprocess.run([sys.executable, "-I", ley, "run", path, "--load", os.path.join(tmp, "part.json")],
+                                    input=rest, capture_output=True, text=True)
+                last2 = [l for l in r2.stdout.splitlines() if l.startswith("[")][-1:] or ["(none)"]
+                if last2[0] != last:
+                    print(f"  FAIL {name} seed {seed} resumed after {k}/{len(ch)} choices: `{last2[0]}` instead of `{last}`")
+                    bad += 1
+    # a save made for a different version of the game is refused
+    import shutil
+    proj = os.path.join(tmp, "p")
+    shutil.copytree(os.path.join(ROOT, "examples", "hollowmere"), proj)
+    s0 = os.path.join(tmp, "s0.json")
+    subprocess.run([sys.executable, "-I", ley, "run", proj, "--seed", "1", "--save", s0], capture_output=True, text=True)
+    open(os.path.join(proj, "extra.ley"), "w").write("# changed\n")
+    r3 = subprocess.run([sys.executable, "-I", ley, "run", proj, "--load", s0], capture_output=True, text=True)
+    n += 1
+    if "has changed" not in r3.stderr:
+        print("  FAIL a save for a changed game was not refused")
+        bad += 1
+    shutil.rmtree(tmp)
+    return bad, f"{n} save/load checks"
+
+
 SUITES = {"golden": suite_golden, "turing": suite_turing, "determinism": suite_determinism, "errors": suite_errors,
-          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "tools": suite_tools, "rust": suite_rust, "bench": suite_bench}
+          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "tools": suite_tools, "rust": suite_rust, "saves": suite_saves, "bench": suite_bench}
 
 
 def main():

@@ -1,0 +1,146 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Ley",
+  "scopeName": "source.ley",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#declaration" },
+    { "include": "#header-clause" },
+    { "include": "#statement" },
+    { "include": "#expression" }
+  ],
+  "repository": {
+    "comment": {
+      "match": "#.*$",
+      "name": "comment.line.number-sign.ley"
+    },
+    "declaration": {
+      "patterns": [
+        {
+          "match": "^\\s*(scene)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": { "1": { "name": "keyword.declaration.scene.ley" }, "2": { "name": "entity.name.function.scene.ley" } }
+        },
+        {
+          "match": "^\\s*(rule|modifier|sequence|event)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": { "1": { "name": "keyword.declaration.ley" }, "2": { "name": "entity.name.function.ley" } }
+        },
+        {
+          "match": "^\\s*(entity|trait|record|enum|relation)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": { "1": { "name": "keyword.declaration.type.ley" }, "2": { "name": "entity.name.type.ley" } }
+        },
+        {
+          "match": "^\\s*(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": { "1": { "name": "keyword.declaration.function.ley" }, "2": { "name": "entity.name.function.ley" } }
+        },
+        {
+          "match": "^\\s*(import)\\s+([A-Za-z_][A-Za-z0-9_.]*)(?:\\s+(as)\\s+([A-Za-z_][A-Za-z0-9_]*))?",
+          "captures": { "1": { "name": "keyword.control.import.ley" }, "2": { "name": "entity.name.namespace.ley" }, "3": { "name": "keyword.control.import.ley" }, "4": { "name": "entity.name.namespace.ley" } }
+        },
+        {
+          "match": "\\b(is|has|requires|between|symmetric)\\b",
+          "name": "keyword.other.declaration.ley"
+        }
+      ]
+    },
+    "header-clause": {
+      "patterns": [
+        {
+          "match": "^\\s*(when|whenever|priority|once|cooldown|chance|tag|takes|unless|on\\s+event|every)\\b",
+          "name": "keyword.other.clause.ley"
+        }
+      ]
+    },
+    "statement": {
+      "patterns": [
+        {
+          "match": "\\b(if|else|unless|for|each|in|while|repeat|times|stop|skip|match|hub|first_time|after|where|by)\\b",
+          "name": "keyword.control.ley"
+        },
+        {
+          "match": "\\b(return|continue|finish_game|call|fire|force|next|todo|at)\\b",
+          "name": "keyword.control.flow.ley"
+        },
+        {
+          "match": "\\b(gain|gains|lose|loses|lasting|until)\\b",
+          "name": "keyword.other.effect.ley"
+        },
+        {
+          "match": "\\bhint\\b(?=\\s*\")",
+          "name": "keyword.other.hint.ley"
+        }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        { "include": "#string" },
+        { "include": "#percent" },
+        { "include": "#number" },
+        {
+          "match": "\\b(true|false)\\b",
+          "name": "constant.language.boolean.ley"
+        },
+        {
+          "match": "\\b(and|or|not|of)\\b",
+          "name": "keyword.operator.word.ley"
+        },
+        {
+          "match": "\\b(int|double|bool|text|list|set|map|stack|queue|deque|pqueue|counter|grid)\\b(?=\\s*(\\[|=|,|\\)|$))",
+          "name": "storage.type.ley"
+        },
+        {
+          "match": "\\b([A-Z][A-Za-z0-9_]*)\\b",
+          "name": "entity.name.type.ley"
+        },
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(?=\\s*\\()",
+          "name": "support.function.ley"
+        },
+        {
+          "match": "(?<=\\.)[A-Za-z_][A-Za-z0-9_]*",
+          "name": "variable.other.property.ley"
+        },
+        {
+          "match": "\\?\\?|\\.\\.|->|==|!=|<=|>=|\\+=|-=|\\*=|/=|[-+*/%<>=|]",
+          "name": "keyword.operator.ley"
+        }
+      ]
+    },
+    "number": {
+      "match": "\\b[0-9]+(\\.[0-9]+)?\\b",
+      "name": "constant.numeric.ley"
+    },
+    "percent": {
+      "match": "\\b[0-9]+(\\.[0-9]+)?%(?![A-Za-z0-9_(.-])",
+      "name": "constant.numeric.percent.ley"
+    },
+    "string": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.ley",
+      "patterns": [
+        { "match": "\\\\[\"\\\\n{}|]", "name": "constant.character.escape.ley" },
+        { "include": "#interpolation" }
+      ]
+    },
+    "interpolation": {
+      "begin": "\\{",
+      "end": "\\}",
+      "name": "meta.interpolation.ley",
+      "beginCaptures": { "0": { "name": "punctuation.section.interpolation.begin.ley" } },
+      "endCaptures": { "0": { "name": "punctuation.section.interpolation.end.ley" } },
+      "patterns": [
+        { "match": "\\b(cycle|stick)(?=:)", "name": "keyword.other.variant.ley" },
+        { "match": "\\b(if|else)\\b", "name": "keyword.control.ley" },
+        { "match": "[:|]", "name": "punctuation.separator.interpolation.ley" },
+        { "include": "#string-nested" },
+        { "include": "#expression" }
+      ]
+    },
+    "string-nested": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.nested.ley",
+      "patterns": [ { "include": "#interpolation" } ]
+    }
+  }
+}

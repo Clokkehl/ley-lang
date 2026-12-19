@@ -1,0 +1,52 @@
+{
+  "name": "ley-lang",
+  "displayName": "Ley",
+  "description": "Syntax highlighting and error checking for the Ley interactive fiction language",
+  "version": "0.0.1",
+  "publisher": "clokkehl",
+  "license": "Apache-2.0",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages", "Linters"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:ley"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "ley",
+        "aliases": ["Ley", "ley"],
+        "extensions": [".ley"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "ley",
+        "scopeName": "source.ley",
+        "path": "./syntaxes/ley.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Ley",
+      "properties": {
+        "ley.checker": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the `ley-check` program (built from core/). Leave empty to look for core/target/release/ley-check in the workspace, then fall back to python3 tools/check_grammar.py."
+        },
+        "ley.python": {
+          "type": "string",
+          "default": "python3",
+          "description": "Python used for the fallback checker."
+        },
+        "ley.checkOnType": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check while you type (not only when you save)."
+        }
+      }
+    },
+    "commands": [
+      { "command": "ley.checkNow", "title": "Ley: Check this file" }
+    ]
+  }
+}

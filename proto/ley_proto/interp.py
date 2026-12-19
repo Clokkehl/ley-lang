@@ -354,6 +354,7 @@ class Game:
         self.site_rngs = {}
         self.depth = 0
         self.out_chars = 0
+        self.choice_log = []
         self.sched_seq = 0
         self.temp = []                      # temporary effects (`lasting`, `until`)
         self.rule_names = set()
@@ -1306,6 +1307,7 @@ class Game:
             k = self.rngs["player"].randrange(len(texts))
         else:
             k = self.chooser(texts, self)
+        self.choice_log.append(k + 1)         # the save file is this list plus the seed (the language is deterministic)
         self.say("  > " + texts[k])
         return k
 

@@ -58,6 +58,7 @@ python3 -I tools/run_reference.py                 # every example: finished, ide
 python3 -I tools/run_tests.py                     # golden, Turing, determinism, errors, fuzz, differential, limits, bench (CI runs this)
 python3 -I tools/run_tests.py --update golden     # only after a deliberate output change; review the diff
 python3 proto/ley.py test examples/hollowmere --runs 100
+python3 proto/ley.py run PROJECT --play         # type `save FILE` at any prompt; resume with --load FILE (saves = seed + choices)
 python3 proto/ley.py graph PROJECT                # lints: F (flow), S (suggestions), T (tags/types), N (todo)
 python3 proto/ley.py test PROJECT --goal ending:NAME   # search the player's choices
 ```

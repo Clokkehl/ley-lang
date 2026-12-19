@@ -96,6 +96,7 @@ Licence: Apache 2.0.
 | 67 | `every N days` and `every_nth(N)` differ on purpose | `every 5 days` fires 5 days after the last time it fired (days 6, 11, ...). `every_nth(5)` is true when the day number is a multiple of 5 (5, 10, ...). The first is a rhythm from the start, the second is a calendar position. Use the one that says what you mean. |
 | 68 | Libraries | `import combat as fight` reads `libs/combat.ley` (`import a.b` reads `libs/a/b.ley`). Everything it declares comes in as `fight.name`, in the library and in your code, so a library cannot clash with the game or another library. Libraries may import libraries. A typo like `fight.hpp` is an error naming the library. `libs/` files are never part of the game's own namespace. |
 | 69 | `ley format` and `ley fix` | `format` changes layout only (trailing spaces, blank lines, one blank line before each top-level declaration) and refuses to write unless the token stream is unchanged; running it twice gives the same file. `fix` applies the linter suggestions that have one obvious rewrite (S001, S003, S004), only writes a file that still parses, and keeps comments. `--check` lists what would change and exits 1. |
+| 70 | Saves are replays | A save is the seed plus the player's choices plus a fingerprint of the source; resuming replays them. Possible at every choice point; a changed game refuses an old save unless forced; snapshots come later as an optimisation only. See §12. |
 
 ## 3. The game loop
 
@@ -629,9 +630,13 @@ The compiler writes a graph of the whole game. The IDE draws it; the CLI can pri
 
 ## 12. Saves
 
-- **Snapshots** for loading games.
-- **Replay logs** for bug reports and the tester.
-- **Migrations:** structural fixes write a migration so old saves keep working.
+A game can be saved **at any moment the player can act** (every choice, which is every moment a save could mean anything), resumed exactly, and replayed anywhere.
+
+- **The save file is the seed plus the player's choices** (`.leysave`, JSON), plus a fingerprint of the game's source. Because the language is deterministic (decision rows 52 to 65), replaying the same choices from the same seed rebuilds the exact same state, including every random roll, every pending `after`, every cooldown and every history count. Nothing else needs saving, so a save can never miss a variable, and one mechanism covers saving, resuming, bug reports ("here is a save that crashes") and the tester's replays.
+- **Resuming** replays the choices silently, then shows the last scene and carries on. Prototype: `ley run PROJECT --play` and type `save FILE` at any prompt; `ley run PROJECT --load FILE` resumes; `--save FILE` on any run (even a random or scripted one) writes the save when it ends, including when it stops on an error.
+- **A changed game refuses the save** unless told otherwise (`--force-load`), because replaying old choices through new rules can go somewhere else. **Migrations:** a fix that changes the game writes a migration (for example "choice 14 used to be option 3, now option 4") so old saves keep working.
+- **Fast loading (later):** replaying a 2,000-choice game takes a moment. The Rust core will also write **snapshots**: the complete state at a choice point (variables, instances, random-generator states, the due-list, history) so a load does not replay. A snapshot is only an optimisation: it carries the choices too, so it can always be rebuilt. This is one reason the random generator must be a small fixed algorithm whose state can be written down (row 65).
+- **Cloud and browser saves** are the same file; the WASM build keeps it in local storage or hands it to the host game.
 
 ## 13. Testing
 

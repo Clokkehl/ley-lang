@@ -1272,7 +1272,7 @@ def main(argv):
     status = 0
     for path in argv:
         try:
-            check(open(path, encoding="utf-8").read())
+            check(sys.stdin.read() if path == "-" else open(path, encoding="utf-8").read())
             print(f"ok    {path}")
         except LeyError as e:
             status = 1

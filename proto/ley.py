@@ -41,25 +41,116 @@ def scripted(choices):
     return pick
 
 
+SAVE_FORMAT = 1
+
+
+def program_fingerprint(path):
+    """A hash of every source file and ley.toml, so a save can tell when the game has changed since it was made."""
+    import glob
+    import hashlib
+    h = hashlib.sha256()
+    if os.path.isdir(path):
+        files = sorted(glob.glob(os.path.join(path, "**", "*.ley"), recursive=True)) + [os.path.join(path, "ley.toml")]
+    else:
+        files = [path, os.path.join(os.path.dirname(path) or ".", "ley.toml")]
+    for fp in files:
+        if os.path.exists(fp):
+            h.update(os.path.relpath(fp, path if os.path.isdir(path) else os.path.dirname(path) or ".").encode())
+            h.update(open(fp, "rb").read())
+    return h.hexdigest()
+
+
+def write_save(path_out, project, g, seed):
+    data = {"ley_save": SAVE_FORMAT, "seed": seed if seed is not None else g.cfg.seed, "choices": list(g.choice_log),
+            "program": program_fingerprint(project), "tick": g.tick_no, "scenes": g.scene_count, "ending": g.ending}
+    with open(path_out, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+
+
+def read_save(path_in):
+    with open(path_in, encoding="utf-8") as f:
+        data = json.load(f)
+    if data.get("ley_save") != SAVE_FORMAT:
+        raise LeyError(f"{path_in} is not a Ley save file this version understands", 0)
+    return data
+
+
+def interactive_with_save(project, seed):
+    """Type a number to choose. Type `save FILE` to save at this exact moment, `quit` to stop."""
+    def pick(texts, game):
+        for i, t in enumerate(texts, 1):
+            print(f"  {i}. {t}")
+            if game.hints and game.hints[i - 1]:
+                print(f"       {game.hints[i - 1]}")
+        while True:
+            try:
+                line = input("> ").strip()
+            except EOFError:
+                raise SystemExit(0)
+            if line.startswith("save"):
+                target = line[4:].strip() or "game.leysave"
+                write_save(target, project, game, seed)
+                print(f"  (saved to {target}; load it with --load {target})")
+                continue
+            if line == "quit":
+                raise SystemExit(0)
+            try:
+                k = int(line)
+                if 1 <= k <= len(texts):
+                    return k - 1
+            except ValueError:
+                pass
+            print("  Please type one of the numbers (or `save FILE`, or `quit`).")
+    return pick
+
+
 def interactive(texts, game):
-    for i, t in enumerate(texts, 1):
-        print(f"  {i}. {t}")
-        if game.hints and game.hints[i - 1]:
-            print(f"       {game.hints[i - 1]}")
-    while True:
-        try:
-            k = int(input("> "))
-            if 1 <= k <= len(texts):
-                return k - 1
-        except ValueError:
-            pass
-        print("  Please type one of the numbers.")
+    return interactive_with_save(None, None)(texts, game)
 
 
 def cmd_run(a):
-    chooser = interactive if a.play else (scripted([int(x) for x in a.choices.split(",")]) if a.choices else None)
-    g = make_game(a.project, a.seed, chooser, echo=print)
-    g.run()
+    seed = a.seed
+    replay = []
+    if a.load:
+        data = read_save(a.load)
+        if data["program"] != program_fingerprint(a.project) and not a.force_load:
+            raise LeyError("the game has changed since this save was made, so replaying it could go somewhere else. "
+                           "Use --force-load to try anyway.", 0)
+        seed = data["seed"]
+        replay = list(data["choices"])
+        a.play = True
+    live = interactive_with_save(a.project, seed) if a.play else None
+    fixed = scripted([int(x) for x in a.choices.split(",")]) if a.choices else None
+    base = live or fixed or (lambda t, g_: g_.rngs["player"].randrange(len(t)))
+    state = {"left": list(replay), "resume": False}
+
+    def recap(g_):
+        g_.echo = print
+        start = max([i for i, l in enumerate(g_.out) if l.startswith("--- ")] or [0])
+        print(f"[resumed at {g_.cfg.tick_name} {g_.tick_no}, after {len(replay)} choices]")
+        for l in g_.out[start:]:
+            print(l)
+
+    def chooser(texts, game):
+        if state["left"]:
+            k = state["left"].pop(0)
+            state["resume"] = not state["left"]
+            return min(max(k - 1, 0), len(texts) - 1)
+        if state["resume"]:
+            state["resume"] = False
+            recap(game)
+        return base(texts, game)
+
+    g = make_game(a.project, seed, chooser, echo=None if replay else print)
+    try:
+        g.run()
+    finally:
+        if a.save:
+            write_save(a.save, a.project, g, seed)
+            print(f"[save written to {a.save}]")
+    if replay and g.echo is None:
+        recap(g)
     print(f"\n[{g.stop}] ending: {g.ending}  ticks: {g.tick_no}  scenes: {g.scene_count}")
     for (code, msg), n in g.warnings.items():
         print(f"  {code}: {msg} (x{n})")
@@ -283,6 +374,9 @@ def main():
     r.add_argument("--seed", type=int)
     r.add_argument("--choices")
     r.add_argument("--play", action="store_true")
+    r.add_argument("--save", help="write a save file when the run ends (or when it stops with an error)")
+    r.add_argument("--load", help="resume from a save file (continues interactively)")
+    r.add_argument("--force-load", action="store_true")
     t = sub.add_parser("test")
     t.add_argument("project")
     t.add_argument("--runs", type=int, default=200)

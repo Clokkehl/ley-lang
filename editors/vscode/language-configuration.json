@@ -1,0 +1,19 @@
+{
+  "comments": { "lineComment": "#" },
+  "brackets": [["(", ")"], ["[", "]"], ["{", "}"]],
+  "autoClosingPairs": [
+    { "open": "(", "close": ")" },
+    { "open": "[", "close": "]" },
+    { "open": "{", "close": "}" },
+    { "open": "\"", "close": "\"", "notIn": ["comment"] }
+  ],
+  "surroundingPairs": [["(", ")"], ["[", "]"], ["{", "}"], ["\"", "\""]],
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(scene|rule|entity|fn|trait|record|modifier|sequence|hub|if|else|else\\s+if|unless|for\\s+each|while|repeat|after|match|first_time|when|every|on|whenever)\\b[^#]*$|^\\s*\".*\"\\s*(if\\s.*|unless\\s.*)?$",
+    "decreaseIndentPattern": "^\\s*else\\b"
+  },
+  "onEnterRules": [
+    { "beforeText": "^\\s*(scene|rule|entity|fn|trait|record|modifier|sequence|hub|if|else|unless|for\\s+each|while|repeat|after|match|first_time)\\b[^#]*$", "action": { "indent": "indent" } }
+  ],
+  "folding": { "offSide": true }
+}

@@ -5,7 +5,13 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     let mut status = ExitCode::SUCCESS;
     for path in std::env::args().skip(1) {
-        match std::fs::read_to_string(&path) {
+        let read = if path == "-" {
+            let mut buf = String::new();
+            std::io::Read::read_to_string(&mut std::io::stdin(), &mut buf).map(|_| buf)
+        } else {
+            std::fs::read_to_string(&path)
+        };
+        match read {
             Ok(src) => match ley_core::check(&src) {
                 Ok(()) => println!("ok    {}", path),
                 Err(e) => {
