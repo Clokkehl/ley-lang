@@ -50,7 +50,7 @@ Licence: Apache 2.0.
 | 21 | Play once | A built-in `once` word marks a scene that can play only one time. |
 | 22 | Type names | Proper names: `int` (whole number), `double` (decimal number), `bool` (true or false), `text` (words). |
 | 23 | Ending a game | The reserved word `finish_game` ends the game. |
-| 24 | Time | The base unit is the `tick`. Each project can name its tick and define bigger units in `ley.toml` (see 6.2). |
+| 24 | Time | The base unit is the `tick`. Each project can name its tick and define bigger units in `ley.toml` (see 6.1). |
 | 25 | What the player sees | Story text and a list of choices, like Twine or ChoiceScript (see 8.1). |
 
 ## 3. The game loop
@@ -209,12 +209,12 @@ rule betrayal
 
 Reading it aloud: "Every day, for each person who is an Npc, add 1 to their hunger." The word after `each` (here `person`) is just a name for whoever the rule is working on at that moment. In a scene you refer to one specific person by name (`barkeep.hunger`); in a rule you usually mean everyone of a kind.
 
-- **Tick rules** (`every tick`, or `every day` once you have named your tick) run as time passes. See 6.2.
+- **Tick rules** (`every tick`, or `every day` once you have named your tick) run as time passes. See 6.1.
 - **Event rules** (`on event ...`) react to things that happen. The names in brackets, `(attacker, victim)`, are details the event carries with it, for the rule to use. *Advanced.*
 - **Priority** decides which rule wins when two want the same value. As with scenes, the higher number goes first.
 - **Scripted NPCs.** While a hand-written scene is running for an NPC, the sim leaves them alone. The inspector shows a "scripted" flag.
 
-### 6.2 Time
+### 6.1 Time
 
 Time moves in **ticks**. A tick is whatever you decide: a day, a turn, a cycle. You name it once in `ley.toml`:
 
@@ -230,7 +230,7 @@ The word **event** is kept for things that happen (`on event faction_attacked`),
 
 What makes time pass is not decided yet. The proposal is that time advances only when a scene says so (`advance 1 day`, `advance 3 ticks`), with an optional project-wide default, and that the compiler warns when a hub can loop forever without advancing time (see §15).
 
-### 6.1 Inheritance and traits (*Advanced*)
+### 6.2 Inheritance and traits (*Advanced*)
 
 ```
 entity Guard is Npc
@@ -446,7 +446,7 @@ Failures use the same codes as the linter (for example `F011: reached by 0 of 10
 
 ## 15. Open questions
 
-1. What makes time pass: the proposal in 6.2 (scenes say `advance`, with an optional project default) needs confirming, along with the warning for hubs that never advance time.
+1. What makes time pass: the proposal in 6.1 (scenes say `advance`, with an optional project default) needs confirming, along with the warning for hubs that never advance time.
 2. An optional stats screen in the player (as ChoiceScript has), and how authors choose which values it shows.
 3. Randomness: scene tie-breaking and `{a|b|c}` variants use the same seeded source, but variants should be documented separately from tie-breaking.
 4. Relationship data model (per-pair values such as `trust[a][b]`).
