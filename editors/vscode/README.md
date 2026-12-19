@@ -45,5 +45,6 @@ Not yet tested inside a real VS Code window, only syntax-checked and smoke-teste
 
 ## Colours
 
-Ley colours scenes, kinds, functions, keywords, effects, text, interpolations, numbers and percentages with separate scopes, so any theme shows them.
-For the full rainbow, pick **Ley Rainbow (dark)** or **Ley Rainbow (light)**: Command Palette, "Preferences: Color Theme".
+The rainbow colours are on by default for `.ley` files, in whatever theme you use (a bright set for dark themes, a deeper set for light themes).
+They only touch Ley's own scopes, never other languages. To turn them off, override `editor.tokenColorCustomizations` in your settings.
+For the full look including the background, pick **Ley Rainbow (dark)** or **Ley Rainbow (light)** under "Preferences: Color Theme".
