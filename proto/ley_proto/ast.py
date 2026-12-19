@@ -240,6 +240,8 @@ class HubOption:
     body: list
     line: int
     hint: Any = None
+    needs: Any = None        # `needs COND`: shown but locked until true
+    once: bool = False       # `once`: gone after it has been chosen
 
 
 @dataclass

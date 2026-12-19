@@ -109,7 +109,7 @@ def stmt_exprs(s):
     if isinstance(s, A.Match):
         return [s.subject]
     if isinstance(s, A.Hub):
-        return [o.text for o in s.options] + [o.guard for o in s.options if o.guard]
+        return [o.text for o in s.options] + [o.guard for o in s.options if o.guard] + [o.needs for o in s.options if o.needs]
     if isinstance(s, A.Finish):
         return [s.text] if s.text else []
     if isinstance(s, A.Return):

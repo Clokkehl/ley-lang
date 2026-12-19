@@ -171,6 +171,8 @@ pub struct Game {
     pub seq: HashMap<String, Vec<String>>,
     pub in_call: bool,
     pub hints: Vec<Option<String>>,
+    pub used_options: HashSet<usize>,
+    pub locked: Vec<(String, String)>,
 }
 
 pub fn pyrepr_str(s: &str) -> String {
@@ -273,6 +275,8 @@ impl Game {
             seq: HashMap::new(),
             in_call: false,
             hints: vec![],
+            used_options: HashSet::new(),
+            locked: vec![],
         };
         g.build(items).map_err(|s| match s {
             Sig::Err(e) => e,

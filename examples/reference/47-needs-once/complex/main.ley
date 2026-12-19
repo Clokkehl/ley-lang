@@ -1,0 +1,53 @@
+# `needs` takes any condition, and works with `if`, `unless` and `once` on the same choice.
+# Order on a choice line: text, then `if`/`unless`, then `needs`, then `once`.
+# The lock reason is `needs <item>` for `"item" in collection`, and plain `locked` for anything else.
+bag: list[text] = []
+strength: int = 3
+spent: int = 0
+
+scene gate
+  when true
+  hub
+    "Search the cart" once
+      bag gains "crowbar"
+      bag gains "lantern"
+      "You find a crowbar and a lantern."
+    "Pry the gate open" needs "crowbar" in bag and strength >= 3 once
+      hint "Needs the crowbar and some muscle."
+      spent += 1
+      "The gate groans open."
+    "Walk through" if spent > 0 needs "lantern" in bag      # visible only once the gate is open, locked without a lantern
+      "Your lantern lights the tunnel."
+      finish_game "Through"
+    "Lift the boulder" needs strength >= 10
+      "Impossible."
+    "Turn back"
+      finish_game "Home"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *create crowbar false
+#   *create lantern false
+#   *create strength 3
+#   *create gate_open false
+#   *label gate
+#   *choice
+#     *hide_reuse #Search the cart
+#       *set crowbar true
+#       *set lantern true
+#       You find a crowbar and a lantern.
+#       *goto gate
+#     *if (not(gate_open)) *hide_reuse *selectable_if (crowbar and strength >= 3) #Pry the gate open
+#       *set gate_open true
+#       The gate groans open.
+#       *goto gate
+#     *if (gate_open) *selectable_if (lantern) #Walk through
+#       Your lantern lights the tunnel.
+#       *ending
+#     *selectable_if (strength >= 10) #Lift the boulder
+#       Impossible.
+#       *goto gate
+#     #Turn back
+#       *ending

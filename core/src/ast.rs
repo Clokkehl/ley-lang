@@ -100,6 +100,8 @@ pub struct HubOption {
     pub guard: Option<Expr>,
     pub body: Block,
     pub hint: Option<Rc<Text>>,
+    pub needs: Option<Expr>,
+    pub once: bool,
 }
 
 #[derive(Debug, Clone)]

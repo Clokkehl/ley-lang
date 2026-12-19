@@ -83,6 +83,8 @@ def interactive_with_save(project, seed):
             print(f"  {i}. {t}")
             if game.hints and game.hints[i - 1]:
                 print(f"       {game.hints[i - 1]}")
+        for t, why in game.locked:
+            print(f"  (locked) {t}  [{why}]")
         while True:
             try:
                 line = input("> ").strip()

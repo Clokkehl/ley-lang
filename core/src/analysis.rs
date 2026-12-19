@@ -280,6 +280,7 @@ fn stmt_exprs(st: &Stmt) -> Vec<Expr> {
         Stmt::Hub { options, .. } => {
             let mut v: Vec<Expr> = options.iter().map(|o| text_expr(&o.text)).collect();
             v.extend(options.iter().filter_map(|o| o.guard.clone()));
+            v.extend(options.iter().filter_map(|o| o.needs.clone()));
             v
         }
         Stmt::Finish(Some(t)) => vec![text_expr(t)],

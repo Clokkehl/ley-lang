@@ -1222,6 +1222,16 @@ impl Parser {
                 self.next();
                 guard = Some(Expr::Not(Box::new(self.expr()?), t.line));
             }
+            let mut needs = None;
+            if self.is_kw("needs") {
+                self.next();
+                needs = Some(self.expr()?);
+            }
+            let mut once = false;
+            if self.is_kw("once") {
+                self.next();
+                once = true;
+            }
             self.newline()?;
             self.expect_kind(Kind::Indent)?;
             let mut hint = None;
@@ -1236,7 +1246,7 @@ impl Parser {
                 body.push(self.stmt()?);
             }
             self.next();
-            options.push(HubOption { text: make_text(&t.val, t.line)?, guard, body: blk(body), hint });
+            options.push(HubOption { text: make_text(&t.val, t.line)?, guard, body: blk(body), hint, needs, once });
         }
         self.next();
         Ok(Stmt::Hub { options, line })

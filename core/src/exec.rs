@@ -410,18 +410,32 @@ impl Game {
             }
             Stmt::Hub { options, line } => {
                 for _ in 0..self.cfg.hub_rounds {
-                    let mut avail = vec![];
+                    let mut shown = vec![];
                     for o in options {
                         let ok = match &o.guard {
                             None => true,
                             Some(g) => truthy(&self.eval(g, fr)?),
                         };
-                        if ok {
-                            avail.push(o);
+                        if ok && !(o.once && self.used_options.contains(&(o as *const HubOption as usize))) {
+                            shown.push(o);
                         }
                     }
+                    let mut avail = vec![];
+                    let mut locked = vec![];
+                    for o in shown {
+                        let open = match &o.needs {
+                            None => true,
+                            Some(n) => truthy(&self.eval(n, fr)?),
+                        };
+                        if open {
+                            avail.push(o);
+                        } else {
+                            locked.push((self.render(&o.text, fr)?, lock_reason(o.needs.as_ref().unwrap())));
+                        }
+                    }
+                    self.locked = locked;
                     if avail.is_empty() {
-                        return err("every option of this hub is switched off by its `if`, so the player is stuck", *line);
+                        return err("every option of this hub is switched off, locked or used up, so the player is stuck", *line);
                     }
                     let mut texts = vec![];
                     for o in &avail {
@@ -433,6 +447,9 @@ impl Game {
                     }
                     self.hints = hints;
                     let k = self.choose_option(&texts)?;
+                    if avail[k].once {
+                        self.used_options.insert(avail[k] as *const HubOption as usize);
+                    }
                     self.exec_block(&avail[k].body, fr)?;
                     self.settle()?;
                 }
@@ -700,6 +717,9 @@ impl Game {
             if let Some(Some(h)) = self.hints.get(i) {
                 println!("       {}", h);
             }
+        }
+        for (t, why) in &self.locked {
+            println!("  (locked) {}  [{}]", t, why);
         }
         loop {
             print!("> ");
@@ -1302,4 +1322,17 @@ fn stmt_line(s: &Stmt) -> usize {
         Stmt::Repeat { line, .. } | Stmt::While { line, .. } => *line,
         _ => 0,
     }
+}
+
+/// Why an option is locked, in a few words: `needs "key" in bag` says `needs key`.
+fn lock_reason(cond: &Expr) -> String {
+    if let Expr::Compare("in", l, _, _) = cond {
+        if let Expr::Text(t) = &**l {
+            if t.parts.iter().all(|p| matches!(p, Part::Lit(_))) {
+                let s: String = t.parts.iter().map(|p| if let Part::Lit(x) = p { x.as_str() } else { "" }).collect();
+                return format!("needs {}", s);
+            }
+        }
+    }
+    "locked".to_string()
 }

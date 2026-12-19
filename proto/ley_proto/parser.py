@@ -929,6 +929,13 @@ class Parser:
             elif self.is_kw("unless"):
                 self.next()
                 guard = A.Unary("not", self.expr(), ln)
+            needs, once = None, False
+            if self.is_kw("needs"):
+                self.next()
+                needs = self.expr()
+            if self.is_kw("once"):
+                self.next()
+                once = True
             self.newline()
             self.expect_kind("INDENT")
             hint = None
@@ -941,7 +948,7 @@ class Parser:
             while self.kind() != "DEDENT":
                 body.append(self.stmt())
             self.next()
-            options.append(A.HubOption(make_text(raw, ln), guard, body, ln, hint))
+            options.append(A.HubOption(make_text(raw, ln), guard, body, ln, hint, needs, once))
         self.next()
         return A.Hub(options, line)
 

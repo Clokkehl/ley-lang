@@ -864,6 +864,13 @@ impl Parser {
                 self.next();
                 self.expr()?;
             }
+            if self.is_kw("needs") {
+                self.next();
+                self.expr()?;
+            }
+            if self.is_kw("once") {
+                self.next();
+            }
             self.newline()?;
             self.expect_kind(Kind::Indent)?;
             if self.is_kw("hint") && self.kind(1) == Kind::Text {

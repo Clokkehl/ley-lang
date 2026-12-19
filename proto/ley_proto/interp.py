@@ -355,6 +355,8 @@ class Game:
         self.depth = 0
         self.out_chars = 0
         self.choice_log = []
+        self.used_options = set()      # `once` hub options already chosen
+        self.locked = []               # (text, reason) of the options shown locked at the current hub
         self.sched_seq = 0
         self.temp = []                      # temporary effects (`lasting`, `until`)
         self.rule_names = set()
@@ -1304,16 +1306,27 @@ class Game:
 
     def x_Hub(self, s, fr):
         for _ in range(self.cfg.hub_rounds):
-            avail = [o for o in s.options if o.guard is None or self.eval(o.guard, fr)]
+            shown = [o for o in s.options if (o.guard is None or self.eval(o.guard, fr)) and not (o.once and id(o) in self.used_options)]
+            avail = [o for o in shown if o.needs is None or self.eval(o.needs, fr)]
+            self.locked = [(self.render(o.text, fr), self.lock_reason(o.needs)) for o in shown if not any(o is a for a in avail)]
             if not avail:
-                raise LeyError("every option of this hub is switched off by its `if`, so the player is stuck", s.line)
+                raise LeyError("every option of this hub is switched off, locked or used up, so the player is stuck", s.line)
             texts = [self.render(o.text, fr) for o in avail]
             self.hints = [self.render(o.hint, fr) if o.hint else None for o in avail]
             k = self.choose_option(texts)
+            if avail[k].once:
+                self.used_options.add(id(avail[k]))
             self.exec_block(avail[k].body, fr)
             self.settle()
         raise LeyError(f"this hub has been shown {self.cfg.hub_rounds} times in a row; is there an option that ends it with `return`? "
                        f"(or raise `hub_rounds` under [limits] in ley.toml)", s.line)
+
+    @staticmethod
+    def lock_reason(cond):
+        """Why an option is locked, in a few words: `needs "key" in bag` says `needs key`."""
+        if isinstance(cond, A.Compare) and cond.op == "in" and isinstance(cond.l, A.Text) and all(isinstance(p, A.Lit) for p in cond.l.parts):
+            return "needs " + "".join(p.s for p in cond.l.parts)
+        return "locked"
 
     def choose_option(self, texts):
         if self.chooser is None:

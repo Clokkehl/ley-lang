@@ -815,6 +815,11 @@ class Parser:
             if self.is_kw("if") or self.is_kw("unless"):
                 self.next()
                 self.expr()
+            if self.is_kw("needs"):
+                self.next()
+                self.expr()
+            if self.is_kw("once"):
+                self.next()
             self.newline()
             self.expect_kind("INDENT")
             if self.is_kw("hint") and self.kind(1) == "TEXT":     # optional flavour line

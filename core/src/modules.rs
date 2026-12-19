@@ -212,6 +212,8 @@ impl<'a> Tx<'a> {
                         guard: o.guard.as_ref().map(|g| self.expr(g)),
                         body: self.block(&o.body),
                         hint: o.hint.as_ref().map(|h| self.text(h)),
+                        needs: o.needs.as_ref().map(|g| self.expr(g)),
+                        once: o.once,
                     })
                     .collect(),
                 line: *line,
