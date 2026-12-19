@@ -1,0 +1,3 @@
+--- market (day 1) ---
+You pay and the price rises to 5. Gold left: 6.
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,3 @@
+--- tally (day 1) ---
+Gold: 60. Total of 1, 2, 3: 6.
+[stop=finished ending='Done' scenes=1]

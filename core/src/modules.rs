@@ -172,6 +172,7 @@ impl<'a> Tx<'a> {
             lasting: a.lasting.clone(),
             until: a.until.as_ref().map(|u| self.expr(u)),
             gain: a.gain,
+            is_let: a.is_let,
         })
     }
 

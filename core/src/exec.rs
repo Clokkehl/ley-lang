@@ -582,6 +582,26 @@ impl Game {
     }
 
     fn x_assign(&mut self, s: &Rc<AssignNode>, fr: &mut Frame) -> X<()> {
+        if s.is_let {
+            let name = match &s.targets[0] {
+                Expr::Name(n, _) => n.clone(),
+                _ => String::new(),
+            };
+            let me = Rc::as_ptr(s) as usize;
+            if fr.has(&name) && !fr.lets.iter().any(|(n, id)| *n == name && *id == me) {
+                return err(format!("`{}` already exists here. To change it, write `{} = ...` without `let`", name, name), s.line);
+            }
+            if self.check_loop_name(&name, s.line).is_err() || fr.self_obj.as_ref().map(|o| o.has(&name)).unwrap_or(false) {
+                return err(format!("`{}` is already used for something else, so a `let` cannot use it as its own name. Pick another name", name), s.line);
+            }
+            let v = self.eval(&s.value, fr)?;
+            fr.set(&name, v);
+            if !fr.lets.iter().any(|(n, id)| *n == name && *id == me) {
+                fr.lets.retain(|(n, _)| *n != name);
+                fr.lets.push((name, me));
+            }
+            return Ok(());
+        }
         if s.gain {
             self.raw += 1;
             let cur = self.eval(&s.targets[0], fr);
@@ -900,7 +920,7 @@ impl Game {
     }
 
     fn run_trigger(&mut self, tr: &Rc<Trigger>, obj: &Option<Rc<Obj>>, bound: Vec<(Rc<str>, Value)>) -> X<()> {
-        let mut fr = Frame { locals: bound, self_obj: obj.clone() };
+        let mut fr = Frame { locals: bound, self_obj: obj.clone(), lets: vec![] };
         if let Some(var) = &tr.each_var {
             let v = self.eval(tr.each_expr.as_ref().unwrap(), &fr)?;
             let items = iterate(&v).map_err(|_| LeyError::new(format!("cannot loop over {}", fmt(&v)), tr.line))?;
@@ -1103,7 +1123,7 @@ impl Game {
                 WRef::Trig(tr) => {
                     let id = Rc::as_ptr(tr) as usize;
                     if let Some(var) = &tr.each_var {
-                        let fr = Frame { locals: vec![], self_obj: obj.clone() };
+                        let fr = Frame { locals: vec![], self_obj: obj.clone(), lets: vec![] };
                         let v = self.eval(tr.each_expr.as_ref().unwrap(), &fr)?;
                         let items = iterate(&v).map_err(|_| LeyError::new(format!("cannot loop over {}", fmt(&v)), tr.line))?;
                         (id, items.into_iter().map(|it| (vec![(var.as_str().into(), it.clone())], Some(it), tr.cond.clone().unwrap())).collect())
@@ -1113,7 +1133,7 @@ impl Game {
                 }
             };
             for (loc, item, cond) in combos {
-                let fr = Frame { locals: loc.clone(), self_obj: obj.clone() };
+                let fr = Frame { locals: loc.clone(), self_obj: obj.clone(), lets: vec![] };
                 let truth = truthy(&self.eval(&cond, &fr)?);
                 let item_id = match &item {
                     None | Some(Value::None) => 0,
@@ -1188,7 +1208,7 @@ impl Game {
                 match wref {
                     WRef::Trig(tr) => {
                         if self.may_run(&tr, &obj)? {
-                            let mut fr = Frame { locals: loc, self_obj: obj };
+                            let mut fr = Frame { locals: loc, self_obj: obj, lets: vec![] };
                             self.exec_block(&tr.body, &mut fr)?;
                         }
                     }

@@ -1,0 +1,24 @@
+# `let` makes a value that exists only in this scene (or function). It is gone when the scene ends and is never saved.
+# Plain `=` still only changes things that already exist, so a typo is an error and not a new variable.
+gold: int = 10
+
+scene market
+  when true
+  once
+  let price = 4              # local: other scenes cannot see `price`
+  gold -= price
+  price += 1                 # changing a local needs no `let`
+  "You pay and the price rises to {price}. Gold left: {gold}."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *create gold 10
+#   *temp price 4
+#   *set gold -price
+#   *set price +1
+#   You pay and the price rises to ${price}. Gold left: ${gold}.
+#   *ending
+#   (`*temp` is ChoiceScript's local variable, and `let` is the same idea.)

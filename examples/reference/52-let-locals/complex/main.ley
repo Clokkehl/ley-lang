@@ -1,0 +1,36 @@
+# A `let` may sit inside a loop, a hub option or an `if`. Running the same `let` again just starts it over.
+# A `let` cannot reuse the name of a global, a character, a scene, a function or a built-in, and a second, different
+# `let` with the same name in the same scene is an error. The same goes for functions: `let` works inside `fn`.
+gold: int = 0
+
+fn total(items)
+  let sum_so_far = 0
+  for each n in items
+    sum_so_far += n
+  return sum_so_far
+
+scene tally
+  when true
+  once
+  for each turn in 1..3
+    let bonus = turn * 10     # fresh every time round the loop
+    gold += bonus
+  "Gold: {gold}. Total of 1, 2, 3: {total([1, 2, 3])}."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *create gold 0
+#   *temp bonus 0
+#   *temp turn 1
+#   *label loop
+#   *set bonus turn*10
+#   *set gold +bonus
+#   *set turn +1
+#   *if turn <= 3
+#     *goto loop
+#   Gold: ${gold}.
+#   *ending
+#   (ChoiceScript has no loops or functions, so the helper cannot be written; `*temp` must come first in the scene.)

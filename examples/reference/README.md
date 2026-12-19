@@ -65,5 +65,6 @@ Each folder is a whole project (every `.ley` file in it belongs together). The c
 | 49 | [NPC goals](49-npc-goals) | `want_X()` / `do_X()`, `act`, `best_action`, `scores` |
 | 50 | [achievements](50-achievements) | `[achievements]` in `ley.toml`, `achieve`, `achieved`, `achievements` |
 | 51 | [testing tools](51-testing-tools) | `ley words`, `ley test --every-option` |
+| 52 | [let (local values)](52-let-locals) | `let x = ...` inside a scene or function |
 
 Not covered yet because the prototype does not run it: the tool `ley build-rules` (see [PROTOTYPE-NOTES.md](../../PROTOTYPE-NOTES.md)). For a full small game, see [hollowmere](../hollowmere).

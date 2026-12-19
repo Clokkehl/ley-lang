@@ -629,6 +629,13 @@ impl Parser {
         if k != Kind::Name {
             return self.fail(format!("a statement cannot start with {}", self.describe()));
         }
+        if v == "let" {
+            self.next();
+            self.ident()?;
+            self.expect_op("=")?;
+            self.expr()?;
+            return self.newline();
+        }
         self.check_not_used_as_name()?;
         match v.as_str() {
             "call" | "fire" => {

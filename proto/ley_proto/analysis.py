@@ -140,7 +140,7 @@ def write_keys(stmts, locals_=()):
                 keys.add(t.id)
             elif isinstance(t, A.Attr):
                 keys.add("." + t.name)
-        if isinstance(s, A.Assign):
+        if isinstance(s, A.Assign) and not s.let:
             for t in s.targets:
                 while isinstance(t, A.Index):
                     t = t.obj

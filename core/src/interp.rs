@@ -39,6 +39,7 @@ pub fn missing<T>(msg: impl Into<String>, line: usize) -> X<T> {
 pub struct Frame {
     pub locals: Vec<(Rc<str>, Value)>,
     pub self_obj: Option<Rc<Obj>>,
+    pub lets: Vec<(String, usize)>,
 }
 
 impl Frame {
@@ -46,7 +47,7 @@ impl Frame {
         Frame::default()
     }
     pub fn with_self(o: Rc<Obj>) -> Frame {
-        Frame { locals: vec![], self_obj: Some(o) }
+        Frame { locals: vec![], self_obj: Some(o), lets: vec![] }
     }
     pub fn get(&self, n: &str) -> Option<&Value> {
         self.locals.iter().find(|(k, _)| &**k == n).map(|(_, v)| v)

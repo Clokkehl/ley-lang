@@ -691,6 +691,16 @@ class Parser:
             return A.Narrate(make_text(v, line))
         if k != "NAME":
             self.fail(f"a statement cannot start with {self.describe()}")
+        if v == "let":
+            self.next()
+            name = self.ident()
+            if not self.is_op("="):
+                self.fail(f"`let {name}` needs `=` and a value, for example `let {name} = 0`")
+            self.next()
+            node = A.Assign([A.Name(name, line)], "=", self.expr(), line)
+            node.let = True
+            self.newline()
+            return node
         self.reserved_as_name()
         if v in ("call", "fire"):
             self.next()

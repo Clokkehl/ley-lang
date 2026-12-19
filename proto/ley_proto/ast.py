@@ -158,6 +158,7 @@ class Assign:
     line: int
     lasting: Any = None    # (count, unit)
     until: Any = None      # condition
+    let: bool = False      # `let x = ...`: a new local value
 
 
 @dataclass

@@ -964,6 +964,7 @@ impl Parser {
                 lasting: None,
                 until: None,
                 gain: true,
+                is_let: false,
             };
             self.duration(&mut node)?;
             self.newline()?;
@@ -990,6 +991,18 @@ impl Parser {
         }
         if k != Kind::Name {
             return self.fail(format!("a statement cannot start with {}", self.describe()));
+        }
+        if v == "let" {
+            self.next();
+            let name = self.ident()?;
+            if !self.is_op("=") {
+                return self.fail(format!("`let {}` needs `=` and a value, for example `let {} = 0`", name, name));
+            }
+            self.next();
+            let value = self.expr()?;
+            self.newline()?;
+            let node = AssignNode { targets: vec![Expr::Name(name, line)], op: "=".into(), value, line, lasting: None, until: None, gain: false, is_let: true };
+            return Ok(Stmt::Assign(Rc::new(node)));
         }
         self.reserved_as_name()?;
         match v.as_str() {
@@ -1145,7 +1158,7 @@ impl Parser {
                 return self.fail("setting several names at once only works with `=`, for example `a, b = (1, 2)`");
             }
             let value = self.expr()?;
-            let mut node = AssignNode { targets, op, value, line, lasting: None, until: None, gain: false };
+            let mut node = AssignNode { targets, op, value, line, lasting: None, until: None, gain: false, is_let: false };
             self.duration(&mut node)?;
             if (node.lasting.is_some() || node.until.is_some()) && node.targets.len() > 1 {
                 return self.fail("a temporary change (`lasting`, `until`) works on one variable at a time");

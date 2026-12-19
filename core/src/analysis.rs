@@ -325,6 +325,9 @@ fn write_keys(stmts: &[Stmt], locals: &Keys) -> Keys {
             add(subject, &mut keys);
         }
         if let Stmt::Assign(a) = st {
+            if a.is_let {
+                continue;
+            }
             for t in &a.targets {
                 let mut t = t;
                 while let Expr::Index(o, _, _) = t {

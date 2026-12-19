@@ -343,6 +343,7 @@ class Frame:
     def __init__(self, locals_=None, self_obj=None):
         self.locals = locals_ or {}
         self.self_obj = self_obj
+        self.lets = {}             # name -> the `let` statement that made it (running the same `let` again is fine)
 
 
 class Game:
@@ -1071,6 +1072,17 @@ class Game:
         raise LeyError("a temporary change needs a variable or a field", line)
 
     def x_Assign(self, s, fr):
+        if s.let:
+            name = s.targets[0].id
+            if name in fr.locals and fr.lets.get(name) is not s:
+                raise LeyError(f"`{name}` already exists here. To change it, write `{name} = ...` without `let`", s.line)
+            if name in self.globals or name in self.instances or name in self.enum_vals or name == self.cfg.tick_name \
+                    or name in BUILTINS or name in self.scenes or name in self.events or name in self.rule_names \
+                    or name in self.types or name in self.fns or (fr.self_obj is not None and name in fr.self_obj.fields):
+                raise LeyError(f"`{name}` is already used for something else, so a `let` cannot use it as its own name. Pick another name", s.line)
+            fr.locals[name] = self.eval(s.value, fr)
+            fr.lets[name] = s
+            return
         if getattr(s, "gain", False):
             self.raw += 1
             try:

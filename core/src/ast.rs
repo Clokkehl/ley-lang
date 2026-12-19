@@ -92,6 +92,7 @@ pub struct AssignNode {
     pub lasting: Option<Dur>,
     pub until: Option<Expr>,
     pub gain: bool,
+    pub is_let: bool,
 }
 
 #[derive(Debug, Clone)]
