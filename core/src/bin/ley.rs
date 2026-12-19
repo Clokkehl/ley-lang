@@ -10,8 +10,11 @@ fn main() {
 
 fn real_main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(|s| s.as_str()) == Some("test") && args.len() >= 2 {
+        return cmd_test(&args);
+    }
     if args.first().map(|s| s.as_str()) != Some("run") || args.len() < 2 {
-        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]");
+        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]");
         return 2;
     }
     let project = &args[1];
@@ -59,6 +62,86 @@ fn real_main() -> i32 {
     println!("\n[{}] ending: {}  ticks: {}  scenes: {}", g.stop.clone().unwrap_or("None".into()), g.ending.clone().unwrap_or("None".into()), g.tick_no, g.scene_count);
     for ((code, msg), n) in &g.warnings {
         println!("  {}: {} (x{})", code, msg, n);
+    }
+    0
+}
+
+/// `ley test PROJECT [--runs N]`: many playthroughs with a random player; the same report as the Python tool.
+fn cmd_test(args: &[String]) -> i32 {
+    let project = &args[1];
+    let mut runs: i64 = 200;
+    let mut i = 2;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--runs" => { runs = args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(200); i += 1; }
+            other => { eprintln!("unknown option {}", other); return 2; }
+        }
+        i += 1;
+    }
+    let (cfg0, items) = match load_project(project) {
+        Ok(x) => x,
+        Err(e) => { eprintln!("error: {}", e); return 2; }
+    };
+    let all_scenes: Vec<String> = items.iter().filter_map(|it| if let ley_core::ast::Item::Scene(s) = it { Some(s.name.clone()) } else { None }).collect();
+    let mut endings: Vec<(String, i64)> = Vec::new();
+    let mut reach: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let mut warn: Vec<((String, String), i64)> = Vec::new();
+    let mut ticks: Vec<i64> = Vec::new();
+    let mut errors: Vec<(i64, String)> = Vec::new();
+    let bump = |v: &mut Vec<(String, i64)>, k: String| {
+        if let Some(e) = v.iter_mut().find(|e| e.0 == k) { e.1 += 1 } else { v.push((k, 1)) }
+    };
+    for n in 0..runs {
+        let seed = cfg0.seed * 1000 + n;
+        let (mut cfg, items) = match load_project(project) {
+            Ok(x) => x,
+            Err(e) => { eprintln!("error: {}", e); return 2; }
+        };
+        cfg.seed = seed;
+        let mut g = match Game::new(cfg, items) {
+            Ok(g) => g,
+            Err(e) => { eprintln!("error: {}", e); return 2; }
+        };
+        g.echo = false;
+        match g.run() {
+            Ok(_) => {
+                bump(&mut endings, g.ending.clone().or(g.stop.clone()).unwrap_or("None".into()));
+                for (s, _) in &g.visits { *reach.entry(s.clone()).or_insert(0) += 1; }
+                ticks.push(g.tick_no);
+                for (k, c) in &g.warnings {
+                    let _ = c;
+                    if let Some(e) = warn.iter_mut().find(|e| e.0 == *k) { e.1 += 1 } else { warn.push((k.clone(), 1)) }
+                }
+            }
+            Err(e) => {
+                bump(&mut endings, "error".into());
+                ticks.push(0);
+                errors.push((seed, e.to_string()));
+            }
+        }
+    }
+    let mut ends = endings.clone();
+    ends.sort_by(|a, b| b.1.cmp(&a.1));
+    println!("{} playthroughs (random player)\n\nEndings:", runs);
+    for (k, v) in &ends { println!("  {:5}  {}", v, k); }
+    println!("\nScenes reached (playthroughs that saw them):");
+    for s in &all_scenes { println!("  {:5}  {}", reach.get(s).copied().unwrap_or(0), s); }
+    let never: Vec<&String> = all_scenes.iter().filter(|s| reach.get(*s).copied().unwrap_or(0) == 0).collect();
+    if !never.is_empty() {
+        println!("\nNever reached: {}", never.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", "));
+    }
+    ticks.sort();
+    if !ticks.is_empty() {
+        println!("\nLength in ticks: min {}, median {}, max {}", ticks[0], ticks[ticks.len() / 2], ticks[ticks.len() - 1]);
+    }
+    if !warn.is_empty() {
+        warn.sort_by(|a, b| b.1.cmp(&a.1));
+        println!("\nWarnings:");
+        for ((c, m), n) in &warn { println!("  {}: {} (in {} runs)", c, m, n); }
+    }
+    if let Some((seed, e)) = errors.first() {
+        println!("\n{} runs hit an error. First: {} (seed {})", errors.len(), e, seed);
+        return 1;
     }
     0
 }

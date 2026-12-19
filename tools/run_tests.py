@@ -624,6 +624,15 @@ def suite_rustrun(per_file=12):
         if got != want:
             bad += 1
             print(f"  FAIL {rel(d)}: Rust transcript differs ({e or 'see tests/golden'})")
+    # 1b. `ley test` reports (many random playthroughs) must be identical in Python and Rust
+    ley_py = os.path.join(ROOT, "proto", "ley.py")
+    for d in projects("examples/reference/*/*"):
+        n += 1
+        a = subprocess.run([exe, "test", d, "--runs", "15"], capture_output=True, text=True).stdout
+        b = subprocess.run([sys.executable, "-I", ley_py, "test", d, "--runs", "15"], capture_output=True, text=True).stdout
+        if a != b:
+            bad += 1
+            print(f"  FAIL {rel(d)}: `ley test` report differs between Python and Rust")
     # 2. the friendly-error cases
     import error_cases
     tmp = tempfile.mkdtemp()

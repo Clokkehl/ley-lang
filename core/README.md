@@ -15,20 +15,26 @@ core/target/release/ley-check examples/reference/*/*/main.ley
 cargo test --release --manifest-path core/Cargo.toml
 ```
 
-## Stage 2: next. Syntax tree and the real parser
+## Stage 2: done. Syntax tree, parser, imports
 
-Port `proto/ley_proto/parser.py` and `ast.py`: a typed tree with line numbers, the same errors (checked the same way, against the
-Python parser), plus `libs/` import resolution (`proto/ley_proto/modules.py`) and `ley format` / `ley fix` (`formatter.py`).
-Acceptance: the tree for every example matches the Python tree dump.
+`src/ast.rs` and `src/parse.rs` port `ast.py` and `parser.py`; `src/modules.rs` ports `libs/` import resolution.
 
-## Stage 3: the runtime
+## Stage 3: done. The runtime
 
-Port `interp.py`: values, the game loop (SPEC §3), rules, `whenever`, events, `after`, modifiers and temporary effects, hubs, the
-standard library (STDLIB.md), text with pronouns, history, checks and goal search. Decide the bytecode VM shape here; the tree-walking
-design in Python is the specification, not the design to copy.
+`src/interp.rs`, `exec.rs`, `builtins.rs`, `value.rs` port `interp.py`: the game loop (SPEC §3), rules, `whenever`, events, `after`,
+modifiers, hubs, the standard library, text with pronouns. `ley run PROJECT [--seed N] [--choices 1,2,3]` and `ley test PROJECT [--runs N]` work.
 
-**Acceptance tests already waiting for it:** the 93 golden transcripts in `tests/golden/`, the Turing programs in `tests/turing/`, the
-error cases in `tests/error_cases.py`, the fuzz and limits suites, and the benchmark.
+**How it is checked** (`python3 -I tools/run_tests.py rustrun`, in CI):
+- all 97 golden transcripts (92 examples + 5 Turing programs) match byte for byte;
+- the friendly-error cases give the same message and line;
+- 1,200+ randomly damaged copies of real programs give the same output, or the same error, in Python and Rust;
+- `ley test` reports for all 92 examples are identical.
+
+**Known difference:** whole numbers are 64-bit in Rust (an overflow is an error); Python's are unbounded. The suite skips only this case.
+
+**Speed:** the 300 characters x 365 days benchmark runs in 0.04 s in Rust against 0.34 s in Python.
+
+**Not ported yet:** `graph`, `format`, `fix`, save files (`--save`/`--load`), interactive play, `--goal`.
 
 ### The random generator: done
 
@@ -36,4 +42,4 @@ SPEC row 65: xoshiro256** with deterministic `ln`/`exp`/`cos`, in `proto/ley_pro
 
 ## Stage 4: WASM and the CLI
 
-`ley` as one binary (`run`, `test`, `graph`, `format`, `fix`), then a WASM build so a game runs in a browser.
+`ley` as one binary (`run` and `test` done; `graph`, `format`, `fix`, saves to go), then a WASM build so a game runs in a browser.
