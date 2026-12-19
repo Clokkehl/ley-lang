@@ -705,6 +705,21 @@ def suite_rustrun(per_file=12):
             if outs[0] != outs[1]:
                 bad += 1
                 print(f"  FAIL {rel(d)} {' '.join(mode)}: `ley fix` differs between Python and Rust")
+    # 1g. `ley test --goal` (the choice search) must find the same path, or fail the same way
+    import json as _json
+    for d in projects("examples/reference/*/*"):
+        gj = subprocess.run([sys.executable, "-I", ley_py, "graph", d], capture_output=True, text=True).stdout
+        sc = [x["name"] for x in _json.loads(gj or "{}").get("nodes", []) if x["kind"] == "scene"]
+        goals = (["scene:" + s for s in sc[:2]] + ["scene:" + sc[-1]] if sc else []) + ["ending:nope", "tag:nope", "bogus"]
+        for goal in goals:
+            n += 1
+            outs = []
+            for cmd in ([exe, "test", d], [sys.executable, "-I", ley_py, "test", d]):
+                r = subprocess.run(cmd + ["--goal", goal, "--seeds", "2", "--limit", "40"], capture_output=True, text=True)
+                outs.append((r.stdout, r.returncode))
+            if outs[0] != outs[1]:
+                bad += 1
+                print(f"  FAIL {rel(d)} --goal {goal}: differs between Python and Rust")
     # 2. the friendly-error cases
     import error_cases
     tmp = tempfile.mkdtemp()

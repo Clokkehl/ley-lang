@@ -226,7 +226,7 @@ def cmd_goal(a):
                 print(f"FOUND after {total} playthroughs.")
                 print(f"  seed {seed}, choices {ch or '(none needed)'}")
                 print(f"  ending: {g.ending}   ticks: {g.tick_no}")
-                print(f"  replay: ley.py run {a.project} --seed {seed}" + (f" --choices {ch}" if ch else ""))
+                print(f"  replay: ley run {a.project} --seed {seed}" + (f" --choices {ch}" if ch else ""))
                 return 0
             for i in range(len(prefix), len(taken)):
                 for alt in range(sizes[i]):

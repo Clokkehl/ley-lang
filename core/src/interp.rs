@@ -109,6 +109,8 @@ pub enum Chooser {
     /// choices to play first (1-based), then the random player
     Scripted(Vec<usize>, usize),
     /// a person at the keyboard: choices to replay first (a loaded save), then numbers typed; `save FILE` writes a save
+    /// goal search: forced choices first, then the seeded player; records how many options each choice had
+    Search { prefix: Vec<usize>, sizes: Vec<usize>, taken: Vec<usize> },
     Interactive { project: String, seed: i64, replay: Vec<usize>, idx: usize, recap: bool },
 }
 

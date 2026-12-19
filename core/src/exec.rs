@@ -654,6 +654,13 @@ impl Game {
                 *idx += 1;
                 k.saturating_sub(1).min(n - 1)
             }
+            Chooser::Search { prefix, sizes, taken } => {
+                let i = sizes.len();
+                sizes.push(n);
+                let c = if i < prefix.len() { prefix[i].min(n - 1) } else { self.rngs.get_mut("player").unwrap().below(n as u64) as usize };
+                taken.push(c);
+                c
+            }
             Chooser::Interactive { project, seed, replay, idx, recap } => {
                 if *idx < replay.len() {
                     let k = replay[*idx];

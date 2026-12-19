@@ -115,13 +115,20 @@ fn real_main() -> i32 {
 fn cmd_test(args: &[String]) -> i32 {
     let project = &args[1];
     let mut runs: i64 = 200;
+    let (mut goal, mut seeds, mut limit): (Option<String>, i64, i64) = (None, 5, 3000);
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
             "--runs" => { runs = args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(200); i += 1; }
+            "--goal" => { goal = args.get(i + 1).cloned(); i += 1; }
+            "--seeds" => { seeds = args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(5); i += 1; }
+            "--limit" => { limit = args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(3000); i += 1; }
             other => { eprintln!("unknown option {}", other); return 2; }
         }
         i += 1;
+    }
+    if let Some(goal) = goal {
+        return cmd_goal(project, &goal, seeds, limit);
     }
     let (cfg0, items) = match load_project(project) {
         Ok(x) => x,
@@ -343,4 +350,107 @@ fn cmd_fix(args: &[String]) -> i32 {
         println!("  {} line {}: {}", w.code, w.line, w.message);
     }
     if check && total > 0 { 1 } else { 0 }
+}
+
+/// `ley test PROJECT --goal ending:Thaw|scene:NAME|tag:NAME`: search the player's choices for a way to reach a goal.
+fn cmd_goal(project: &str, goal: &str, seeds: i64, limit: i64) -> i32 {
+    use std::collections::{HashSet, VecDeque};
+    let Some((kind, name)) = goal.split_once(':') else {
+        println!("a goal looks like ending:Thaw, scene:dragon_fight or tag:romance");
+        return 2;
+    };
+    if !matches!(kind, "ending" | "scene" | "tag") {
+        println!("unknown goal kind `{}`; use ending, scene or tag", kind);
+        return 2;
+    }
+    let (cfg0, items) = match load_project(project) {
+        Ok(x) => x,
+        Err(e) => { eprintln!("error: {}", e); return 2; }
+    };
+    let scenes: Vec<&std::rc::Rc<ley_core::ast::SceneDecl>> = items.iter().filter_map(|it| if let ley_core::ast::Item::Scene(s) = it { Some(s) } else { None }).collect();
+    if kind == "scene" && !scenes.iter().any(|s| s.name == name) {
+        println!("no scene called `{}`", name);
+        return 2;
+    }
+    if kind == "tag" && !scenes.iter().any(|s| s.tags.iter().any(|t| t == name)) {
+        println!("no scene has the tag \"{}\"", name);
+        return 2;
+    }
+    drop(scenes);
+    drop(items);
+    let (mut total, mut complete, mut errors) = (0i64, 0i64, 0i64);
+    for k in 0..seeds {
+        let seed = cfg0.seed * 1000 + k;
+        let mut queue: VecDeque<Vec<usize>> = VecDeque::from(vec![vec![]]);
+        let mut seen: HashSet<Vec<usize>> = HashSet::new();
+        seen.insert(vec![]);
+        let mut exhausted = true;
+        while let Some(prefix) = queue.pop_front() {
+            if total >= limit {
+                exhausted = false;
+                break;
+            }
+            total += 1;
+            let (mut cfg, items) = match load_project(project) {
+                Ok(x) => x,
+                Err(e) => { eprintln!("error: {}", e); return 2; }
+            };
+            cfg.seed = seed;
+            let mut g = match Game::new(cfg, items) {
+                Ok(g) => g,
+                Err(_) => { errors += 1; continue; }
+            };
+            g.echo = false;
+            g.chooser = Chooser::Search { prefix: prefix.clone(), sizes: vec![], taken: vec![] };
+            if g.run().is_err() {
+                errors += 1;
+                continue;
+            }
+            let (sizes, taken) = match std::mem::replace(&mut g.chooser, Chooser::Random) {
+                Chooser::Search { sizes, taken, .. } => (sizes, taken),
+                _ => (vec![], vec![]),
+            };
+            let reached = match kind {
+                "ending" => g.ending.as_deref() == Some(name),
+                "scene" => g.visits.get(name).copied().unwrap_or(0) > 0,
+                _ => g.scenes.iter().any(|(sn, sc)| g.visits.get(sn).copied().unwrap_or(0) > 0 && sc.tags.iter().any(|t| t == name)),
+            };
+            if reached {
+                let ch = taken.iter().map(|c| (c + 1).to_string()).collect::<Vec<_>>().join(",");
+                println!("FOUND after {} playthroughs.", total);
+                println!("  seed {}, choices {}", seed, if ch.is_empty() { "(none needed)" } else { &ch });
+                println!("  ending: {}   ticks: {}", g.ending.clone().unwrap_or("None".into()), g.tick_no);
+                println!("  replay: ley run {} --seed {}{}", project, seed, if ch.is_empty() { String::new() } else { format!(" --choices {}", ch) });
+                return 0;
+            }
+            for i in prefix.len()..taken.len() {
+                for alt in 0..sizes[i] {
+                    if alt != taken[i] {
+                        let mut nxt: Vec<usize> = taken[..i].to_vec();
+                        nxt.push(alt);
+                        if seen.insert(nxt.clone()) {
+                            queue.push_back(nxt);
+                        }
+                    }
+                }
+            }
+        }
+        if exhausted {
+            complete += 1;
+        } else {
+            break;
+        }
+    }
+    let tried = seeds.min(complete + if complete == seeds { 0 } else { 1 });
+    println!("NOT FOUND in {} playthroughs over {} seed(s).", total, tried);
+    if complete > 0 {
+        println!("  Every choice path was tried for {} seed(s); the goal is not reachable with those seeds.", complete);
+        println!("  (Random events can differ with other seeds, so this is not a proof for every seed.)");
+    } else {
+        println!("  The search stopped at the limit of {}; raise it with --limit.", limit);
+    }
+    if errors > 0 {
+        println!("  {} playthroughs ended in an error and were skipped (run `ley test PROJECT` to see them).", errors);
+    }
+    1
 }
