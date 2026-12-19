@@ -1,0 +1,28 @@
+entity Npc
+  name: text
+  pronouns: text = "she/her"
+
+Npc ann
+  name = "Ann"
+Npc bob
+  name = "Bob"
+  pronouns = "he/him"
+
+scene s
+  when true
+  "{ann.name} waves. {ann.They} smiles at you, and you wave back at {ann.them}."
+  "{bob.name} nods. {bob.They} has a hat; it is {bob.their} hat."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *create ann_they "she"
+#   *create ann_them "her"
+#   *create bob_they "he"
+#   *create bob_them "him"
+#   *create bob_their "his"
+#   Ann waves. ${ann_they} smiles at you, and you wave back at ${ann_them}.
+#   *comment ^ Every form of every pronoun for every character is its own variable, and the capital version too.
+#   *ending

@@ -3,6 +3,7 @@
 
   ley.py run   PROJECT [--seed N] [--choices 1,2,3] [--play]
   ley.py test  PROJECT [--runs N] [--json FILE]
+  ley.py test  PROJECT --goal ending:NAME|scene:NAME|tag:NAME [--seeds N] [--limit N]
   ley.py graph PROJECT [--out FILE]
 """
 import argparse
@@ -75,7 +76,90 @@ def one_run(args):
                 "scenes": {}, "warnings": []}
 
 
+def goal_check(kind, name, g):
+    if kind == "ending":
+        return g.ending == name
+    if kind == "scene":
+        return g.visits.get(name, 0) > 0
+    return any(g.visits.get(sn, 0) > 0 and name in sc.tags for sn, sc in g.scenes.items())
+
+
+def cmd_goal(a):
+    """Search the player's choices for a way to reach a goal. Tries a few seeds; for each seed it
+    explores choice paths one change at a time (breadth first) until the limit."""
+    try:
+        kind, name = a.goal.split(":", 1)
+    except ValueError:
+        print("a goal looks like ending:Thaw, scene:dragon_fight or tag:romance")
+        return 2
+    if kind not in ("ending", "scene", "tag"):
+        print(f"unknown goal kind `{kind}`; use ending, scene or tag")
+        return 2
+    cfg, items = load_project(a.project)
+    scenes = {i.name: i for i in items if type(i).__name__ == "SceneDecl"}
+    if kind == "scene" and name not in scenes:
+        print(f"no scene called `{name}`")
+        return 2
+    if kind == "tag" and not any(name in sc.tags for sc in scenes.values()):
+        print(f"no scene has the tag \"{name}\"")
+        return 2
+    total, complete, errors = 0, 0, 0
+    for k in range(a.seeds):
+        seed = cfg.seed * 1000 + k
+        queue, seen, exhausted = [[]], {()}, True
+        while queue:
+            if total >= a.limit:
+                exhausted = False
+                break
+            prefix = queue.pop(0)
+            sizes, taken = [], []
+
+            def pick(texts, game, prefix=prefix, sizes=sizes, taken=taken):
+                i = len(sizes)
+                sizes.append(len(texts))
+                # forced choices first; after that the seeded player decides, so every path is repeatable
+                c = min(prefix[i], len(texts) - 1) if i < len(prefix) else game.rngs["player"].randrange(len(texts))
+                taken.append(c)
+                return c
+            total += 1
+            try:
+                g = make_game(a.project, seed, pick)
+                g.run()
+            except LeyError:
+                errors += 1
+                continue
+            if goal_check(kind, name, g):
+                ch = ",".join(str(c + 1) for c in taken)
+                print(f"FOUND after {total} playthroughs.")
+                print(f"  seed {seed}, choices {ch or '(none needed)'}")
+                print(f"  ending: {g.ending}   ticks: {g.tick_no}")
+                print(f"  replay: ley.py run {a.project} --seed {seed}" + (f" --choices {ch}" if ch else ""))
+                return 0
+            for i in range(len(prefix), len(taken)):
+                for alt in range(sizes[i]):
+                    if alt != taken[i]:
+                        nxt = tuple(taken[:i] + [alt])
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            queue.append(list(nxt))
+        complete += 1 if exhausted else 0
+        if not exhausted:
+            break
+    tried = min(a.seeds, complete + (0 if complete == a.seeds else 1))
+    print(f"NOT FOUND in {total} playthroughs over {tried} seed(s).")
+    if complete:
+        print(f"  Every choice path was tried for {complete} seed(s); the goal is not reachable with those seeds.")
+        print("  (Random events can differ with other seeds, so this is not a proof for every seed.)")
+    else:
+        print(f"  The search stopped at the limit of {a.limit}; raise it with --limit.")
+    if errors:
+        print(f"  {errors} playthroughs ended in an error and were skipped (run `ley.py test PROJECT` to see them).")
+    return 1
+
+
 def cmd_test(a):
+    if a.goal:
+        return cmd_goal(a)
     cfg, _ = load_project(a.project)
     seeds = [cfg.seed * 1000 + i for i in range(a.runs)]
     with ProcessPoolExecutor() as ex:
@@ -143,6 +227,9 @@ def main():
     t.add_argument("project")
     t.add_argument("--runs", type=int, default=200)
     t.add_argument("--json")
+    t.add_argument("--goal")
+    t.add_argument("--seeds", type=int, default=5)
+    t.add_argument("--limit", type=int, default=3000)
     gr = sub.add_parser("graph")
     gr.add_argument("project")
     gr.add_argument("--out")

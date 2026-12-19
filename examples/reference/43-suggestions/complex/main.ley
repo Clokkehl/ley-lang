@@ -1,0 +1,41 @@
+# Each pattern below triggers one suggestion. Run:  python3 proto/ley.py graph examples/reference/43-suggestions/complex
+#   S001  a loop whose only content is an `if`            -> `for each ... where ...`
+#   S002  a loop that only counts                         -> `count(n in ... where ...)`
+#   S003  `if / else` that sets the same thing both ways  -> `x = a if cond else b`
+#   S004  `if not ...` with no `else`                     -> `unless ...`
+#   T020  scenes("tag") with a tag no scene has           -> a "did you mean" tag
+# A suggestion never stops the game and never changes what it does.
+entity Npc
+  name: text
+  mood: int = 5
+
+Npc ann
+  name = "Ann"
+
+sad_count: int = 0
+label: text = ""
+poor: bool = true
+
+scene s
+  when true
+  for each n in Npc
+    if n.mood < 10
+      sad_count += 1                       # S002 (and not S001: the counting hint is the better one)
+  if sad_count > 2
+    label = "gloomy"                       # S003
+  else
+    label = "fine"
+  if not poor
+    "You are comfortable."                 # S004
+  "{count(scenes("romanse"))} romance scenes."     # T020: did you mean "romance"? (no scene has a tag at all here)
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment No tooling equivalent. ChoiceScript only checks that the code is valid, not that it could be shorter.
+#   *ending
+#
+#   What differs from Ley:
+#   - Suggestions have their own codes (S001...), so a team can silence one in `ley.toml` without silencing the real warnings.

@@ -1,0 +1,22 @@
+# Run `python3 proto/ley.py graph examples/reference/43-suggestions/simple` and read the S001 lines.
+# The code below is correct and plays fine. The checker only points out a shorter way to write it.
+entity Npc
+  name: text
+  mood: int = 5
+
+Npc ann
+  name = "Ann"
+
+scene s
+  when true
+  for each n in Npc
+    if n.mood < 10                         # S001: write `for each n in Npc where n.mood < 10`
+      "{n.name} is sad."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment No checker gives advice like this. The code above would be a *label loop anyway.
+#   *ending

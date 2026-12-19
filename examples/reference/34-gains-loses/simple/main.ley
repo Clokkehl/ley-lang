@@ -1,0 +1,29 @@
+gold: int = 10
+mood: int = 50
+
+scene s
+  when true
+  gold gains 5                         # same as gold += 5
+  "Gold {gold}."
+  gold loses 20%                       # a percentage of the current value
+  "Gold {gold}."
+  gain 3 gold                          # you can also say it the other way round
+  lose 10% mood
+  "Gold {gold}, mood {mood}."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *create gold 10
+#   *create mood 50
+#   *set gold gold+5
+#   Gold ${gold}.
+#   *set gold gold-(gold*0.2)
+#   *comment (and round it yourself: ChoiceScript has *set gold round(gold*0.8))
+#   Gold ${gold}.
+#   *set gold gold+3
+#   *set mood mood-(mood*0.1)
+#   Gold ${gold}, mood ${mood}.
+#   *ending

@@ -17,7 +17,8 @@ RESERVED = {
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
     "true", "false", "import", "as", "first_time", "relation", "record",
-    "whenever", "modifier", "while",
+    "whenever", "modifier", "while", "after", "unless", "repeat", "stop", "skip", "todo",
+    "gain", "gains", "lose", "loses",
 }
 
 
@@ -27,9 +28,13 @@ class LeyError(Exception):
         self.line = line
 
 
+class MissingError(LeyError):
+    """A missing item (absent key, position outside a list, empty query). `a ?? b` catches exactly these."""
+
+
 # ---------------------------------------------------------------- lexer
 OPS3 = []
-OPS2 = ["==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "->", ".."]
+OPS2 = ["==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "->", "..", "??"]
 OPS1 = "+-*/%<>=()[]{},.:|"
 
 
@@ -454,6 +459,13 @@ class Parser:
             self.scene()
         self.next()
 
+    def line_opens_block(self):
+        """True when the rest of this line is followed by an indented block."""
+        k = 0
+        while self.kind(k) not in ("NEWLINE", "EOF"):
+            k += 1
+        return self.kind(k + 1) == "INDENT"
+
     def scene(self):
         self.next()
         self.ident()
@@ -469,10 +481,32 @@ class Parser:
                 self.newline()
             elif self.is_kw("priority"):
                 self.next()
+                if self.is_op("-"):
+                    self.next()
                 self.expect_kind("INT")
                 self.newline()
             elif self.is_kw("once"):
                 self.next()
+                self.newline()
+            elif self.is_kw("unless") and not self.line_opens_block():
+                self.next()
+                self.expr()
+                self.newline()
+            elif self.is_kw("cooldown") and self.kind(1) == "INT":
+                self.next()
+                self.next()
+                self.ident()
+                self.newline()
+            elif self.is_kw("chance") and self.kind(1) == "PERCENT":
+                self.next()
+                self.next()
+                self.newline()
+            elif self.is_kw("tag") and self.kind(1) == "TEXT":
+                self.next()
+                self.next()
+                while self.is_op(","):
+                    self.next()
+                    self.expect_kind("TEXT")
                 self.newline()
             elif self.is_kw("whenever"):
                 self.next()
@@ -497,6 +531,8 @@ class Parser:
         while self.kind() != "DEDENT":
             if self.is_kw("priority"):
                 self.next()
+                if self.is_op("-"):
+                    self.next()
                 self.expect_kind("INT")
                 self.newline()
             elif self.is_kw("while"):
@@ -525,7 +561,14 @@ class Parser:
         while self.kind() != "DEDENT":
             if self.is_kw("priority"):
                 self.next()
+                if self.is_op("-"):
+                    self.next()
                 self.expect_kind("INT")
+                self.newline()
+            elif self.is_kw("cooldown") and self.kind(1) == "INT":
+                self.next()
+                self.next()
+                self.ident()
                 self.newline()
             elif self.is_kw("every") or self.is_kw("on") or self.is_kw("whenever"):
                 self.trigger()
@@ -539,8 +582,12 @@ class Parser:
             if self.kind() == "INT":
                 self.next()
             self.ident()
-            if self.is_op(","):
+            while self.is_op(","):
                 self.next()
+                if self.is_kw("chance") and self.kind(1) == "PERCENT":
+                    self.next()
+                    self.next()
+                    continue
                 self.expect_kw("for")
                 self.expect_kw("each")
                 self.ident()
@@ -585,6 +632,44 @@ class Parser:
             self.ident()
             if self.is_op("("):
                 self.args()
+            if v == "fire" and self.is_kw("after"):
+                self.next()
+                self.expect_kind("INT")
+                self.ident()
+            elif v == "fire" and self.is_kw("at"):
+                self.next()
+                self.ident()
+                self.sum()
+            return self.newline()
+        if v == "after":
+            self.next()
+            self.expect_kind("INT")
+            self.ident()
+            return self.block()
+        if v == "unless":
+            self.next()
+            self.expr()
+            self.block()
+            if self.is_kw("else"):
+                self.next()
+                self.block()
+            return
+        if v in ("repeat", "while"):
+            self.next()
+            self.expr()
+            if v == "repeat" and self.is_kw("times"):
+                self.next()
+            return self.block()
+        if v in ("stop", "skip"):
+            self.next()
+            return self.newline()
+        if v == "todo":
+            self.next()
+            self.expect_kind("TEXT")
+            return self.newline()
+        if v in ("gain", "lose"):
+            self.next()
+            self.gain_tail()
             return self.newline()
         if v == "return":
             self.next()
@@ -630,6 +715,9 @@ class Parser:
                 self.ident()
             self.expect_kw("in")
             self.expr()
+            if self.is_kw("where"):
+                self.next()
+                self.expr()
             return self.block()
         if v == "match":
             return self.match()
@@ -639,6 +727,10 @@ class Parser:
             self.fail(f"`{v}` cannot start a statement here")
         # assignment or call expression
         e_is_call = self.postfix(True)
+        if self.kind() == "NAME" and self.val() in ("gains", "loses"):
+            self.next()
+            self.gain_tail()
+            return self.newline()
         if self.is_op(","):
             while self.is_op(","):
                 self.next()
@@ -648,9 +740,28 @@ class Parser:
         elif self.kind() == "OP" and self.val() in ("=", "+=", "-=", "*=", "/="):
             self.next()
             self.expr()
+            self.duration()
         elif not e_is_call:
             self.fail("this line is not a statement. Did you mean to assign a value with `=`?")
         self.newline()
+
+    def duration(self):
+        if self.is_kw("lasting"):
+            self.next()
+            self.expect_kind("INT")
+            self.ident()
+        elif self.is_kw("until"):
+            self.next()
+            self.expr()
+
+    def gain_tail(self):
+        if self.kind() in ("INT", "DOUBLE", "PERCENT"):
+            self.sum()
+            if self.kind() == "NAME" and self.val() not in ("lasting", "until"):
+                self.ident()
+            self.duration()
+        else:
+            self.expr()
 
     def if_(self):
         self.next()
@@ -694,7 +805,7 @@ class Parser:
                 self.fail(f"a hub option starts with quoted text, found {self.describe()}")
             self.text(self.val())
             self.next()
-            if self.is_kw("if"):
+            if self.is_kw("if") or self.is_kw("unless"):
                 self.next()
                 self.expr()
             self.newline()
@@ -712,6 +823,14 @@ class Parser:
     # expressions
     def expr(self):
         self.or_()
+        while self.is_op("??"):
+            self.next()
+            self.or_()
+        if self.is_kw("if"):
+            self.next()
+            self.or_()
+            self.expect_kw("else")
+            self.expr()
 
     def or_(self):
         self.and_()
@@ -731,18 +850,24 @@ class Parser:
             return self.not_()
         self.comparison()
 
-    def comparison(self):
+    def span(self):
         self.sum()
+        if self.is_op(".."):
+            self.next()
+            self.sum()
+
+    def comparison(self):
+        self.span()
         if self.kind() == "OP" and self.val() in ("==", "!=", "<", "<=", ">", ">="):
             self.next()
-            self.sum()
+            self.span()
         elif self.is_kw("in"):
             self.next()
-            self.sum()
+            self.span()
         elif self.is_kw("not") and self.is_kw("in", 1):
             self.next()
             self.next()
-            self.sum()
+            self.span()
         if self.kind() == "OP" and self.val() in ("==", "!=", "<", "<=", ">", ">="):
             self.fail("comparisons cannot be chained; use `and` (for example `1 < x and x < 5`)")
 
@@ -829,8 +954,13 @@ class Parser:
                 self.expect_op(")")
         elif self.is_op("["):
             self.next()
+            first = True
             while not self.is_op("]"):
                 self.expr()
+                if first and self.is_kw("for"):
+                    self.comp_tail()
+                    break
+                first = False
                 if self.is_op(","):
                     self.next()
                 elif not self.is_op("]"):
@@ -860,6 +990,15 @@ class Parser:
         else:
             self.fail(f"expected a value here, found {self.describe()}")
 
+    def comp_tail(self):
+        self.expect_kw("for")
+        self.ident()
+        self.expect_kw("in")
+        self.or_()
+        if self.is_kw("where"):
+            self.next()
+            self.expr()
+
     def args(self):
         self.expect_op("(")
         while not self.is_op(")"):
@@ -867,6 +1006,15 @@ class Parser:
                 self.next()
                 self.next()
             self.expr()
+            if self.is_kw("where") or self.is_kw("by"):
+                if self.is_kw("where"):
+                    self.next()
+                    self.expr()
+                if self.is_kw("by"):
+                    self.next()
+                    self.expr()
+            elif self.is_kw("for"):
+                self.comp_tail()
             if self.is_op(","):
                 self.next()
             elif not self.is_op(")"):
@@ -992,6 +1140,19 @@ def check(src):
 
 # ------------------------------------------------------------ self test
 GOOD = {
+"after statement": 'scene s\n  after 3 days\n    gold += 1\n',
+"fire after and at": 'scene s\n  fire plague after 3 days\n  fire storm at day 10\n  fire x(1) after 2 ticks\n',
+"lasting and until": 'scene s\n  speed -= 2 lasting 3 days\n  luck += 10% until night\n  ann.mood += 5 lasting 1 day\n',
+"gains and loses": 'scene s\n  ann gains 10 gold\n  ann loses 10% mood\n  gold gains 5\n  gain 5 gold\n  lose 2 hp\n  ann gains Armed\n  items gains "sword"\n',
+"repeat while stop skip": 'scene s\n  repeat 3 times\n    skip\n  repeat n\n    stop\n  while x < 3\n    x += 1\n',
+"unless": 'scene s\n  unless gold > 5\n  unless day > 3\n    "poor"\n  else\n    "ok"\n',
+"unless hub option": 'scene s\n  hub\n    "Go" unless sick\n      return\n',
+"scene cooldown chance tag": 'scene s\n  when true\n  cooldown 3 days\n  chance 30%\n  tag "a", "b"\n  "x"\n',
+"rule cooldown and chance": 'rule r\n  cooldown 2 days\n  every day, chance 10%\n    gold += 1\n',
+"queries": 'scene s\n  a = count(n in Npc where n.mood < 20)\n  b = max(n in Npc by n.mood)\n  c = sorted(n in Npc where n.ok by n.mood, reverse=true)\n  d = [n.name for n in Npc where n.mood < 5]\n  e = sum(n.mood for n in Npc)\n',
+"for each where": 'scene s\n  for each n in Npc where n.mood < 20\n    "x"\n',
+"ranges ternary coalesce": 'scene s\n  for each i in 1..5\n    x = a if i in 2..4 else b\n  y = z ?? 0\n',
+"todo": 'scene s\n  todo "write this"\n',
 "entity with fields": 'entity Npc\n  name: text\n  hunger: int = 0\n  trust: int[0..100] = 50\n',
 "typed instance": 'barkeep: Npc = Npc(name="Maren", trust=40)\n',
 "enum": 'enum Place = tavern | street | market\n',
@@ -1025,7 +1186,7 @@ GOOD = {
 "set type": 'visited: set[text] = set()\nitems: list[text] = []\nlookup: map[text, int] = {}\n',
 "all collection types": 'a: list[int] = [1, 2]\nb: set[text] = {"x", "y"}\nc: map[text, int] = {"a": 1}\nd: stack[int] = stack()\ne: queue[text] = queue()\nf: deque[int] = deque()\ng: pqueue[text] = pqueue()\nh: counter[text] = counter()\ni: grid[int] = grid(5, 5, 0)\nj: (int, text) = (1, "a")\nk: set[text] = set()\nm: map[text, int] = {}\n',
 "record": 'record Point\n  x: int\n  y: int = 0\n',
-"methods": 'scene s\n  todo.push("a")\n  q.enqueue(1)\n  x = q.dequeue()\n  heap.push("a", 3)\n  counts.add("x", 2)\n  cell = g[2, 3]\n',
+"methods": 'scene s\n  jobs.push("a")\n  q.enqueue(1)\n  x = q.dequeue()\n  heap.push("a", 3)\n  counts.add("x", 2)\n  cell = g[2, 3]\n',
 "slices and tuples": 'scene s\n  firsts = xs[1:3]\n  tail = xs[2:]\n  head = xs[:2]\n  name, age = pair\n  for each key, value in m.items()\n    "{key}: {value}"\n  t = (1, 2,)\n  e = ()\n',
 "membership": 'scene s\n  if "sword" in items and "axe" not in items\n    "ok"\n',
 "continuation": 'x = [1,\n  2,\n  3]\n',
@@ -1034,6 +1195,15 @@ GOOD = {
 }
 
 BAD = {
+"after needs a unit": ('scene s\n  after 3\n    gold += 1\n', "expected"),
+"lasting needs a number": ('scene s\n  x -= 1 lasting days\n', "expected"),
+"repeat needs a block": ('scene s\n  repeat 3 times\n', "expected"),
+"todo needs text": ('scene s\n  todo\n', "expected"),
+"gains needs something": ('scene s\n  ann gains\n', "expected"),
+"after is reserved": ('after = 3\n', "reserved"),
+"stop is reserved": ('scene s\n  stop = 3\n', "reserved"),
+"ternary needs else": ('scene s\n  x = a if b\n', "else"),
+"cooldown needs number": ('scene s\n  when true\n  cooldown days\n  "x"\n', "not a statement"),
 "tab indent": ('entity Npc\n\tname: text\n', "tabs"),
 "odd indent": ('scene s\n   "x"\n', "multiple of 2"),
 "deep indent": ('scene s\n      "x"\n', "exactly 2"),

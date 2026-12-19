@@ -8,7 +8,7 @@ import tomllib
 from collections import defaultdict
 
 from . import ast as A
-from .parser import LeyError, parse_source
+from .parser import LeyError, MissingError, parse_source
 
 
 # ------------------------------------------------------------ signals
@@ -22,6 +22,15 @@ class ContinueSignal(Exception):
 
 
 class FinishSignal(Exception):
+    pass
+
+
+class StopSignal(Exception):
+    def __init__(self, line=0):
+        self.line = line
+
+
+class SkipSignal(StopSignal):
     pass
 
 
@@ -39,9 +48,48 @@ class Obj:
 
     def __init__(self, typ, ident, fields):
         self.type, self.ident, self.fields = typ, ident, fields
+        self.extra = []            # traits gained while playing
 
     def __repr__(self):
         return str(self.fields.get("name", self.ident or self.type))
+
+
+PRONOUN_ATTRS = {"they", "them", "their", "theirs", "themself", "are", "were", "have", "does", "s"}
+PRONOUN_SETS = {
+    "she/her": (("she", "her", "her", "hers", "herself"), False),
+    "he/him": (("he", "him", "his", "his", "himself"), False),
+    "they/them": (("they", "them", "their", "theirs", "themself"), True),
+    "it/its": (("it", "it", "its", "its", "itself"), False),
+}
+
+
+def parse_pronouns(raw, line):
+    key = raw.strip().lower()
+    if key in PRONOUN_SETS:
+        return PRONOUN_SETS[key]
+    parts = key.split("/")
+    if len(parts) == 5:
+        return tuple(parts), False
+    close = difflib.get_close_matches(key, list(PRONOUN_SETS), n=1)
+    tip = f" Did you mean `{close[0]}`?" if close else ""
+    raise LeyError(f"I don't know the pronouns \"{raw}\".{tip} Use \"she/her\", \"he/him\", \"they/them\", \"it/its\", "
+                   f"or all five forms like \"xe/xem/xyr/xyrs/xemself\"", line)
+
+
+class Happening:
+    """Anything that can happen: a scene, an event or a rule. Has .times, .last and .since."""
+
+    def __init__(self, kind, name):
+        self.kind, self.name = kind, name
+
+    def __repr__(self):
+        return self.name
+
+
+class QList(list):
+    """The result of a query like `n in Npc where n.mood < 20`."""
+    total = 0
+    keys = None
 
 
 class Relation:
@@ -161,6 +209,7 @@ class Config:
         self.tick_name = t.get("tick", "tick")
         self.units = dict(t.get("units", {}))
         self.start = int(t.get("start", 1))
+        self.check_model = d.get("checks", {}).get("model", "linear")
         self.allow_force = bool(d.get("project", {}).get("allow_force", d.get("allow_force", False)))
 
 
@@ -204,7 +253,14 @@ class Game:
         self.echo = echo
         self.out = []
         self.warnings = {}
-        self.rngs = {n: random.Random(f"{config.seed}:{n}") for n in ("director", "text", "dice", "player")}
+        self.rngs = {n: random.Random(f"{config.seed}:{n}") for n in ("director", "text", "dice", "player", "world")}
+        self.times = defaultdict(int)       # (kind, name) -> how many times it happened
+        self.last = {}                      # (kind, name) -> tick it last happened
+        self.cd = {}                        # cooldown bookkeeping for rules
+        self.sched = []                     # things scheduled with `after` / `at`
+        self.sched_seq = 0
+        self.temp = []                      # temporary effects (`lasting`, `until`)
+        self.rule_names = set()
         self.tick_no = 0
         self.globals = {}
         self.enums = {}
@@ -274,6 +330,7 @@ class Game:
         for v in by["VarDecl"]:
             self.globals[v.name] = self.eval(v.value, Frame())
         for r in by["RuleDecl"]:
+            self.rule_names.add(r.name)
             for tr in r.triggers:
                 self.rules.append((r.priority, len(self.rules), tr, None, r.name))
         for m in by["ModifierDecl"]:
@@ -394,6 +451,9 @@ class Game:
             return self.relations[name]
         if name in self.types and self.types[name]["kind"] == "entity":
             return self.instances_of(name)
+        for kind, pool_ in (("scene", self.scenes), ("event", self.events), ("rule", self.rule_names)):
+            if name in pool_:
+                return Happening(kind, name)
         if name in self.types or name in self.fns or name in BUILTINS:
             return ("callable", name)
         pool = (list(fr.locals) + list(self.globals) + list(self.enum_vals) + list(self.instances)
@@ -436,6 +496,51 @@ class Game:
     def e_Text(self, n, fr):
         return self.render(n, fr)
 
+    def e_Range(self, n, fr):
+        lo, hi = self.eval(n.lo, fr), self.eval(n.hi, fr)
+        if not (isinstance(lo, int) and isinstance(hi, int)):
+            raise LeyError("a range like `1..5` needs whole numbers at both ends", n.line)
+        return range(lo, hi + 1)
+
+    def e_Ternary(self, n, fr):
+        return self.eval(n.a, fr) if self.eval(n.cond, fr) else self.eval(n.b, fr)
+
+    def e_Coalesce(self, n, fr):
+        try:
+            return self.eval(n.l, fr)
+        except MissingError:
+            return self.eval(n.r, fr)
+
+    def source_items(self, v):
+        if isinstance(v, dict):
+            return list(v.items())
+        if isinstance(v, set):
+            return sorted(v, key=fmt)
+        return list(v)
+
+    def e_Query(self, n, fr):
+        items = self.source_items(self.eval(n.src, fr))
+        out = QList()
+        out.total = len(items)
+        out.keys = [] if n.by is not None else None
+        for it in items:
+            f2 = Frame(dict(fr.locals), fr.self_obj)
+            f2.locals[n.var] = it
+            if n.where is None or self.eval(n.where, f2):
+                out.append(it)
+                if n.by is not None:
+                    out.keys.append(self.eval(n.by, f2))
+        return out
+
+    def e_ListComp(self, n, fr):
+        out = []
+        for it in self.source_items(self.eval(n.src, fr)):
+            f2 = Frame(dict(fr.locals), fr.self_obj)
+            f2.locals[n.var] = it
+            if n.where is None or self.eval(n.where, f2):
+                out.append(self.eval(n.expr, f2))
+        return out
+
     def e_Pct(self, n, fr):
         return n.v / 100
 
@@ -447,15 +552,47 @@ class Game:
 
     def e_Attr(self, n, fr):
         o = self.eval(n.obj, fr)
+        if isinstance(o, Happening):
+            return self.happening_attr(o, n.name, n.line)
         if isinstance(o, Obj):
             if n.name in o.fields:
                 return self.modded((id(o), n.name), o.fields[n.name])
+            if n.name.lower() in PRONOUN_ATTRS:
+                return self.pronoun(o, n.name, n.line)
             raise LeyError(f"`{o}` has no field `{n.name}`; {self._hint(n.name, o.fields)}", n.line)
         raise LeyError(f"cannot read `.{n.name}` from {type(o).__name__}", n.line)
 
+    def happening_attr(self, h, name, line):
+        key = (h.kind, h.name)
+        if name == "times":
+            return self.times[key]
+        if name == "last":
+            return self.last[key] + self.cfg.start if key in self.last else 0
+        if name == "since":
+            return self.tick_no - self.last[key] if key in self.last else self.tick_no
+        if name == "tags" and h.kind == "scene":
+            return list(self.scenes[h.name].tags)
+        if name == "name":
+            return h.name
+        raise LeyError(f"`{h.name}` has no `.{name}`; try .times, .last or .since", line)
+
+    def pronoun(self, obj, attr, line):
+        raw = obj.fields.get("pronouns")
+        if raw is None:
+            raise LeyError(f"`{obj}` has no `pronouns` field, so `.{attr}` does not work. Add `pronouns: text = \"she/her\"` "
+                           f"to the kind (or `\"he/him\"`, `\"they/them\"`, `\"it/its\"`)", line)
+        forms, plural = parse_pronouns(raw, line)
+        key = attr.lower()
+        table = {"they": forms[0], "them": forms[1], "their": forms[2], "theirs": forms[3], "themself": forms[4],
+                 "are": "are" if plural else "is", "were": "were" if plural else "was",
+                 "have": "have" if plural else "has", "does": "do" if plural else "does",
+                 "s": "" if plural else "s"}
+        out = table[key]
+        return out[:1].upper() + out[1:] if attr[:1].isupper() else out
+
     # ---- continuous modifiers: effective value = base value with active modifiers on top
     def modded(self, key, base):
-        if not self.modifiers or self.raw:
+        if not (self.modifiers or self.temp) or self.raw:
             return base
         if self.eff_dirty:
             self.recompute_effects()
@@ -503,6 +640,15 @@ class Game:
                                 raise LeyError(f"modifier `{m.name}` can only change a variable or a field", st.line)
                             pct = isinstance(st.value, A.Pct)
                             self.eff.setdefault(key, []).append((st.op, self.eval(st.value, fr), pct))
+            keep = []
+            for t in self.temp:
+                if t["exp"] is not None and self.tick_no >= t["exp"]:
+                    continue
+                if t["until"] is not None and self.eval(t["until"][0], t["until"][1]):
+                    continue
+                keep.append(t)
+                self.eff.setdefault(t["key"], []).append((t["op"], t["val"], t["pct"]))
+            self.temp = keep
         finally:
             self.raw -= 1
 
@@ -517,9 +663,9 @@ class Game:
         try:
             return o[k]
         except KeyError:
-            raise LeyError(f"there is no key {fmt(k)} in this map; keys are {fmt(list(o))}", n.line) from None
+            raise MissingError(f"there is no key {fmt(k)} in this map; keys are {fmt(list(o))}", n.line) from None
         except IndexError:
-            raise LeyError(f"position {fmt(k)} is outside this list (it has {len(o)} items)", n.line) from None
+            raise MissingError(f"position {fmt(k)} is outside this list (it has {len(o)} items)", n.line) from None
         except TypeError:
             raise LeyError(f"cannot look up {fmt(k)} here", n.line) from None
 
@@ -608,6 +754,11 @@ class Game:
             o = self.eval(f.obj, fr)
             if isinstance(o, Obj):
                 fn = self.types[o.type].get("fns", {}).get(f.name)
+                if fn is None:
+                    for tn in o.extra:
+                        fn = next((x for x in self.traits[tn].fns if x.name == f.name), None)
+                        if fn:
+                            break
                 if fn:
                     return self.call_fn(fn, pos, named, Frame(self_obj=o), n.line)
                 raise LeyError(f"`{o}` has no function `{f.name}`", n.line)
@@ -717,7 +868,34 @@ class Game:
     def x_ExprStmt(self, s, fr):
         self.eval(s.expr, fr)
 
+    def target_key(self, t, fr, line):
+        self.raw += 1
+        try:
+            if isinstance(t, A.Name):
+                if t.id in fr.locals:
+                    raise LeyError("a temporary change needs a variable or a field, not a local name", line)
+                if fr.self_obj is not None and t.id in fr.self_obj.fields:
+                    return (id(fr.self_obj), t.id)
+                if t.id in self.globals:
+                    return (0, t.id)
+                raise LeyError(f"I don't know the name `{t.id}`; {self._hint(t.id, self.globals)}", line)
+            if isinstance(t, A.Attr):
+                o = self.eval(t.obj, fr)
+                if not isinstance(o, Obj) or t.name not in o.fields:
+                    raise LeyError(f"cannot change `.{t.name}` here", line)
+                return (id(o), t.name)
+        finally:
+            self.raw -= 1
+        raise LeyError("a temporary change needs a variable or a field", line)
+
     def x_Assign(self, s, fr):
+        if s.lasting or s.until is not None:
+            key = self.target_key(s.targets[0], fr, s.line)
+            val = self.eval(s.value, fr)
+            exp = self.tick_no + s.lasting[0] * self.unit_ticks_line(s.lasting[1], s.line) if s.lasting else None
+            until = (s.until, Frame(dict(fr.locals), fr.self_obj)) if s.until is not None else None
+            self.temp.append({"key": key, "op": s.op, "val": val, "pct": isinstance(s.value, A.Pct), "exp": exp, "until": until})
+            return
         if len(s.targets) > 1:
             vals = self.eval(s.value, fr)
             if len(vals) != len(s.targets):
@@ -767,12 +945,8 @@ class Game:
         self.exec_block(s.body if self.eval(s.cond, fr) else s.orelse, fr)
 
     def x_ForEach(self, s, fr):
-        it = self.eval(s.iter, fr)
-        if isinstance(it, dict):
-            it = list(it.items())
-        elif isinstance(it, set):
-            it = sorted(it, key=lambda x: fmt(x))
-        for item in list(it):
+        it = self.source_items(self.eval(s.iter, fr))
+        for item in it:
             if len(s.names) == 1:
                 fr.locals[s.names[0]] = item
             else:
@@ -780,7 +954,93 @@ class Game:
                     raise LeyError(f"cannot unpack {len(item)} values into {len(s.names)} names", s.line)
                 for nm, v in zip(s.names, item):
                     fr.locals[nm] = v
-            self.exec_block(s.body, fr)
+            if s.where is not None and not self.eval(s.where, fr):
+                continue
+            try:
+                self.exec_block(s.body, fr)
+            except SkipSignal:
+                continue
+            except StopSignal:
+                break
+
+    def x_Repeat(self, s, fr):
+        n = self.eval(s.count, fr)
+        if not isinstance(n, int):
+            raise LeyError("`repeat` needs a whole number of times", s.line)
+        for _ in range(n):
+            try:
+                self.exec_block(s.body, fr)
+            except SkipSignal:
+                continue
+            except StopSignal:
+                break
+
+    def x_While(self, s, fr):
+        for _ in range(100000):
+            if not self.eval(s.cond, fr):
+                return
+            try:
+                self.exec_block(s.body, fr)
+            except SkipSignal:
+                continue
+            except StopSignal:
+                return
+        raise LeyError("this `while` has run 100000 times; does its condition ever become false?", s.line)
+
+    def x_Stop(self, s, fr):
+        raise StopSignal(s.line)
+
+    def x_Skip(self, s, fr):
+        raise SkipSignal(s.line)
+
+    def x_Todo(self, s, fr):
+        text = self.render(s.text, fr)
+        self.say(f"[TODO: {text}]")
+        self.warn("N001", f"TODO in scene `{self.cur_scene}`: {text}")
+
+    def x_After(self, s, fr):
+        due = self.tick_no + s.count * self.unit_ticks_line(s.unit, s.line)
+        self.sched_seq += 1
+        self.sched.append((due, self.sched_seq, "body", s.body, Frame(dict(fr.locals), fr.self_obj)))
+
+    def x_GainItem(self, s, fr):
+        subj = self.eval(s.subject, fr)
+        item = s.item
+        if isinstance(item, A.Name) and item.id in self.traits:
+            if not isinstance(subj, Obj):
+                raise LeyError(f"only a person or thing can gain the trait `{item.id}`", s.line)
+            if s.sign > 0:
+                self.gain_trait(subj, item.id)
+            elif item.id in subj.extra:
+                subj.extra.remove(item.id)
+            else:
+                raise LeyError(f"`{subj}` cannot lose `{item.id}`: it was not gained while playing", s.line)
+            return
+        v = self.eval(item, fr)
+        if isinstance(subj, list):
+            if s.sign > 0:
+                subj.append(v)
+            elif v in subj:
+                subj.remove(v)
+            else:
+                raise LeyError(f"{fmt(v)} is not in the list, so it cannot be lost", s.line)
+        elif isinstance(subj, set):
+            subj.add(v) if s.sign > 0 else subj.discard(v)
+        elif isinstance(subj, Counter):
+            subj.d[v] = max(0, subj.d.get(v, 0) + s.sign)
+        else:
+            raise LeyError("`gains` and `loses` work on a number, a list, a set, a counter, or a trait on a person", s.line)
+
+    def gain_trait(self, obj, tname):
+        if tname in obj.extra or tname in self.types[obj.type]["decl"].traits:
+            return
+        for f in self.traits[tname].fields:
+            if f.name not in obj.fields:
+                obj.fields[f.name] = self.eval(f.value, Frame(self_obj=obj)) if f.value is not None else None
+        obj.extra.append(tname)
+
+    def triggers_of(self, obj):
+        return self.types[obj.type]["triggers"] + [tr for tn in obj.extra for tr in self.traits[tn].triggers]
 
     def x_Match(self, s, fr):
         v = self.eval(s.subject, fr)
@@ -827,7 +1087,19 @@ class Game:
     def x_Fire(self, s, fr):
         if s.name not in self.events:
             raise LeyError(f"no event called `{s.name}`; {self._hint(s.name, self.events)}", s.line)
-        self.queue.append((s.name, [self.eval(a, fr) for _, a in s.args]))
+        args = [self.eval(a, fr) for _, a in s.args]
+        if s.after is None and s.at is None:
+            self.queue.append((s.name, args))
+            return
+        if s.after is not None:
+            due = self.tick_no + s.after[0] * self.unit_ticks_line(s.after[1], s.line)
+        else:
+            unit, expr = s.at
+            if unit != self.cfg.tick_name:
+                raise LeyError(f"`at` needs the game clock's name (`{self.cfg.tick_name}`), not `{unit}`", s.line)
+            due = self.eval(expr, fr) - self.cfg.start
+        self.sched_seq += 1
+        self.sched.append((due, self.sched_seq, "fire", s.name, args))
 
     in_call = False
     hints = []
@@ -884,6 +1156,8 @@ class Game:
             self.cost += scene.takes[0] * self.unit_ticks_line(scene.takes[1], scene.line)
         self.played.add(scene.name)
         self.visits[scene.name] += 1
+        self.times[("scene", scene.name)] += 1
+        self.last[("scene", scene.name)] = self.tick_no
         prev = self.cur_scene
         self.cur_scene = scene.name
         returned = False
@@ -900,7 +1174,7 @@ class Game:
         entries = list(self.rules)
         seq = len(entries)
         for obj in self.inst_order:
-            for tr in self.types[obj.type]["triggers"]:
+            for tr in self.triggers_of(obj):
                 entries.append((0, seq, tr, obj, obj.type))
                 seq += 1
         entries.sort(key=lambda e: (-e[0], e[1]))
@@ -910,8 +1184,42 @@ class Game:
             period = tr.count * self.unit_ticks_line(tr.unit, tr.line)
             if self.tick_no % period:
                 continue
+            if not self.may_run(tr, obj):
+                continue
             self.run_trigger(tr, obj, {})
             self.process_events()
+
+    def run_due(self):
+        due = sorted((i for i in self.sched if i[0] <= self.tick_no), key=lambda i: (i[0], i[1]))
+        self.sched = [i for i in self.sched if i[0] > self.tick_no]
+        for _, _, kind, what, extra in due:
+            if kind == "fire":
+                self.queue.append((what, extra))
+            else:
+                self.say(f"--- after ({self.cfg.tick_name} {self.tick_no + self.cfg.start}) ---")
+                self.exec_block(what, extra)
+            self.process_events()
+
+    def may_run(self, tr, obj):
+        key = (id(tr), id(obj) if obj else 0)
+        if tr.cooldown:
+            ticks = tr.cooldown[0] * self.unit_ticks_line(tr.cooldown[1], tr.line)
+            last = self.cd.get(key)
+            if last is not None and self.tick_no - last < ticks:
+                return False
+        if tr.chance is not None and self.rngs["world"].random() >= tr.chance:
+            return False
+        self.cd[key] = self.tick_no
+        if tr.rule:
+            self.times[("rule", tr.rule)] += 1
+            self.last[("rule", tr.rule)] = self.tick_no
+        return True
+
+    def scene_cooling(self, sc):
+        if not sc.cooldown:
+            return False
+        last = self.last.get(("scene", sc.name))
+        return last is not None and self.tick_no - last < sc.cooldown[0] * self.unit_ticks_line(sc.cooldown[1], sc.line)
 
     def run_trigger(self, tr, obj, bound):
         fr = Frame(dict(bound), obj)
@@ -933,12 +1241,16 @@ class Game:
             entries = [(p, i, tr, None) for p, i, tr, _, _ in self.rules]
             seq = len(entries)
             for obj in self.inst_order:
-                for tr in self.types[obj.type]["triggers"]:
+                for tr in self.triggers_of(obj):
                     entries.append((0, seq, tr, obj))
                     seq += 1
             entries.sort(key=lambda e: (-e[0], e[1]))
+            self.times[("event", name)] += 1
+            self.last[("event", name)] = self.tick_no
             for _, _, tr, obj in entries:
                 if tr.kind == "on" and tr.event == name:
+                    if not self.may_run(tr, obj):
+                        continue
                     bound = dict(zip(tr.event_params, args))
                     self.run_trigger(tr, obj, bound)
             for sn in self.scene_order:
@@ -968,6 +1280,10 @@ class Game:
             if sc.params:
                 continue
             if self.eval(sc.when, fr):
+                if self.scene_cooling(sc):
+                    continue
+                if sc.chance is not None and self.rngs["director"].random() >= sc.chance:
+                    continue
                 if best is None or sc.priority > best:
                     best, out = sc.priority, [sc]
                 elif sc.priority == best:
@@ -989,12 +1305,14 @@ class Game:
         self.say(f"--- {sc.name} ({self.cfg.tick_name} {self.tick_no + self.cfg.start}){' [triggered]' if triggered else ''} ---")
         prev_call, self.in_call = self.in_call, triggered     # triggered scenes cost 0 unless they say `takes`
         try:
-            if not self.run_scene(sc, [(None, a) for a in args], sc.line) and not sc.sequence:
+            if not self.run_scene(sc, [(None, a) for a in args], sc.line) and not sc.sequence and not triggered:
                 self.warn("F007", f"scene `{sc.name}` ran to its end with no hub, `continue`, `return` or `finish_game`; treated as `continue`")
         except ContinueSignal:
             pass
         except FinishSignal:
             pass
+        except StopSignal as e:
+            raise LeyError("`stop` and `skip` only work inside a loop (`for each`, `repeat`, `while`)", e.line) from None
         finally:
             self.in_call = prev_call
         self.process_events()
@@ -1014,7 +1332,7 @@ class Game:
         while self.pending and not self.finished and self.scene_count < max_scenes:
             self.pending.sort(key=lambda x: (-x[0], x[1]))
             _, _, sc, args = self.pending.pop(0)
-            if sc.once and sc.name in self.played:
+            if (sc.once and sc.name in self.played) or self.scene_cooling(sc):
                 continue
             self.play(sc, args, triggered=True)
 
@@ -1026,7 +1344,7 @@ class Game:
                 out.append((prio, seq, "rule", tr, None))
                 seq += 1
         for obj in self.inst_order:
-            for tr in self.types[obj.type]["triggers"]:
+            for tr in self.triggers_of(obj):
                 if tr.kind == "whenever":
                     out.append((0, seq, "rule", tr, obj))
                     seq += 1
@@ -1071,7 +1389,8 @@ class Game:
                     return
                 for _, _, kind, ref, obj, loc in fired:
                     if kind == "rule":
-                        self.exec_block(ref.body, Frame(dict(loc), obj))
+                        if self.may_run(ref, obj):
+                            self.exec_block(ref.body, Frame(dict(loc), obj))
                     else:
                         self.pending.append((ref.priority, len(self.pending), ref, []))
                 self.process_events()
@@ -1092,7 +1411,9 @@ class Game:
                 adv, self.cost = self.cost, 0
                 for _ in range(max(adv, 0)):
                     self.tick_no += 1
+                    self.eff_dirty = True
                     self.run_tick_rules()
+                    self.run_due()
                     self.settle()
             first = False
             self.drain(max_scenes)
@@ -1148,12 +1469,278 @@ def b_length(g, a, k, line):
     return len(a[0])
 
 
+def _best(g, a, k, line, which):
+    name = "max" if which > 0 else "min"
+    if len(a) == 1:
+        c = a[0]
+        if isinstance(c, dict):
+            c = list(c)
+        items = list(c)
+        if not items:
+            if "default" in k:
+                return k["default"]
+            raise MissingError(f"`{name}` of nothing: the list or query is empty. Give a fallback with `{name}(..., default=0)`", line)
+        keys = getattr(c, "keys", None)
+        if keys is not None:                       # query with `by`: gives the item, first wins ties
+            best = 0
+            for i in range(1, len(items)):
+                if (keys[i] - keys[best]) * which > 0:
+                    best = i
+            return items[best]
+        return max(items) if which > 0 else min(items)
+    return max(a) if which > 0 else min(a)
+
+
 def b_min(g, a, k, line):
-    return min(a[0]) if len(a) == 1 else min(a)
+    return _best(g, a, k, line, -1)
 
 
 def b_max(g, a, k, line):
-    return max(a[0]) if len(a) == 1 else max(a)
+    return _best(g, a, k, line, 1)
+
+
+def _items(a, line, what):
+    if len(a) != 1:
+        raise LeyError(f"`{what}` takes one list or query, for example `{what}(n in Npc where n.mood < 20)`", line)
+    c = a[0]
+    return list(c) if not isinstance(c, dict) else list(c.items())
+
+
+def b_count(g, a, k, line):
+    items = _items(a, line, "count")
+    if getattr(a[0], "total", 0) or isinstance(a[0], QList):
+        return len(items)
+    return len(items)
+
+
+def b_any(g, a, k, line):
+    items = _items(a, line, "any")
+    return len(items) > 0 if isinstance(a[0], QList) else any(items)
+
+
+def b_none(g, a, k, line):
+    items = _items(a, line, "none")
+    return len(items) == 0 if isinstance(a[0], QList) else not any(items)
+
+
+def b_all(g, a, k, line):
+    items = _items(a, line, "all")
+    return len(items) == a[0].total if isinstance(a[0], QList) else all(items)
+
+
+def b_average(g, a, k, line):
+    items = _items(a, line, "average")
+    if not items:
+        if "default" in k:
+            return k["default"]
+        raise LeyError("`average` of nothing: the list is empty. Give a fallback with `average(..., default=0)`", line)
+    return sum(items) / len(items)
+
+
+def b_median(g, a, k, line):
+    items = sorted(_items(a, line, "median"))
+    if not items:
+        raise LeyError("`median` of nothing: the list is empty", line)
+    m = len(items) // 2
+    return items[m] if len(items) % 2 else (items[m - 1] + items[m]) / 2
+
+
+def b_sorted(g, a, k, line):
+    c = a[0]
+    items = list(c)
+    keys = getattr(c, "keys", None)
+    rev = bool(k.get("reverse", False))
+    if keys is not None:
+        order = sorted(range(len(items)), key=lambda i: keys[i], reverse=rev)   # stable
+        return [items[i] for i in order]
+    return sorted(items, reverse=rev)
+
+
+def _num(x):
+    return int(x) if isinstance(x, float) and x == int(x) and abs(x) < 1e15 else x
+
+
+def b_rand(g, a, k, line):
+    if len(a) != 2:
+        raise LeyError("`rand(low, high)` needs two numbers, for example `rand(1, 6)`", line)
+    lo, hi = a
+    if lo > hi:
+        raise LeyError(f"`rand({lo}, {hi})`: the low end is higher than the high end", line)
+    if isinstance(lo, int) and isinstance(hi, int):
+        return g.rngs["dice"].randint(lo, hi)
+    return lo + (hi - lo) * g.rngs["dice"].random()
+
+
+def _normal(g, mean, sd):
+    r = g.rngs["dice"]
+    u1, u2 = 1.0 - r.random(), r.random()
+    return mean + sd * math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
+
+
+def b_bell(g, a, k, line):
+    if len(a) != 2 or a[0] > a[1]:
+        raise LeyError("`bell(low, high)` needs two numbers, low first, for example `bell(1, 100)`", line)
+    lo, hi = a
+    for _ in range(100):
+        v = _normal(g, (lo + hi) / 2, (hi - lo) / 6)
+        if lo - 0.5 <= v <= hi + 0.5:
+            break
+    else:
+        v = (lo + hi) / 2
+    if isinstance(lo, int) and isinstance(hi, int):
+        return max(lo, min(hi, int(math.floor(v + 0.5))))
+    return max(lo, min(hi, v))
+
+
+def b_normal(g, a, k, line):
+    if len(a) != 2 or a[1] < 0:
+        raise LeyError("`normal(mean, spread)` needs an average and a spread of 0 or more", line)
+    v = _normal(g, a[0], a[1])
+    return int(math.floor(v + 0.5)) if isinstance(a[0], int) and isinstance(a[1], int) else v
+
+
+def b_poisson(g, a, k, line):
+    if len(a) != 1 or a[0] < 0 or a[0] > 500:
+        raise LeyError("`poisson(average)` needs an average between 0 and 500", line)
+    limit, n, p = math.exp(-a[0]), 0, 1.0
+    r = g.rngs["dice"]
+    while True:
+        p *= r.random()
+        if p <= limit:
+            return n
+        n += 1
+
+
+def b_exponential(g, a, k, line):
+    if len(a) != 1 or a[0] <= 0:
+        raise LeyError("`exponential(average)` needs an average above 0", line)
+    return -a[0] * math.log(1.0 - g.rngs["dice"].random())
+
+
+def b_triangle(g, a, k, line):
+    if len(a) != 3 or not (a[0] <= a[2] <= a[1]):
+        raise LeyError("`triangle(low, high, likeliest)` needs low <= likeliest <= high", line)
+    lo, hi, mode = a
+    u = g.rngs["dice"].random()
+    c = (mode - lo) / (hi - lo) if hi > lo else 0
+    v = lo + math.sqrt(u * (hi - lo) * (mode - lo)) if u < c else hi - math.sqrt((1 - u) * (hi - lo) * (hi - mode))
+    return int(math.floor(v + 0.5)) if all(isinstance(x, int) for x in a) else v
+
+
+def b_low(g, a, k, line):
+    return min(b_rand(g, a, k, line), b_rand(g, a, k, line))
+
+
+def b_high(g, a, k, line):
+    return max(b_rand(g, a, k, line), b_rand(g, a, k, line))
+
+
+# ---- text helpers
+def b_plural(g, a, k, line):
+    if len(a) not in (2, 3):
+        raise LeyError('`plural(count, "word")` or `plural(count, "mouse", "mice")`', line)
+    n, word = a[0], a[1]
+    if n == 1:
+        return word
+    if len(a) == 3:
+        return a[2]
+    if word.endswith(("s", "x", "z", "ch", "sh")):
+        return word + "es"
+    if word.endswith("y") and len(word) > 1 and word[-2] not in "aeiou":
+        return word[:-1] + "ies"
+    return word + "s"
+
+
+def b_a(g, a, k, line):
+    w = a[0]
+    low = w.lower()
+    exc_an = ("hour", "honest", "heir", "honour", "honor")
+    exc_a = ("uni", "use", "user", "euro", "one", "once", "ubiq")
+    an = low[:1] in "aeiou" and not low.startswith(exc_a)
+    an = an or low.startswith(exc_an)
+    return ("an " if an else "a ") + w
+
+
+def b_the(g, a, k, line):
+    return "the " + a[0]
+
+
+def _join(items, word):
+    items = [fmt(x) for x in items]
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    return ", ".join(items[:-1]) + f" {word} " + items[-1]
+
+
+def b_join_and(g, a, k, line):
+    return _join(list(a[0]), "and")
+
+
+def b_join_or(g, a, k, line):
+    return _join(list(a[0]), "or")
+
+
+_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def _words(n):
+    if n < 0:
+        return "minus " + _words(-n)
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + ("-" + _ONES[n % 10] if n % 10 else "")
+    if n < 1000:
+        return _ONES[n // 100] + " hundred" + (" and " + _words(n % 100) if n % 100 else "")
+    if n < 1000000:
+        return _words(n // 1000) + " thousand" + (" " + _words(n % 1000) if n % 1000 else "")
+    return str(n)
+
+
+def b_words(g, a, k, line):
+    if not isinstance(a[0], int):
+        raise LeyError("`words(n)` needs a whole number", line)
+    return _words(a[0])
+
+
+def b_ordinal(g, a, k, line):
+    n = a[0]
+    if not isinstance(n, int):
+        raise LeyError("`ordinal(n)` needs a whole number", line)
+    suf = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suf}"
+
+
+# ---- skill checks
+def b_check_chance(g, a, k, line):
+    if len(a) != 2:
+        raise LeyError("`check_chance(skill, difficulty)` needs two numbers", line)
+    skill = max(a[0]) if isinstance(a[0], (list, QList)) else a[0]
+    skill += k.get("bonus", 0)
+    if g.cfg.check_model == "d20":
+        need = a[1] - skill                      # roll d20 + skill >= difficulty
+        wins = max(0, min(20, 21 - need))
+        return int(wins * 5)
+    return int(max(5, min(95, 50 + (skill - a[1]) * 5)))
+
+
+def b_check(g, a, k, line):
+    pct = b_check_chance(g, a, k, line)
+    return g.rngs["dice"].randint(1, 100) <= pct
+
+
+def b_scenes(g, a, k, line):
+    tag = a[0] if a else k.get("tag")
+    if tag is None:
+        return [Happening("scene", n) for n in g.scenes]
+    return [Happening("scene", n) for n, sc in g.scenes.items() if tag in sc.tags]
+
+
+def b_pick_where(g, a, k, line):
+    raise LeyError("use `pick()` on a list or query, for example `(n in Npc where n.mood < 20).pick()`", line)
 
 
 def b_clamp(g, a, k, line):
@@ -1196,10 +1783,15 @@ def _simple(f):
 
 BUILTINS = {
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,
+    "count": b_count, "any": b_any, "all": b_all, "none": b_none, "average": b_average, "median": b_median,
+    "sorted": b_sorted, "rand": b_rand, "bell": b_bell, "normal": b_normal, "poisson": b_poisson,
+    "exponential": b_exponential, "triangle": b_triangle, "low": b_low, "high": b_high,
+    "plural": b_plural, "a": b_a, "the": b_the, "join_and": b_join_and, "join_or": b_join_or,
+    "words": b_words, "ordinal": b_ordinal, "check": b_check, "check_chance": b_check_chance, "scenes": b_scenes,
     "roll": b_roll, "random_int": b_random_int, "chance": b_chance, "weighted_pick": b_weighted_pick,
     "length": b_length, "min": b_min, "max": b_max, "clamp": b_clamp, "round": b_round,
     "abs": _simple(abs), "floor": _simple(math.floor), "ceil": _simple(math.ceil),
-    "sum": _simple(lambda x: sum(x)), "sqrt": _simple(math.sqrt), "pow": _simple(pow),
+    "sum": lambda g, a, k, line: sum(_items(a, line, "sum")), "sqrt": _simple(math.sqrt), "pow": _simple(pow),
     "upper": _simple(str.upper), "lower": _simple(str.lower), "capitalize": _simple(lambda s: s[:1].upper() + s[1:]),
     "trim": _simple(str.strip), "replace": _simple(lambda s, o, n: s.replace(o, n)),
     "starts_with": _simple(str.startswith), "ends_with": _simple(str.endswith),
@@ -1276,6 +1868,14 @@ def _pop(g, o, a, k, line):
     return o.pop(a[0] if a else -1)
 
 
+def _dict_get(g, o, a, k, line):
+    if a[0] in o:
+        return o[a[0]]
+    if len(a) > 1:
+        return a[1]
+    raise MissingError(f"there is no key {fmt(a[0])} in this map; give a fallback with `.get(key, default)` or use `key ?? default`", line)
+
+
 METHODS = {
     ("list", "append"): lambda g, o, a, k, l: o.append(a[0]),
     ("list", "insert"): lambda g, o, a, k, l: o.insert(a[0], a[1]),
@@ -1297,7 +1897,7 @@ METHODS = {
     ("set", "minus"): lambda g, o, a, k, l: o - a[0],
     ("set", "is_subset"): lambda g, o, a, k, l: o <= a[0],
     ("set", "pick"): _pick,
-    ("dict", "get"): lambda g, o, a, k, l: o.get(a[0], a[1] if len(a) > 1 else None),
+    ("dict", "get"): _dict_get,
     ("dict", "keys"): lambda g, o, a, k, l: list(o.keys()),
     ("dict", "values"): lambda g, o, a, k, l: list(o.values()),
     ("dict", "items"): lambda g, o, a, k, l: list(o.items()),

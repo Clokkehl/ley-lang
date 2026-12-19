@@ -161,6 +161,24 @@ Text is a sequence of characters. Indexes and slices work like lists (`name[0]`,
 
 Numbers shown inside `{ }` are formatted plainly: whole numbers without a point, decimals up to 6 significant digits, `true` and `false` in lower case.
 
+## 9b. Text helpers
+
+| Call | Gives |
+|---|---|
+| `plural(n, "coin")` | `coin` for 1, else `coins` (`ies` after a consonant + `y`, `es` after `s x z ch sh`). `plural(n, "mouse", "mice")` for irregular ones |
+| `a("apple")`, `the("king")` | `an apple`, `the king` (`an` before vowel sounds; `a user`, `an hour`) |
+| `join_and(list)`, `join_or(list)` | `a, b and c`; `a, b or c`; one item alone; nothing for an empty list |
+| `words(n)`, `ordinal(n)` | `forty-two`; `22nd` |
+| `capitalize(text)` | first letter capital |
+
+**Pronouns.** A kind with a `pronouns` field (`"she/her"`, `"he/him"`, `"they/them"`, `"it/its"`, or five forms like `"xe/xem/xyr/xyrs/xemself"`) gets `n.they n.them n.their n.theirs n.themself` and the verb helpers `n.are n.were n.have n.does n.s` (`walk{n.s}`). A capital first letter gives a capital (`n.They`). A field with the same name hides the helper.
+
+## 9c. History, tags and skill checks
+
+- Every scene, event and rule has `.times` (how often), `.last` (the clock value it last happened, 0 if never) and `.since` (clock units ago). Scenes also have `.tags`.
+- `scenes("romance")` lists every scene with that tag; `scenes()` lists them all.
+- `check_chance(skill, difficulty)` is a whole percentage (5 to 95). Linear by default: `50 + (skill - difficulty) * 5`. `[checks] model = "d20"` in `ley.toml` uses "d20 + skill >= difficulty". A list as the skill means best-of. `bonus=2` adds to the skill. `check(...)` rolls it with the `dice` stream.
+
 ## 10. Maths
 
 | Function | Does |
@@ -175,6 +193,23 @@ Numbers shown inside `{ }` are formatted plainly: whole numbers without a point,
 
 `/` always gives a `double` (`7 / 2` is `3.5`). To divide and keep a whole number, write `floor(7 / 2)`. Mixing an `int` and a `double` gives a `double`. Dividing by zero is an error that names the line.
 
+## 10c. Asking about groups (queries)
+
+A **query** is `n in Npc where n.mood < 20`, optionally with `by n.mood`. It is only allowed as an argument to a function or after `for each`, never as a bare value (use a list comprehension to keep the results: `sad = [n.name for n in Npc where n.mood < 20]`).
+
+| Call | Gives |
+|---|---|
+| `count(q)` | how many (for a list, its length) |
+| `any(q)` / `none(q)` | is there at least one / are there none |
+| `all(q)` | does **every** item pass. `all(n in Npc where n.trusted)` is true when no one is left out |
+| `max(q)`, `min(q)` | the biggest or smallest. With `by`, the **item** itself (first wins a tie); without, the value. `max(xs, default=0)` for an empty one |
+| `sum(q)`, `average(q)`, `median(q)` | maths over numbers. `average(xs, default=0)` |
+| `sorted(q)` | sorted list. With `by`: sorted by that key (stable). `reverse=true` for biggest first |
+
+An empty query where an answer is needed (`max` of nothing) is a **missing item** error, which `??` or `default=` can answer. Nothing silently returns "nothing".
+
+`for each n in Npc where n.mood < 20` and `[n.name for n in Npc where ...]` use the same `where`.
+
 ## 10b. Percentages
 
 | You write | It means |
@@ -187,6 +222,20 @@ Numbers shown inside `{ }` are formatted plainly: whole numbers without a point,
 | `chance(30%)` | `true` three times in ten. |
 
 Whole-number variables are rounded to the nearest whole number after a percentage change (189.0 becomes 189, 4.5 becomes 5). Percentages work on map entries too: `stores["grain"] -= 10%`.
+
+## 11a. Random curves
+
+All use only the seeded `dice` stream, so a seed always replays the same way.
+
+| Call | Shape | Use it for |
+|---|---|---|
+| `rand(low, high)` | flat: every whole number equally likely (a double if either end is a double) | "anything goes" |
+| `bell(low, high)` | bell curve, middle most common, always inside the range | natural spread |
+| `normal(mean, spread)` | bell curve around a mean; can wander outside, rarely | heights, prices |
+| `poisson(average)` | how many events in a period (0, 1, 2, ...) | raids per week |
+| `exponential(average)` | how long until the next event (a double) | waiting times |
+| `triangle(low, high, likeliest)` | mostly near `likeliest` | rough estimates |
+| `low(low, high)`, `high(low, high)` | the lower / higher of two flat rolls | leaning results |
 
 ## 11. Dice and randomness
 

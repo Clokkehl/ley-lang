@@ -124,6 +124,10 @@ scene_clause  = "when" expr NEWLINE
               | "once" NEWLINE
               | "whenever" expr NEWLINE
               | "on" "event" NAME NEWLINE
+              | "unless" expr NEWLINE                 # no indented block under it (see notes)
+              | "cooldown" INT NAME NEWLINE
+              | "chance" PERCENT NEWLINE
+              | "tag" TEXT ("," TEXT)* NEWLINE
               | takes
 takes         = "takes" INT NAME NEWLINE
 
@@ -133,6 +137,8 @@ sequence_decl = "sequence" NAME NEWLINE INDENT scene_decl+ DEDENT
 - Clauses come first, in any order, then the body. Each clause may appear at most once (checked after parsing).
 - `takes 3 ticks` and `takes 2 days`: the `NAME` is a time unit, checked against `ley.toml`. `tick`, `ticks`, and a trailing plural `s` are accepted for every unit.
 - A scene with parameters is run with `call name(args)`.
+- `unless <expr>` as a scene clause means "and not". It is a clause only when **no indented block follows it**; with a block under it, it is the `unless` statement (§6). One rule, decided by the next line.
+- `cooldown 3 days` stops the scene being picked again until that much time has passed since it last played. `chance 40%` makes an otherwise eligible scene eligible only that share of the time. A scene may have several `tag`s; a tag is plain text.
 - A scene has `when` **or** one of `whenever` / `on event`, never both (checked after parsing). `on event name` passes the event's details to the scene's parameters, in order.
 
 ## 5. Rules
@@ -169,32 +175,47 @@ change        = target ("=" | "+=" | "-=" | "*=" | "/=") expr NEWLINE
 block         = NEWLINE INDENT statement+ DEDENT
 statement     = narration | assignment | call_stmt | fire_stmt | return_stmt
               | continue_stmt | finish_stmt | force_stmt | takes | if_stmt
-              | for_stmt | match_stmt | hub_stmt | first_time_stmt | expr_stmt
+              | unless_stmt | for_stmt | repeat_stmt | while_stmt | stop_stmt | skip_stmt
+              | after_stmt | gain_stmt | todo_stmt
+              | match_stmt | hub_stmt | first_time_stmt | expr_stmt
 
 narration     = TEXT NEWLINE
-assignment    = target assign_op expr NEWLINE
+assignment    = target assign_op expr duration? NEWLINE
+duration      = "lasting" INT NAME | "until" expr
               | target ("," target)+ "=" expr NEWLINE      # unpacking
 target        = NAME ("." NAME | "[" expr "]")*
 assign_op     = "=" | "+=" | "-=" | "*=" | "/="
 call_stmt     = "call" NAME args? NEWLINE
-fire_stmt     = "fire" NAME args? NEWLINE
+fire_stmt     = "fire" NAME args? ("after" INT NAME | "at" NAME sum)? NEWLINE
+after_stmt    = "after" INT NAME block
+unless_stmt   = "unless" expr block ("else" block)?
+repeat_stmt   = "repeat" expr "times"? block
+while_stmt    = "while" expr block
+stop_stmt     = "stop" NEWLINE
+skip_stmt     = "skip" NEWLINE
+todo_stmt     = "todo" TEXT NEWLINE
+gain_stmt     = target ("gains" | "loses") gain_what NEWLINE
+              | ("gain" | "lose") gain_what NEWLINE
+gain_what     = (INT | DOUBLE | PERCENT) NAME? duration? | expr
 return_stmt   = "return" expr? NEWLINE
 continue_stmt = "continue" NEWLINE
 finish_stmt   = "finish_game" TEXT? NEWLINE
 force_stmt    = "force" "next" NAME args? NEWLINE
 expr_stmt     = call_expr NEWLINE
 args          = "(" (arg ("," arg)* ","?)? ")"
-arg           = (NAME "=")? expr
+arg           = (NAME "=")? expr query_tail?
+query_tail    = ("where" expr)? ("by" expr)?                 # n in Npc where n.mood < 20 by n.mood
+                | "for" NAME "in" or_expr ("where" expr)?    # n.mood for n in Npc where ...
 
 if_stmt       = "if" expr block ("else" "if" expr block)* ("else" block)?
-for_stmt      = "for" "each" NAME ("," NAME)* "in" expr block
+for_stmt      = "for" "each" NAME ("," NAME)* "in" expr ("where" expr)? block
 match_stmt    = "match" expr NEWLINE INDENT match_arm+ else_arm? DEDENT
 match_arm     = expr ("," expr)* block
 else_arm      = "else" block
 
 first_time_stmt = "first_time" block ("else" block)?
 hub_stmt      = "hub" NEWLINE INDENT hub_option+ DEDENT
-hub_option    = TEXT ("if" expr)? block
+hub_option    = TEXT (("if" | "unless") expr)? block
 ```
 
 Notes:
@@ -207,7 +228,13 @@ Notes:
 - A `%` glued to a number, with no value straight after it, is a **percentage**: `25%` is the number 0.25. `25% of x` is a quarter of `x`. Spaces make it the remainder operator instead (`x % 3`), and so does a digit straight after (`7%3`). `of` is an ordinary word everywhere else.
 - `x -= 10%` and `x += 10%` change `x` by a percentage **of its current value**. `x -= 10` is a flat amount. A whole-number variable is rounded to the nearest whole number afterwards.
 - `first_time` runs its block only the first time the game reaches that exact spot, and the optional `else` runs every other time. The game keeps the hidden flag for you and saves it. `once` (whole scene, §4) and `first_time` (part of a scene) are different words on purpose.
-- `fire name(args)` raises an event that `on event` rules react to.
+- `fire name(args)` raises an event that `on event` rules react to. With `after 3 days` or `at day 10` it is queued for later (`at` needs the game clock's own name). `after 3 days` with a block under it runs the block later.
+- `x += 3 lasting 2 days` and `x += 3 until <condition>` are temporary effects; they never change the base value. The word `for` is not used for this, so it cannot be mistaken for a loop.
+- `gains` and `loses` do what the thing after them says: `ann gains 10 gold` (`gold += 10`), `ann loses 10% mood`, `bag gains "sword"` (list add), `tags gains "x"` (set add), `seen gains "goblin"` (counter +1), `ann gains Armed` (a trait). `gain 5 gold` is the same with no subject.
+- `stop` leaves the nearest loop; `skip` jumps to its next round. Both are errors outside a loop. (`continue` is something else, so there is no clash.)
+- `todo "text"` prints a marker, plays on, and is counted by the checker (N001).
+- `repeat` and `while` loops are stopped with an error after 100000 rounds, so a mistake never hangs.
+- `priority` accepts a negative number (`priority -1` for a fallback scene).
 - `force next` is only allowed when `allow_force = true` is set under `[project]` in `ley.toml` (checked after parsing).
 
 ## 7. Expressions
@@ -215,11 +242,13 @@ Notes:
 From loosest to tightest binding:
 
 ```
-expr          = or_expr
+expr          = coalesce ("if" or_expr "else" expr)?          # a if cond else b
+coalesce      = or_expr ("??" or_expr)*                       # a ?? b: b when a is a missing item
 or_expr       = and_expr ("or" and_expr)*
 and_expr      = not_expr ("and" not_expr)*
 not_expr      = "not" not_expr | comparison
-comparison    = sum (comp_op sum)?
+comparison    = span (comp_op span)?
+span          = sum (".." sum)?                               # 1..5, whole numbers, both ends included
 comp_op       = "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" | "not" "in"
 sum           = term (("+" | "-") term)*
 term          = unary (("*" | "/" | "%") unary)*
@@ -230,6 +259,7 @@ call_expr     = a postfix whose last suffix is args
 primary       = INT | DOUBLE | TEXT | "true" | "false" | NAME
               | "(" expr ")" | tuple | list | map_or_set
 list          = "[" (expr ("," expr)* ","?)? "]"
+              | "[" expr "for" NAME "in" or_expr ("where" expr)? "]"      # list comprehension
 tuple         = "(" ")" | "(" expr ("," expr?)+ ")"
 map_or_set    = "{" "}"                                          # an empty map
               | "{" expr ":" expr ("," expr ":" expr)* ","? "}"  # a map
@@ -304,6 +334,7 @@ The `query` phrases (`scene`, `hub`, `rule`, `entity`, `variable`, `group of boo
 scene once first_time takes finish_game rule entity trait is has requires hub call
 return continue when priority fn enum force sequence every on event fire
 whenever modifier while
+after unless repeat stop skip todo gain gains lose loses lasting until cooldown chance tag where by times
 if else for each in match and or not true false import as relation record
 ```
 

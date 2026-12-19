@@ -1,0 +1,21 @@
+# Ask: "is there any way to reach the ending Cave?"
+#   python3 proto/ley.py test examples/reference/44-goal-testing/simple --goal ending:Cave
+# It prints the seed and choices that get there. Replay them with `ley.py run ... --seed N --choices ...`.
+scene fork
+  when true
+  hub
+    "Take the road"
+      finish_game "Village"
+    "Take the path"
+      finish_game "Cave"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment Playing every branch by hand is the only way to find out. Nothing searches for you.
+#   *choice
+#     #Take the road
+#       *ending
+#     #Take the path
+#       *ending

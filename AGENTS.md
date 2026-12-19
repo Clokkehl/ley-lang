@@ -1,0 +1,79 @@
+# Notes for agents working on Ley
+
+Read this first. It is the project's memory: who it is for, the rules the owner has set, how the repo is laid out, and how to check your work.
+
+## What Ley is
+
+An open-source language for interactive fiction and simulation games: an alternative to ChoiceScript and Twine. Extension `.ley`. The name comes from the owner's company, Leylines. Licence: Apache 2.0. Repo: `Clokkehl/ley-lang`.
+
+The owner is **not a programmer by trade**: they write stories and run a trading-card business. Explain things in plain words, short sentences, no jargon. Do not call a thing by a programmer's word when a normal word exists (that is why the clock is named `day`, not `tick()`).
+
+## The owner's design rules (do not break these)
+
+1. **Deterministic first.** The same project, seed and choices must always give the same game. Randomness comes only from the named seeded streams (`director`, `text`, `dice`, `player`, `world`). No wall-clock time, no unordered iteration, no hash order. Sets print and iterate in a fixed order.
+2. **No ambiguity.** One meaning per spelling. If a word could mean two things, decide by one stated rule (example: `unless` with no indented block under it is a scene condition; with a block it is a statement) or rename it. Reserved words are reserved everywhere; do not make keywords "contextual" to avoid a clash, rename the example instead.
+3. **No duplicates.** Do not add a second way to do something the language already does (`visits(x)` was refused because `x.times` exists). Shorthand is welcome only when it is the *same* idea with less typing, and the checker suggests it (S001 to S004).
+4. **One definite game loop, no `goto`.** Highest-priority eligible scene wins; ties are broken by the seeded `director` stream. Sequence breaking for experts, hub scenes for player agency.
+5. **Rules/simulation first**, but hand-written sequences work too.
+6. **No null.** Nothing silently returns "nothing". A missing item is an error with a clear message; `a ?? b` and `default=` answer it.
+7. **Friendly errors** with "did you mean". Full-word commands (`ley format`, never `ley fmt`). `is` is a protected word.
+8. **Time is ticks** with an author-chosen name (`day`). A scene costs 1 tick by default; a called scene (`call`) costs 0; `takes N unit` always applies; zero is a legal cost and a legal value.
+9. **Magic: The Gathering ideas** are welcome: state-based triggers (`whenever`), continuous effects (`modifier`), temporary effects (`lasting`, `until`).
+10. Words the owner rejected: calendar names (season, weekday), `toggle`, `swap`. Use `lasting` not `for` for durations (it looks like a loop).
+11. Python-like: `for each x in xs where ...`, `max(xs)`, list comprehensions, `a if c else b`.
+
+## Repo layout
+
+| Path | What |
+|---|---|
+| `SPEC.md` | The language spec. A decisions table (numbered rows) plus sections. Add a row for every decision. |
+| `GRAMMAR.md` | The formal grammar and reserved words. |
+| `STDLIB.md` | Built-in functions and methods. |
+| `PROGRAM-MODEL.md` | The scene-graph / analysis model. |
+| `PROTOTYPE-NOTES.md` | What the Python prototype does, gaps, findings. |
+| `tools/check_grammar.py` | Independent grammar checker AND the shared lexer. `--selftest` has GOOD and BAD snippets. |
+| `tools/run_reference.py` | Plays every `examples/reference/*/*` project twice; checks it finishes, the output is identical, and the grammar checker agrees. |
+| `tools/mkref.py` | Helper used to author reference examples. |
+| `proto/ley.py` | CLI: `run`, `test` (also `--goal`), `graph`. |
+| `proto/ley_proto/` | `parser.py`, `ast.py`, `interp.py`, `analysis.py`. |
+| `examples/reference/NN-feature/{simple,complex}/` | One simple and one complex example for every feature. |
+| `examples/hollowmere`, `examples/tavern` | Larger example games. |
+
+There are two parsers on purpose (`tools/check_grammar.py` and `proto/ley_proto/parser.py`). Every syntax change goes into **both**, written separately, so each checks the other.
+
+## The checklist for adding a language feature
+
+1. Add the syntax to `tools/check_grammar.py` (validator) and `proto/ley_proto/parser.py` + `ast.py` (real parser).
+2. Add the behaviour to `proto/ley_proto/interp.py`; update `analysis.py` (`walk`, `exprs_in`, `stmt_exprs`, `write_keys`) so the graph and the lints see it.
+3. Add GOOD and BAD cases to `selftest()` in `tools/check_grammar.py`.
+4. Add a **simple and a complex** example under `examples/reference/NN-name/`, each ending with a `# THE SAME THING IN ChoiceScript (...)` comment block (the complex one also has a "What differs from Ley" list). Add the row to `examples/reference/README.md`.
+5. Add a row to the `SPEC.md` decisions table, and update `GRAMMAR.md` and `STDLIB.md`.
+6. Run the checks below. Check outputs against hand calculations, not just "it ran".
+
+## How to check your work
+
+```
+python3 -I tools/check_grammar.py --selftest      # all pass
+python3 -I tools/run_reference.py                 # every example: finished, identical replay, 0 grammar complaints
+python3 proto/ley.py test examples/hollowmere --runs 100
+python3 proto/ley.py graph PROJECT                # lints: F (flow), S (suggestions), T (tags/types), N (todo)
+python3 proto/ley.py test PROJECT --goal ending:NAME   # search the player's choices
+```
+
+## Things to know about the prototype
+
+- Working variables must be declared at the top of a file; there are no scene-local variables. Assigning to an unknown name is an error.
+- A query (`n in Npc where ...`) is only valid as a function argument or after `for each`. Keep results with a comprehension: `xs = [n.name for n in Npc where ...]`.
+- A multi-name assignment needs brackets on the right: `a, b = (3, 4)`.
+- There is no automatic number-to-text conversion; use `{x}` in text or `text(x)`.
+- Entities are declared `entity Name`, instances `Name inst` with indented values. Rules: `rule name` then `every day` then an indented body.
+- A hub repeats until an option ends the scene (`return`), `continue`s, or finishes the game.
+- Python prototype now; Rust core, bytecode VM and WASM later.
+
+## Git
+
+Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.github.com` (their GitHub noreply address; the plain `noreply@users.noreply.github.com` does not link to their account). Do not add other identities. Do not push without being asked, and never force-push unless the owner asks.
+
+## Still open
+
+Range clamp versus warn (PROTOTYPE-NOTES B); `import` is parsed but not run; `ley format`, `ley fix`, `ley build-rules` are not built; copy-on-assign for collections and insertion-order sets are not implemented.

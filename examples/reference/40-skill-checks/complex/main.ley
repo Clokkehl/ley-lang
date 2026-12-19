@@ -1,0 +1,66 @@
+# check(skill, difficulty) is true or false. The chance is shown by check_chance(skill, difficulty).
+# Linear by default: 50% when skill equals difficulty, 5% more for each point above, 5% less below, never under 5% or over 95%.
+# Set  [checks] model = "d20"  in ley.toml for "roll a d20, add your skill, beat the difficulty".
+# A list means "best of": check([strength, wits], 12) uses whichever is higher.
+strength: int = 12
+wits: int = 9
+luck: int = 2
+wins: int = 0
+
+scene odds
+  once
+  priority 5
+  when true
+  "Door (difficulty 14): {check_chance(strength, 14)}%.  Riddle (12): {check_chance(wits, 12)}%.  Either (12): {check_chance([strength, wits], 12)}%."
+  "With a lucky charm (+{luck}): {check_chance(strength, 14, bonus=luck)}%."
+  "Hopeless (difficulty 99): {check_chance(strength, 99)}%.  Trivial (0): {check_chance(strength, 0)}%."
+  continue
+
+scene try_things
+  when true
+  hub
+    "Force the door ({check_chance(strength, 14)}%)"
+      hint "Brute strength."
+      if check(strength, 14)
+        wins += 1
+        "The door breaks. Wins {wins}."
+      else
+        "The door holds."
+      return
+    "Answer the riddle ({check_chance(wits, 12, bonus=luck)}%)"
+      if check(wits, 12, bonus=luck)
+        wins += 1
+        "You solve it. Wins {wins}."
+      else
+        "You are stumped."
+      return
+
+scene done
+  priority 10
+  when wins >= 3
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment ChoiceScript has *rand and nothing else. The maths, the capping, and the shown percentage are all hand-written for every skill.
+#   *create strength 12
+#   *create wits 9
+#   *create luck 2
+#   *rand r 1 100
+#   *set chance 50+((strength-14)*5)
+#   *if (chance > 95)
+#     *set chance 95
+#   *if (chance < 5)
+#     *set chance 5
+#   *if (r <= chance)
+#     The door breaks.
+#   *else
+#     The door holds.
+#   *ending
+#
+#   What differs from Ley:
+#   - `check_chance` never changes the game or uses the dice, so you can show it as often as you like.
+#   - Only `check` rolls, and it uses the `dice` random stream, so a seed always replays the same way.
+#   - The model is chosen once per project in `ley.toml`, so every check in the game follows the same rule.

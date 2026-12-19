@@ -1,0 +1,57 @@
+# Every curve Ley has, and what each is good for. 1000 samples of each, then a few numbers that show the shape.
+flat_mid: int = 0
+bell_mid: int = 0
+heights = []                  # working lists are made at the top of the file
+raids = []
+waits = []
+prices = []
+lows = []
+highs = []
+
+scene s
+  when true
+  repeat 1000 times
+    if rand(1, 100) in 34..67             # the middle third of a flat 1..100
+      flat_mid += 1
+    if bell(1, 100) in 34..67             # the same third on a bell curve
+      bell_mid += 1
+  "Middle third, flat:  {flat_mid} of 1000 (about 340)"
+  "Middle third, bell:  {bell_mid} of 1000 (about 700)"
+
+  heights = [normal(170, 10) for i in 1..1000]
+  "normal(170, 10): average {round(average(heights))}, lowest {min(heights)}, highest {max(heights)}"
+
+  raids = [poisson(3) for i in 1..1000]
+  "poisson(3): average {round(average(raids) * 10) / 10}, most in one go {max(raids)}"
+
+  waits = [round(exponential(5)) for i in 1..1000]
+  "exponential(5): average {round(average(waits))}, longest {max(waits)}"
+
+  prices = [triangle(10, 100, 20) for i in 1..1000]
+  "triangle(10, 100, 20): average {round(average(prices))}"
+
+  lows = [low(1, 100) for i in 1..1000]
+  highs = [high(1, 100) for i in 1..1000]
+  "low(1, 100) averages {round(average(lows))}; high(1, 100) averages {round(average(highs))}"
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment Only flat rolls exist. Everything else is built by hand from them.
+#   *temp a
+#   *temp b
+#   *temp c
+#   *rand a 1 34
+#   *rand b 1 33
+#   *rand c 1 33
+#   *set bell a+b+c
+#   *comment ^ three dice added up: a rough bell curve from 3 to 100
+#   *comment normal, poisson, exponential, triangle: not available; you would write the maths yourself
+#   *ending
+#
+#   What differs from Ley:
+#   - Ley's curves all use the same seeded stream as `roll`, so a seed always plays back the same.
+#   - `bell(1, 100)` stays inside 1..100; `normal(170, 10)` does not (it can wander outside, rarely).
+#   - Use `rand` for "anything goes", `bell` for natural spread, `poisson` for "how many events this week", `exponential` for "how long until the next", `triangle` for "mostly about here", `low`/`high` to lean results down or up.

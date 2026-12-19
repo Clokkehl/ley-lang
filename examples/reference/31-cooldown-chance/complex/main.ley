@@ -1,0 +1,68 @@
+# `cooldown` and `chance` on scenes, and on rules. `chance` uses its own random stream, so changing it
+# never changes the result of your dice rolls elsewhere.
+gold: int = 0
+rumours: int = 0
+fights: int = 0
+
+rule interest
+  cooldown 3 days                         # a rule can cool down too
+  every day
+    gold += 2
+
+rule gossip
+  every day, chance 50%                   # run on about half of the days
+    rumours += 1
+
+scene brawl
+  when gold >= 0
+  chance 40%                              # eligible only on about 40% of days
+  cooldown 2 days
+  fights += 1
+  "Day {day}: a brawl breaks out! (fights {fights})"
+  continue
+
+scene calm
+  when true
+  priority -5
+  "Day {day}: calm. Gold {gold}, rumours {rumours}."
+  continue
+
+scene end
+  priority 10
+  when day >= 12
+  "Final: gold {gold}, rumours {rumours}, fights {fights}."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment Random events in ChoiceScript use *rand and by-hand cooldowns.
+#   *create gold 0
+#   *create rumours 0
+#   *create fights 0
+#   *create day 1
+#   *create last_brawl -99
+#   *create last_interest -99
+#   *label loop
+#   *if (day-last_interest >= 3)
+#     *set gold gold+2
+#     *set last_interest day
+#   *rand r 1 100
+#   *if (r <= 50)
+#     *set rumours rumours+1
+#   *rand b 1 100
+#   *if ((b <= 40) and (day-last_brawl >= 2))
+#     *set fights fights+1
+#     *set last_brawl day
+#     Day ${day}: a brawl breaks out!
+#   *else
+#     Day ${day}: calm. Gold ${gold}, rumours ${rumours}.
+#   *set day day+1
+#   *if (day < 12)
+#     *goto loop
+#   *ending
+#
+#   What differs from Ley:
+#   - Each cooldown is a `last_...` variable that you must set and compare by hand.
+#   - Ley's `chance 40%` and `cooldown 2 days` are one line each, and `ley test` can see them.

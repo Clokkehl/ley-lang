@@ -1,0 +1,19 @@
+scene s
+  when true
+  "A flat roll, every number equally likely: {rand(1, 6)}"
+  "A bell curve, the middle is most common: {bell(1, 100)}"
+  "A count of events with an average of 3: {poisson(3)}"
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *rand flat 1 6
+#   *rand a 1 50
+#   *rand b 1 50
+#   *comment (dice added together give a rough bell curve)
+#   *set bell a+b
+#   A flat roll: ${flat}. A rough bell curve: ${bell}.
+#   *comment ChoiceScript has no Poisson curve.
+#   *ending

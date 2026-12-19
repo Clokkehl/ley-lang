@@ -1,0 +1,50 @@
+# A tag marks scenes as a group. `scenes("romance")` lists them. Each one knows how many times it has played
+# (`.times`), so you can ask things like "how much romance has the player had?"
+affection: int = 0
+
+scene flirt
+  when day == 1
+  tag "romance", "social"
+  "You flirt at the market."
+  continue
+
+scene dance
+  when day == 2
+  tag "romance", "social"
+  "You dance."
+  continue
+
+scene brawl
+  when day == 3
+  tag "combat"
+  "You fight in the alley."
+  continue
+
+scene gossip
+  when day == 4
+  tag "social"
+  "You trade gossip."
+  continue
+
+scene romantic_ending
+  priority 10
+  when day >= 5 and sum(s.times for s in scenes("romance")) >= 2
+  "You have had {sum(s.times for s in scenes("romance"))} romantic scenes."
+  "Social scenes played: {count(s in scenes("social") where s.times > 0)} of {count(scenes("social"))}."
+  finish_game "Romance"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment Every "romance" scene must remember to add one to a counter. Forget once and the check is wrong.
+#   *create romance_scenes 0
+#   *create day 1
+#   *comment (in each scene) *set romance_scenes romance_scenes+1
+#   *if (romance_scenes >= 2)
+#     You have had ${romance_scenes} romantic scenes.
+#     *ending
+#
+#   What differs from Ley:
+#   - `ley test PROJECT --goal tag:romance` searches the player's choices for a path that plays a scene with that tag. It prints the seed and choices to replay, or says it found none (and whether it tried every path).
+#   - A scene can have as many tags as you like. A tag is just text; a misspelt tag in `scenes("romanse")` is a warning, not silence.

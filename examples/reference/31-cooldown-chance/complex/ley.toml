@@ -1,0 +1,7 @@
+[project]
+name = "example"
+seed = 1
+
+[time]
+tick = "day"
+units = { week = 7 }

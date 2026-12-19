@@ -11,7 +11,7 @@ if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
 
 from check_grammar import (  # noqa: E402
-    LeyError, RESERVED, lex_line, scan_string, split_top, tokenize,
+    LeyError, MissingError, RESERVED, lex_line, scan_string, split_top, tokenize,
 )
 from . import ast as A  # noqa: E402
 
@@ -462,6 +462,7 @@ class Parser:
         self.expect_kind("INDENT")
         when, priority, once, takes = None, 0, False, None
         whenever, on_event = None, None
+        cooldown, chance, tags = None, None, []
         while True:
             self.reserved_as_name()
             if self.is_kw("when"):
@@ -470,7 +471,7 @@ class Parser:
                 self.newline()
             elif self.is_kw("priority"):
                 self.next()
-                priority = int(self.expect_kind("INT")[1])
+                priority = self.signed_int()
                 self.newline()
             elif self.is_kw("once"):
                 self.next()
@@ -479,6 +480,27 @@ class Parser:
             elif self.is_kw("takes"):
                 st = self.takes()
                 takes = (st.n, st.unit)
+            elif self.is_kw("unless") and not self.line_opens_block():
+                self.next()
+                neg = A.Unary("not", self.expr(), self.line())
+                when = neg if when is None else A.BoolOp("and", when, neg)
+                self.newline()
+            elif self.is_kw("cooldown") and self.kind(1) == "INT":
+                self.next()
+                n = int(self.next()[1])
+                cooldown = (n, self.ident())
+                self.newline()
+            elif self.is_kw("chance") and self.kind(1) == "PERCENT":
+                self.next()
+                chance = float(self.next()[1]) / 100
+                self.newline()
+            elif self.is_kw("tag") and self.kind(1) == "TEXT":
+                self.next()
+                tags.append(self.next()[1])
+                while self.is_op(","):
+                    self.next()
+                    tags.append(self.expect_kind("TEXT")[1])
+                self.newline()
             elif self.is_kw("whenever"):
                 self.next()
                 whenever = self.expr()
@@ -499,6 +521,7 @@ class Parser:
         self.next()
         sc = A.SceneDecl(name, params, when, priority, once, takes, body, line, self.filename)
         sc.whenever, sc.on_event = whenever, on_event
+        sc.cooldown, sc.chance, sc.tags = cooldown, chance, tags
         return sc
 
     def modifier(self):
@@ -511,7 +534,7 @@ class Parser:
         while self.kind() != "DEDENT":
             if self.is_kw("priority"):
                 self.next()
-                priority = int(self.expect_kind("INT")[1])
+                priority = self.signed_int()
                 self.newline()
             elif self.is_kw("while"):
                 self.next()
@@ -548,18 +571,27 @@ class Parser:
         name = self.ident()
         self.newline()
         self.expect_kind("INDENT")
-        triggers, priority = [], 0
+        triggers, priority, cooldown = [], 0, None
         while self.kind() != "DEDENT":
             if self.is_kw("priority"):
                 self.next()
-                priority = int(self.expect_kind("INT")[1])
+                priority = self.signed_int()
+                self.newline()
+            elif self.is_kw("cooldown") and self.kind(1) == "INT":
+                self.next()
+                n = int(self.next()[1])
+                cooldown = (n, self.ident())
                 self.newline()
             elif self.is_kw("every") or self.is_kw("on") or self.is_kw("whenever"):
                 triggers.append(self.trigger())
             else:
                 self.fail(f"a rule needs `every ...`, `on event ...` or `whenever ...`, found {self.describe()}")
         self.next()
-        return A.RuleDecl(name, triggers, priority, line)
+        for tr in triggers:
+            tr.rule, tr.cooldown = name, cooldown
+        rd = A.RuleDecl(name, triggers, priority, line)
+        rd.cooldown = cooldown
+        return rd
 
     def trigger(self):
         line = self.line()
@@ -570,13 +602,17 @@ class Parser:
                 count = int(self.next()[1])
             unit = self.ident()
             tr = A.Trigger("every", count=count, unit=unit, line=line)
-            if self.is_op(","):
+            while self.is_op(","):
                 self.next()
-                self.expect_kw("for")
-                self.expect_kw("each")
-                tr.each_var = self.ident()
-                self.expect_kw("in")
-                tr.each_expr = self.expr()
+                if self.is_kw("chance") and self.kind(1) == "PERCENT":
+                    self.next()
+                    tr.chance = float(self.next()[1]) / 100
+                else:
+                    self.expect_kw("for")
+                    self.expect_kw("each")
+                    tr.each_var = self.ident()
+                    self.expect_kw("in")
+                    tr.each_expr = self.expr()
         elif self.is_kw("whenever"):
             self.next()
             tr = A.Trigger("whenever", line=line)
@@ -620,7 +656,22 @@ class Parser:
             if self.kind() == "NAME" and self.is_op("=", 1):
                 name = self.next()[1]
                 self.next()
-            out.append((name, self.expr()))
+            e = self.expr()
+            line = self.line()
+            if self.is_kw("where") or self.is_kw("by"):
+                if not (isinstance(e, A.Compare) and e.op == "in" and isinstance(e.l, A.Name)):
+                    self.fail("a query reads like `n in Npc where n.mood < 20` or `n in Npc by n.mood`")
+                where = by = None
+                if self.is_kw("where"):
+                    self.next()
+                    where = self.expr()
+                if self.is_kw("by"):
+                    self.next()
+                    by = self.expr()
+                e = A.Query(e.l.id, e.r, where, by, line)
+            elif self.is_kw("for"):
+                e = self.comp_tail(e, line)
+            out.append((name, e))
             if self.is_op(","):
                 self.next()
             elif not self.is_op(")"):
@@ -641,8 +692,53 @@ class Parser:
             self.next()
             name = self.ident()
             args = self.args() if self.is_op("(") else []
+            node = (A.CallScene if v == "call" else A.Fire)(name, args, line)
+            if v == "fire" and self.is_kw("after"):
+                self.next()
+                n = int(self.expect_kind("INT")[1])
+                node.after = (n, self.ident())
+            elif v == "fire" and self.is_kw("at"):
+                self.next()
+                unit = self.ident()
+                node.at = (unit, self.sum())
             self.newline()
-            return (A.CallScene if v == "call" else A.Fire)(name, args, line)
+            return node
+        if v == "after":
+            self.next()
+            n = int(self.expect_kind("INT")[1])
+            unit = self.ident()
+            return A.After(n, unit, self.block(), line)
+        if v == "unless":
+            self.next()
+            cond = A.Unary("not", self.expr(), line)
+            body = self.block()
+            orelse = []
+            if self.is_kw("else"):
+                self.next()
+                orelse = self.block()
+            return A.If(cond, body, orelse, line)
+        if v == "repeat":
+            self.next()
+            count = self.expr()
+            if self.is_kw("times"):
+                self.next()
+            return A.Repeat(count, self.block(), line)
+        if v == "while":
+            self.next()
+            cond = self.expr()
+            return A.While(cond, self.block(), line)
+        if v in ("stop", "skip"):
+            self.next()
+            self.newline()
+            return (A.Stop if v == "stop" else A.Skip)(line)
+        if v == "todo":
+            self.next()
+            _, raw, ln = self.expect_kind("TEXT")
+            self.newline()
+            return A.Todo(make_text(raw, ln), line)
+        if v in ("gain", "lose"):
+            self.next()
+            return self.gain_tail(None, 1 if v == "gain" else -1, line)
         if v == "return":
             self.next()
             val = None
@@ -690,7 +786,13 @@ class Parser:
                 names.append(self.ident())
             self.expect_kw("in")
             it = self.expr()
-            return A.ForEach(names, it, self.block(), line)
+            where = None
+            if self.is_kw("where"):
+                self.next()
+                where = self.expr()
+            node = A.ForEach(names, it, self.block(), line)
+            node.where = where
+            return node
         if v == "match":
             return self.match()
         if v == "hub":
@@ -698,6 +800,10 @@ class Parser:
         if v in RESERVED:
             self.fail(f"`{v}` cannot start a statement here")
         first = self.postfix()
+        if self.kind() == "NAME" and self.val() in ("gains", "loses"):
+            sign = 1 if self.val() == "gains" else -1
+            self.next()
+            return self.gain_tail(first, sign, line)
         targets = [first]
         while self.is_op(","):
             self.next()
@@ -705,14 +811,64 @@ class Parser:
         if self.kind() == "OP" and self.val() in ("=", "+=", "-=", "*=", "/="):
             op = self.next()[1]
             value = self.expr()
+            node = A.Assign(targets, op, value, line)
+            self.duration(node)
             self.newline()
-            return A.Assign(targets, op, value, line)
+            return node
         if len(targets) == 1 and isinstance(first, A.Call):
             self.newline()
             return A.ExprStmt(first)
         self.fail("this line is not a statement. Did you mean to assign a value with `=`?")
 
+    def signed_int(self):
+        neg = False
+        if self.is_op("-"):
+            self.next()
+            neg = True
+        n = int(self.expect_kind("INT")[1])
+        return -n if neg else n
+
+    def line_opens_block(self):
+        k = 0
+        while self.kind(k) not in ("NEWLINE", "EOF"):
+            k += 1
+        return self.kind(k + 1) == "INDENT"
+
+    def duration(self, node):
+        """Optional `lasting 3 days` or `until <condition>` after a change."""
+        if self.is_kw("lasting"):
+            self.next()
+            n = int(self.expect_kind("INT")[1])
+            node.lasting = (n, self.ident())
+        elif self.is_kw("until"):
+            self.next()
+            node.until = self.expr()
+
+    def gain_tail(self, subject, sign, line):
+        """ann gains 10 gold | ann loses 10% mood | gold gains 5 | ann gains Armed | items gains "sword" | gain 10 gold"""
+        if self.kind() in ("INT", "DOUBLE", "PERCENT"):
+            amount = self.sum()
+            field = None
+            if self.kind() == "NAME" and self.val() not in ("lasting", "until"):
+                field = self.ident()
+            if field is not None:
+                target = A.Attr(subject, field, line) if subject is not None else A.Name(field, line)
+            elif subject is not None:
+                target = subject
+            else:
+                self.fail("`gain` needs to say what you gain, for example `gain 10 gold`")
+            node = A.Assign([target], "+=" if sign > 0 else "-=", amount, line)
+            self.duration(node)
+            self.newline()
+            return node
+        if subject is None:
+            self.fail("`gain` and `lose` need an amount, for example `gain 10 gold`")
+        item = self.expr()
+        self.newline()
+        return A.GainItem(subject, item, sign, line)
+
     def if_(self):
+        line = self.line()
         self.next()
         cond = self.expr()
         body = self.block()
@@ -723,7 +879,7 @@ class Parser:
                 orelse = [self.if_()]
             else:
                 orelse = self.block()
-        return A.If(cond, body, orelse)
+        return A.If(cond, body, orelse, line)
 
     def match(self):
         line = self.line()
@@ -761,6 +917,9 @@ class Parser:
             if self.is_kw("if"):
                 self.next()
                 guard = self.expr()
+            elif self.is_kw("unless"):
+                self.next()
+                guard = A.Unary("not", self.expr(), ln)
             self.newline()
             self.expect_kind("INDENT")
             hint = None
@@ -779,7 +938,16 @@ class Parser:
 
     # expressions ----------------------------------------------------
     def expr(self):
-        return self.or_()
+        e = self.or_()
+        while self.is_op("??"):
+            self.next()
+            e = A.Coalesce(e, self.or_())
+        if self.is_kw("if"):
+            self.next()
+            cond = self.or_()
+            self.expect_kw("else")
+            return A.Ternary(cond, e, self.expr())
+        return e
 
     def or_(self):
         e = self.and_()
@@ -802,19 +970,27 @@ class Parser:
             return A.Unary("not", self.not_(), line)
         return self.comparison()
 
-    def comparison(self):
+    def rng(self):
         e = self.sum()
+        if self.is_op(".."):
+            line = self.line()
+            self.next()
+            return A.Range(e, self.sum(), line)
+        return e
+
+    def comparison(self):
+        e = self.rng()
         line = self.line()
         if self.kind() == "OP" and self.val() in ("==", "!=", "<", "<=", ">", ">="):
             op = self.next()[1]
-            e = A.Compare(op, e, self.sum(), line)
+            e = A.Compare(op, e, self.rng(), line)
         elif self.is_kw("in"):
             self.next()
-            e = A.Compare("in", e, self.sum(), line)
+            e = A.Compare("in", e, self.rng(), line)
         elif self.is_kw("not") and self.is_kw("in", 1):
             self.next()
             self.next()
-            e = A.Compare("not in", e, self.sum(), line)
+            e = A.Compare("not in", e, self.rng(), line)
         if self.kind() == "OP" and self.val() in ("==", "!=", "<", "<=", ">", ">="):
             self.fail("comparisons cannot be chained; use `and` (for example `1 < x and x < 5`)")
         return e
@@ -875,6 +1051,18 @@ class Parser:
             else:
                 return e
 
+    def comp_tail(self, expr, line):
+        """... for n in Npc where n.mood < 20"""
+        self.expect_kw("for")
+        var = self.ident()
+        self.expect_kw("in")
+        src = self.or_()
+        where = None
+        if self.is_kw("where"):
+            self.next()
+            where = self.expr()
+        return A.ListComp(expr, var, src, where, line)
+
     def primary(self):
         k, v, line = self.peek()
         if k == "INT":
@@ -920,6 +1108,10 @@ class Parser:
             items = []
             while not self.is_op("]"):
                 items.append(self.expr())
+                if len(items) == 1 and self.is_kw("for"):
+                    comp = self.comp_tail(items[0], self.line())
+                    self.expect_op("]")
+                    return comp
                 if self.is_op(","):
                     self.next()
                 elif not self.is_op("]"):

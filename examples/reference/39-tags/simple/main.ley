@@ -1,0 +1,34 @@
+scene flirt
+  when day == 1
+  tag "romance"
+  "You flirt at the market."
+  continue
+
+scene brawl
+  when day == 2
+  tag "combat"
+  "You fight in the alley."
+  continue
+
+scene report
+  priority 10
+  when day == 3
+  "Romance scenes so far: {count(scenes("romance"))}. Combat scenes: {count(scenes("combat"))}."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment No tags. A counter variable per kind of scene, set by hand in each scene.
+#   *create romance 0
+#   *create combat 0
+#   *create day 1
+#   *label flirt
+#   You flirt at the market.
+#   *set romance romance+1
+#   *label brawl
+#   You fight in the alley.
+#   *set combat combat+1
+#   *comment Which scenes are romance? Only the author knows; there is nothing to ask.
+#   *ending

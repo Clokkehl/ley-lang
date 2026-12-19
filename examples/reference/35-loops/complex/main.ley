@@ -1,0 +1,69 @@
+# `stop` leaves a loop early. `skip` jumps to the next round. Both only work inside a loop.
+# (`continue` is something else: it ends the whole scene chain. So there is no confusion.)
+odd_sum: int = 0
+found: text = "nobody"
+hunger: int = 0
+
+entity Npc
+  name: text
+  mood: int = 50
+
+Npc ann
+  name = "Ann"
+  mood = 60
+Npc bob
+  name = "Bob"
+  mood = 20
+Npc cy
+  name = "Cy"
+  mood = 10
+
+scene s
+  when true
+  for each i in 1..10
+    if i % 2 == 0
+      skip                          # even number: next round
+    if i > 7
+      stop                          # past seven: leave the loop
+    odd_sum += i
+  "Odd numbers up to 7 add to {odd_sum}."
+
+  for each n in Npc where n.mood < 40     # `where` and `stop` together: the first sad one
+    found = n.name
+    stop
+  "First sad person: {found}."
+
+  while hunger < 100                # an open-ended loop, ended by stop
+    hunger += 30
+    if hunger >= 60
+      stop
+  "Hunger {hunger}."
+
+  for each n in Npc
+    for each j in 1..3              # loops inside loops: stop only leaves the inner one
+      if j == 2
+        stop
+      "{n.name} {j}"
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment ChoiceScript has no loops: everything is *label and *goto, and there is no way to leave early except another *goto.
+#   *create odd_sum 0
+#   *create i 0
+#   *label next
+#   *set i i+1
+#   *if (i > 7)
+#     *goto done
+#   *if (i%2 = 1)
+#     *set odd_sum odd_sum+i
+#   *goto next
+#   *label done
+#   Odd numbers up to 7 add to ${odd_sum}.
+#   *ending
+#
+#   What differs from Ley:
+#   - A Ley loop cannot jump into the middle of another loop, so the `goto` tangles do not happen.
+#   - A `while` that runs 100000 times is stopped with an error that says which line, instead of hanging.

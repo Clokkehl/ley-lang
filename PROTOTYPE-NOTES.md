@@ -77,3 +77,22 @@ This is the point of the exercise. `ley test` found real problems within minutes
 1. **Detect "no progress".** `ley test` should report a run as *looping* when the same few scenes repeat while no variable changes, instead of waiting for a scene cap. It would label the tavern soft-lock precisely.
 2. **A "never reached" report** is already the most useful output. Make it a documented, first-class part of `ley test`, with the reason ("its `when` needs `hunger > 12`, and no scene or rule can push it past 6").
 3. **Add an explicit `ending` check** so that `ley test` can say which endings are unreachable by *any* path, not just by random play.
+
+
+## Added after the first reference set
+
+- `fire ... after N unit`, `fire ... at day N`, and `after N unit` blocks, held in one due-list.
+- `lasting` and `until` temporary effects, read on top of the base value like modifiers.
+- `cooldown`, `chance` on scenes and rules; `every day, chance 10%`.
+- `where` on `for each`, queries as function arguments (`count`, `any`, `all`, `none`, `max`, `min`, `sum`, `average`, `median`, `sorted`), list comprehensions, ranges (`1..5`), `a if c else b`, and `a ?? b` (missing items only).
+- `repeat`, `while`, `stop`, `skip`; `unless` (statement, scene condition, hub option); `gains`/`loses`/`gain`/`lose`.
+- Random curves, text helpers, pronouns (`pronouns` field), `.times/.last/.since`, `tag` and `scenes()`, `check` and `check_chance`, `todo`.
+- `ley test --goal ending:NAME|scene:NAME|tag:NAME` (a search over choices, with the rest of each path decided by the seeded player).
+- Suggestions S001 to S004, T020 (unknown tag), N001 (todo).
+
+### What the work found
+
+- Always taking the first hub option loops forever (hub guard at 500). The goal search therefore finishes each path with the seeded player.
+- The scene-header `unless` and the `unless` statement looked the same at the top of a scene: fixed with one rule (an indented block under it makes it a statement).
+- `todo` became a reserved word and broke an old example that used it as a variable name; the example was renamed (reserved words are reserved everywhere).
+- Gained traits are tracked per object; their rules run after the kind's own.

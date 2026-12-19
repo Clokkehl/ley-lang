@@ -1,0 +1,29 @@
+# `todo "..."` is a placeholder that compiles and plays but cannot be forgotten.
+# While playing it shows [TODO: ...]. The checker counts every one (code N001) and `ley test` lists them,
+# so a release build that still has a todo gets flagged.
+gold: int = 0
+
+scene intro
+  when true
+  "The road forks."
+  hub
+    "Go to the dragon"
+      todo "the dragon's cave: describe the heat, the smell"
+      gold += 100
+      return
+    "Go to the village"
+      todo "the village: needs a name"
+      return
+    "Give up"
+      finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment No placeholder. Authors write "TODO" in the text and search the folder for it before release.
+#   *comment TODO the dragon's cave: describe the heat, the smell
+#   *ending
+#
+#   What differs from Ley:
+#   - A todo is a statement, so a scene still plays all the way through. You can test the whole game before the writing is done.

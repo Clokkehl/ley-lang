@@ -1,0 +1,56 @@
+# `gains` and `loses` are smart: what you give them decides what they do.
+trait Armed
+  damage: int = 2
+
+entity Npc
+  name: text
+  mood: int = 50
+  gold: int = 10
+
+Npc ann
+  name = "Ann"
+
+bag: list[text] = []
+tags: set[text] = set()
+seen: counter[text] = counter()
+
+scene s
+  when true
+  ann gains 10 gold                    # a number and a field name: gold += 10
+  ann loses 10% mood                   # a percentage: mood -= 10%
+  ann gains Armed                      # a trait: Ann can now use everything Armed gives
+  "Ann: gold {ann.gold}, mood {ann.mood}, damage {ann.damage}."
+  bag gains "sword"                    # a list: append
+  bag gains "rope"
+  bag loses "sword"                    # a list: remove the first match
+  tags gains "brave"                   # a set: add
+  seen gains "goblin"                  # a counter: add one to that key
+  seen gains "goblin"
+  "Bag {bag}. Tags {tags}. Goblins seen {seen.count("goblin")}."
+  ann loses Armed
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment ChoiceScript has no traits, lists or sets. Everything is a number or a string.
+#   *create ann_gold 10
+#   *create ann_mood 50
+#   *create ann_armed false
+#   *create bag_sword false
+#   *create bag_rope false
+#   *create goblins_seen 0
+#   *set ann_gold ann_gold+10
+#   *set ann_mood round(ann_mood*0.9)
+#   *set ann_armed true
+#   *set bag_sword true
+#   *set bag_rope true
+#   *set bag_sword false
+#   *set goblins_seen goblins_seen+2
+#   Ann: gold ${ann_gold}, mood ${ann_mood}.
+#   *ending
+#
+#   What differs from Ley:
+#   - One word does the right thing for numbers, percentages, lists, sets, counters and traits.
+#   - ChoiceScript needs a separate variable for each item in a bag.

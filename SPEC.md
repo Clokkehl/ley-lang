@@ -68,6 +68,16 @@ Licence: Apache 2.0.
 | 39 | Comments, hints, percentages | `#` starts a comment anywhere on a line (not inside quoted text). A hub option can start with `hint "..."`, extra flavour shown with the option. `25%` is a number; `x -= 10%` changes `x` by a share of its current value, `x -= 10` by a flat amount; `chance(30%)` is a percentage check. See GRAMMAR.md §4 and STDLIB.md §10b. |
 | 40 | State-based triggers and modifiers | `whenever` (fires when a condition turns true, checked after every change settles, repeated until calm), scenes started by `whenever` or `on event`, and `modifier ... while` continuous effects that change how a value reads without changing it. Inspired by Magic: The Gathering's state-based actions, triggers and continuous effects. See 6.4. |
 | 41 | Reading the time | The game clock is named after the tick: with `tick = "day"` you write `day` (`when day > 20`, `"Day {day}"`). It starts at 1 (`start` in `[time]` changes that). `tick()` stays as an expert alias for the raw count. See STDLIB.md §12. |
+| 42 | Delayed things | `fire event after 3 days`, `fire event at day 10` and `after 3 days` (with a block under it) run later. Time units come from `ley.toml`. They are queued and run at that tick, before the day's scenes. See 6.5. |
+| 43 | Temporary effects | `x += 3 lasting 2 days` and `x += 3 until <condition>` put a temporary effect on top of a value, like Magic's "until end of turn". They never change the base value. The word `for` is not used, so it cannot be mistaken for a loop. |
+| 44 | Cooldown and chance | `cooldown 3 days` and `chance 40%` on scenes and rules; `every day, chance 10%` on a rule. `chance` uses the `world` random stream (rules) or the `director` stream (scenes). |
+| 45 | Random curves | `rand`, `bell`, `normal`, `poisson`, `exponential`, `triangle`, `low`, `high` (STDLIB.md §11). All use seeded streams only. |
+| 46 | Queries | `for each n in Npc where ...`, `count`, `any`, `all`, `none`, `max`, `min`, `sum`, `average`, `median`, `sorted` over `n in Npc where ... by ...`, plus list comprehensions `[n.name for n in Npc where ...]`. A query is only allowed as an argument or after `for each`, never as a bare assignment value. The checker suggests these when it sees the long way (S001 to S004). |
+| 47 | gains and loses | `ann gains 10 gold`, `ann loses 10% mood`, `gain 5 gold`, `bag gains "sword"`, `ann gains Armed`. What it does depends on what follows: a number (and a field name), a percentage, a list or set item, a counter key, or a trait. |
+| 48 | Loops and shorthand | `repeat N times`, `while`, ranges `1..5`, `stop` and `skip` (only inside a loop), `unless`, `a if cond else b`, and `a ?? b`. There is **no null value**, so `??` supplies a default only for a *missing item* (absent map key, position past the end of a list, empty query). |
+| 49 | Text helpers, pronouns, history, tags, checks | `plural`, `a`, `the`, `join_and`, `join_or`, `words`, `ordinal`; a `pronouns` field gives `{n.they}` `{n.them}` `{n.their}` `{n.are}` `{n.s}` and capitalised forms; every scene, event and rule has `.times`, `.last`, `.since`; `tag "x"` and `scenes("x")`; `check` and `check_chance`; `todo "..."`. |
+| 50 | Goal testing | `ley test --goal ending:NAME`, `scene:NAME` or `tag:NAME` searches the player's choices and prints the seed and choices that get there, or says it found none (and whether it tried every path). It is a search, not a proof for every seed. |
+| 51 | Parsing rule for `unless` | A line `unless <condition>` at the top of a scene, with no indented block under it, is a scene condition (like `when ... and not ...`). With a block under it, it is an `unless` statement. One rule, decided by the next line. |
 
 ## 3. The game loop
 
@@ -359,6 +369,29 @@ modifier frostbite
 - Modifiers are applied in `priority` order, highest first, then declaration order. Put `=` ones first (they replace the base); then `+=` / `-=`; then `*=` / percentages, so the results are predictable.
 - Conditions inside a modifier see **base** values, so two modifiers cannot trigger each other in a loop.
 
+### 6.5 Delayed things, temporary effects, cooldowns, chance
+
+```
+fire plague after 3 days         # an event, three days from now
+fire storm at day 10             # an event on day 10 exactly (the clock's own name)
+after 2 days                     # a block of steps, run later
+  food += 5
+speed -= 2 lasting 3 days        # a temporary effect that drops off by itself
+luck += 10% until night          # ... or when a condition turns true
+
+scene market
+  cooldown 3 days                # cannot play again for 3 days
+  chance 40%                     # eligible on about 40% of days
+
+rule gossip
+  every day, chance 10%
+```
+
+- Delayed events and blocks wait in one list ordered by (day due, order created). They run at the start of that tick, after the rules, before the scenes.
+- `lasting` and `until` effects are applied in the order they were made, after any `modifier` rules. Like modifiers, they change what a value reads as and never the base.
+- `cooldown` counts from the last time the scene or rule ran (`x.last`). `chance` is checked only when everything else already makes the scene eligible.
+- Every one of these is deterministic for a given seed.
+
 ## 7. The language underneath (*Advanced: story authors can stop reading here*)
 
 Everything in this section is optional. A complete game can be written with scenes, hubs, entities and rules alone.
@@ -429,6 +462,8 @@ All of them loop in a fixed order, copy rather than share when assigned, and sav
 ### 7.5 Reserved words
 
 `scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `whenever`, `modifier`, `while`, `relation`, `record`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+
+`after`, `unless`, `repeat`, `stop`, `skip`, `todo`, `gain`, `gains`, `lose`, `loses`, `lasting`, `until`, `cooldown`, `chance`, `tag`, `where`, `by`, `times` (all added with the delayed, temporary, loop and query features).
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
 
@@ -577,6 +612,8 @@ The compiler writes a graph of the whole game. The IDE draws it; the CLI can pri
 - **Migrations:** structural fixes write a migration so old saves keep working.
 
 ## 13. Testing
+
+`ley test PROJECT --goal ending:NAME` (or `scene:NAME`, `tag:NAME`) searches the player's choices for a way to reach the goal. It prints the seed and choices to replay, or says it found none, and whether it tried every path or stopped at its limit.
 
 `ley test` plays thousands of seeded playthroughs across all CPU cores and reports:
 - scenes never reached, or always reached

@@ -156,6 +156,8 @@ class Assign:
     op: str
     value: Any
     line: int
+    lasting: Any = None    # (count, unit)
+    until: Any = None      # condition
 
 
 @dataclass
@@ -170,6 +172,8 @@ class Fire:
     name: str
     args: list
     line: int
+    after: Any = None      # (count, unit)
+    at: Any = None         # (unit, expr): a day number on the game clock
 
 
 @dataclass
@@ -208,6 +212,7 @@ class If:
     cond: Any
     body: list
     orelse: list         # statements; an `else if` is a one-item list holding an If
+    line: int = 0
 
 
 @dataclass
@@ -216,6 +221,7 @@ class ForEach:
     iter: Any
     body: list
     line: int
+    where: Any = None
 
 
 @dataclass
@@ -299,6 +305,9 @@ class Trigger:
     each_var: Optional[str] = None
     each_expr: Any = None
     cond: Any = None
+    chance: Any = None
+    cooldown: Any = None
+    rule: str = ""
     body: list = field(default_factory=list)
     line: int = 0
 
@@ -363,6 +372,7 @@ class RuleDecl:
     triggers: list
     priority: int
     line: int
+    cooldown: Any = None
 
 
 @dataclass
@@ -379,6 +389,9 @@ class SceneDecl:
     sequence: Optional[str] = None
     whenever: Any = None
     on_event: Optional[str] = None
+    cooldown: Any = None      # (count, unit)
+    chance: Any = None        # 0..1
+    tags: list = field(default_factory=list)
 
 
 @dataclass
@@ -401,4 +414,88 @@ class ModifierDecl:
     name: str
     priority: int
     clauses: list        # [(cond, each_var, each_expr, [Assign])]
+    line: int
+
+
+@dataclass
+class After:
+    count: int
+    unit: str
+    body: list
+    line: int
+
+
+@dataclass
+class GainItem:          # ann gains Armed / items gains "sword"
+    subject: Any
+    item: Any
+    sign: int
+    line: int
+
+
+@dataclass
+class Repeat:
+    count: Any
+    body: list
+    line: int
+
+
+@dataclass
+class While:
+    cond: Any
+    body: list
+    line: int
+
+
+@dataclass
+class Stop:
+    line: int
+
+
+@dataclass
+class Skip:
+    line: int
+
+
+@dataclass
+class Todo:
+    text: Any
+    line: int
+
+
+@dataclass
+class Range:
+    lo: Any
+    hi: Any
+    line: int
+
+
+@dataclass
+class Ternary:
+    cond: Any
+    a: Any
+    b: Any
+
+
+@dataclass
+class Coalesce:
+    l: Any
+    r: Any
+
+
+@dataclass
+class Query:             # n in Npc where n.mood < 20 by n.mood
+    var: str
+    src: Any
+    where: Any
+    by: Any
+    line: int
+
+
+@dataclass
+class ListComp:          # [n.name for n in Npc where n.mood < 20]
+    expr: Any
+    var: str
+    src: Any
+    where: Any
     line: int

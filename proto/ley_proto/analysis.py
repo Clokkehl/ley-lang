@@ -1,4 +1,6 @@
 """Static analysis: the scene graph (PROGRAM-MODEL.md section 7) and simple warnings."""
+import difflib
+
 from . import ast as A
 
 
@@ -9,7 +11,7 @@ def walk(stmts):
         if isinstance(s, A.If):
             yield from walk(s.body)
             yield from walk(s.orelse)
-        elif isinstance(s, A.ForEach):
+        elif isinstance(s, (A.ForEach, A.Repeat, A.While, A.After)):
             yield from walk(s.body)
         elif isinstance(s, A.Match):
             for _, b in s.arms:
@@ -48,6 +50,16 @@ def exprs_in(node):
             stack += [n.l, n.r]
         elif isinstance(n, A.Unary):
             stack.append(n.x)
+        elif isinstance(n, A.Range):
+            stack += [n.lo, n.hi]
+        elif isinstance(n, A.Ternary):
+            stack += [n.cond, n.a, n.b]
+        elif isinstance(n, A.Coalesce):
+            stack += [n.l, n.r]
+        elif isinstance(n, A.Query):
+            stack += [n.src, n.where, n.by]
+        elif isinstance(n, A.ListComp):
+            stack += [n.expr, n.src, n.where]
         elif isinstance(n, A.Attr):
             stack.append(n.obj)
         elif isinstance(n, A.Index):
@@ -77,13 +89,23 @@ def stmt_exprs(s):
                 out += [t.obj] + t.args
         if s.op != "=":
             out += s.targets
+        if s.until is not None:
+            out.append(s.until)
         return out
     if isinstance(s, (A.CallScene, A.Fire, A.Force)):
         return [a for _, a in s.args]
     if isinstance(s, A.If):
         return [s.cond]
     if isinstance(s, A.ForEach):
-        return [s.iter]
+        return [s.iter] + ([s.where] if s.where is not None else [])
+    if isinstance(s, A.Repeat):
+        return [s.count]
+    if isinstance(s, A.While):
+        return [s.cond]
+    if isinstance(s, A.GainItem):
+        return [s.subject, s.item]
+    if isinstance(s, A.Todo):
+        return [s.text]
     if isinstance(s, A.Match):
         return [s.subject]
     if isinstance(s, A.Hub):
@@ -112,6 +134,12 @@ def read_keys(nodes, locals_=()):
 def write_keys(stmts, locals_=()):
     keys = set()
     for s in walk(stmts):
+        if isinstance(s, A.GainItem):
+            t = s.subject
+            if isinstance(t, A.Name) and t.id not in locals_:
+                keys.add(t.id)
+            elif isinstance(t, A.Attr):
+                keys.add("." + t.name)
         if isinstance(s, A.Assign):
             for t in s.targets:
                 while isinstance(t, A.Index):
@@ -196,6 +224,8 @@ def build_graph(game):
             warnings.append({"code": "F007", "scene": name, "line": sc.line,
                              "message": f"scene `{name}` has no hub, `continue`, `return` or `finish_game`; it would be treated as `continue`"})
 
+    warnings.extend(lint_scene(g, name, sc))
+
     for rname, keys in sim_writes.items():
         for key in sorted(keys):
             edge(rname, f"var:{key}", "writes")
@@ -247,3 +277,68 @@ def _static_value(g, sc):
         return bool(g.eval(sc.when, Frame()))
     except Exception:
         return None
+
+
+# ---------------------------------------------------------------- suggestions and small lints
+def _plus_one(st):
+    return (isinstance(st, A.Assign) and st.op == "+=" and len(st.targets) == 1
+            and isinstance(st.value, A.Num) and st.value.v == 1)
+
+
+def _same_target(a, b):
+    def key(ts):
+        if len(ts) != 1:
+            return None
+        t = ts[0]
+        if isinstance(t, A.Name):
+            return ("n", t.id)
+        if isinstance(t, A.Attr) and isinstance(t.obj, A.Name):
+            return ("a", t.obj.id, t.name)
+        return None
+    ka = key(a)
+    return ka is not None and ka == key(b)
+
+
+def lint_scene(g, name, sc):
+    """Suggestions: S001 loop-with-if -> where, S002 counting loop -> count, S003 if/else assign -> `a if c else b`,
+    S004 `if not` with no else -> unless. T020 unknown tag in scenes()."""
+    out = []
+    known_tags = {t for s_ in g.scenes.values() for t in s_.tags}
+
+    def warn(code, line, msg):
+        out.append({"code": code, "scene": name, "line": line, "message": msg})
+
+    for st in walk(sc.body):
+        counting = False
+        if isinstance(st, A.ForEach) and len(st.body) == 1:
+            inner_body = st.body[0].body if isinstance(st.body[0], A.If) and not st.body[0].orelse else st.body
+            if len(inner_body) == 1 and _plus_one(inner_body[0]):
+                counting = True
+                warn("S002", getattr(st, "line", 0) or sc.line, "this loop only counts. You can write it as `count(n in ... where ...)` "
+                                      "and drop the loop")
+        if not counting and isinstance(st, A.ForEach) and st.where is None and len(st.body) == 1 and isinstance(st.body[0], A.If):
+            inner = st.body[0]
+            if not inner.orelse:
+                var = ", ".join(st.names)
+                warn("S001", getattr(st, "line", 0) or sc.line, f"this loop only does something when a condition is true. You can write it as "
+                                      f"`for each {var} in ... where <condition>` and drop the `if`")
+        if isinstance(st, A.If) and not st.orelse and isinstance(st.cond, A.Unary) and st.cond.op == "not":
+            warn("S004", getattr(st, "line", 0) or sc.line, "`if not ...` reads better as `unless ...`")
+        if (isinstance(st, A.If) and len(st.body) == 1 and len(st.orelse) == 1
+                and isinstance(st.body[0], A.Assign) and isinstance(st.orelse[0], A.Assign)
+                and st.body[0].op == "=" and st.orelse[0].op == "="
+                and _same_target(st.body[0].targets, st.orelse[0].targets)):
+            warn("S003", getattr(st, "line", 0) or sc.line, "both branches set the same thing. You can write it on one line: "
+                                  "`x = <a> if <condition> else <b>`")
+    for st in walk(sc.body):
+        for root in stmt_exprs(st):
+            for n in exprs_in(root):
+                if isinstance(n, A.Call) and isinstance(n.fn, A.Name) and n.fn.id == "scenes" and n.args:
+                    a0 = n.args[0][1]
+                    if isinstance(a0, A.Text) and all(isinstance(p, A.Lit) for p in a0.parts):
+                        tag = "".join(p.s for p in a0.parts)
+                        if tag not in known_tags:
+                            close = difflib.get_close_matches(tag, sorted(known_tags), n=1)
+                            tip = f" Did you mean \"{close[0]}\"?" if close else ""
+                            warn("T020", getattr(st, "line", 0) or sc.line, f"no scene has the tag \"{tag}\".{tip}")
+    return out

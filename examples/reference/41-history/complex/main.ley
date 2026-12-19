@@ -1,0 +1,57 @@
+# Every scene, event and rule remembers its own history, with no variables to set:
+#   x.times  how many times it has happened
+#   x.last   the day it last happened (0 if never)
+#   x.since  how many days ago it last happened (counted from the start if never)
+event raid
+gold: int = 0
+
+rule tax
+  every 2 days
+    gold += 5
+
+scene guard
+  when day < 9
+  "Day {day}: quiet. Raids so far {raid.times}, last on day {raid.last}, {raid.since} {plural(raid.since, "day")} ago."
+  continue
+
+scene raid_scene
+  on event raid
+  "Day {day}: raiders! (the {ordinal(raid.times)} time)"
+
+scene lookout
+  priority 5
+  when day == 3 or day == 6
+  fire raid
+  "Day {day}: the lookout shouts."
+  continue
+
+scene wait_a_bit
+  when day > 3 and guard.since >= 2
+  cooldown 2 days
+  "Day {day}: you rest. The guard has stood {guard.times} times; the last was {guard.since} {plural(guard.since, "day")} ago."
+  continue
+
+scene end
+  priority 10
+  when day >= 9
+  "The tax rule ran {tax.times} times. Gold {gold}."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment Every "how many times" and "how long ago" is a variable that you create, update in every place, and never forget.
+#   *create raid_count 0
+#   *create last_raid 0
+#   *create guard_count 0
+#   *create last_guard 0
+#   *create tax_count 0
+#   *create day 1
+#   *comment each scene: *set guard_count guard_count+1 and *set last_guard day
+#   *comment ley test can find the scenes that never run; in ChoiceScript you find out by playing.
+#   *ending
+#
+#   What differs from Ley:
+#   - The history is read-only; you cannot set it by mistake.
+#   - `ley test` uses the same history to report "never reached".
