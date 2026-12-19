@@ -13,6 +13,7 @@ scene the_inn
     "Talk to Maren"
       call talk_maren
     "Sleep until morning"
+      hint "Costs a day. The village will not wait for you."
       "You pull the blanket up and let the day pass."
       takes 1 days
       return
@@ -35,6 +36,14 @@ scene the_market
       gold -= 3
       stores["grain"] += 2
       "Tobin weighs it out. {stores["grain"]} measures in the village stores now."
+    "Haggle over the price"          # a 40% chance, so it can go wrong
+      hint "Tobin likes a bargain, but not a nuisance."
+      if chance(40%)
+        "Tobin grumbles, then knocks a coin off. You keep it."
+        gold += 1
+      else
+        "Tobin folds his arms. 'Not today.'"
+        regard[tobin, you] -= 5
     "Back to the inn"
       location = inn
       return

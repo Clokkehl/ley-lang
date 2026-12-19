@@ -175,6 +175,19 @@ Numbers shown inside `{ }` are formatted plainly: whole numbers without a point,
 
 `/` always gives a `double` (`7 / 2` is `3.5`). To divide and keep a whole number, write `floor(7 / 2)`. Mixing an `int` and a `double` gives a `double`. Dividing by zero is an error that names the line.
 
+## 10b. Percentages
+
+| You write | It means |
+|---|---|
+| `25%` | The number 0.25. |
+| `25% of base` | A quarter of `base`: a flat amount you can use anywhere (`gold -= 25% of base`). |
+| `gold -= 10%` | Take away 10% of what `gold` is right now. |
+| `gold += 10%` | Add 10% of what `gold` is right now. |
+| `gold -= 10` | Take away a flat 10. |
+| `chance(30%)` | `true` three times in ten. |
+
+Whole-number variables are rounded to the nearest whole number after a percentage change (189.0 becomes 189, 4.5 becomes 5). Percentages work on map entries too: `stores["grain"] -= 10%`.
+
 ## 11. Dice and randomness
 
 All randomness comes from the project seed, in three separate streams (SPEC §8): scene tie-breaks, text variants, and the dice below. Rolling a die never changes which scene is picked.
@@ -183,7 +196,7 @@ All randomness comes from the project seed, in three separate streams (SPEC §8)
 |---|---|
 | `roll(count, sides)` | Roll `count` dice with `sides` sides and add them: `roll(2, 6)` is 2 to 12. |
 | `random_int(low, high)` | A whole number from `low` to `high`, both included. |
-| `chance(p)` | `true` with probability `p` (`chance(0.25)` is true a quarter of the time). |
+| `chance(p)` | `true` with probability `p`. Write it as a percentage: `chance(25%)` (the same as `chance(0.25)`). |
 | `weighted_pick(map)` | Pick a key, where each value is its weight: `weighted_pick({"flee": 1, "fight": 3})`. |
 | `xs.pick()`, `s.pick()` | One item from a list or set (STDLIB 3, 5). |
 | `xs.shuffle()` | Shuffle a list in place. |

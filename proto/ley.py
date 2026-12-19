@@ -41,6 +41,8 @@ def scripted(choices):
 def interactive(texts, game):
     for i, t in enumerate(texts, 1):
         print(f"  {i}. {t}")
+        if game.hints and game.hints[i - 1]:
+            print(f"       {game.hints[i - 1]}")
     while True:
         try:
             k = int(input("> "))

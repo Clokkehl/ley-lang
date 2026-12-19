@@ -344,6 +344,12 @@ class Game:
     def e_Text(self, n, fr):
         return self.render(n, fr)
 
+    def e_Pct(self, n, fr):
+        return n.v / 100
+
+    def e_PctOf(self, n, fr):
+        return self.eval(n.x, fr) * n.v / 100
+
     def e_Name(self, n, fr):
         return self.lookup(n.id, fr, n.line)
 
@@ -576,7 +582,14 @@ class Game:
         t = s.targets[0]
         v = self.eval(s.value, fr)
         if s.op != "=":
-            v = self.binop(s.op[0], self.eval(t, fr) if not isinstance(t, A.Name) or True else None, v, s.line)
+            cur = self.eval(t, fr)
+            if isinstance(s.value, A.Pct) and s.op in ("+=", "-="):
+                # `x -= 10%` means 10% of the current value; `x -= 10` is a flat amount
+                v = cur * (1 + v if s.op == "+=" else 1 - v)
+            else:
+                v = self.binop(s.op[0], cur, v, s.line)
+            if isinstance(cur, int) and not isinstance(cur, bool) and isinstance(v, float):
+                v = int(math.floor(v + 0.5)) if v >= 0 else -int(math.floor(-v + 0.5))
         self.store(t, v, fr, s.line)
 
     def store(self, t, v, fr, line):
@@ -667,6 +680,7 @@ class Game:
         self.queue.append((s.name, [self.eval(a, fr) for _, a in s.args]))
 
     in_call = False
+    hints = []
 
     def x_CallScene(self, s, fr):
         if s.name not in self.scenes:
@@ -684,6 +698,7 @@ class Game:
             if not avail:
                 raise LeyError("every option of this hub is switched off by its `if`, so the player is stuck", s.line)
             texts = [self.render(o.text, fr) for o in avail]
+            self.hints = [self.render(o.hint, fr) if o.hint else None for o in avail]
             k = self.choose_option(texts)
             self.exec_block(avail[k].body, fr)
         raise LeyError("this hub has been shown 500 times in a row; is there an option that ends it with `return`?", s.line)

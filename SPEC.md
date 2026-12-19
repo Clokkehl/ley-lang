@@ -65,6 +65,7 @@ Licence: Apache 2.0.
 | 36 | Translation and accessibility | Stable ids on text lines for later translation; plain structured player output for screen readers (see 8.1). |
 | 37 | Data structures | The full set in version 1: `list`, `tuple`, `set`, `map`, `stack`, `queue`, `deque`, `pqueue`, `counter`, `grid`, `record`. Fixed iteration order, copy-on-assign, saved with the game. Listed in STDLIB.md. |
 | 38 | Program model | Shallow "possible" analysis at first; no near-duplicate scene detection in version 1; one sample playthrough per ending in run reports; model exposed as JSON first; the simulation checks and the custom-rule vocabulary are approved as a starting set. See PROGRAM-MODEL.md. |
+| 39 | Comments, hints, percentages | `#` starts a comment anywhere on a line (not inside quoted text). A hub option can start with `hint "..."`, extra flavour shown with the option. `25%` is a number; `x -= 10%` changes `x` by a share of its current value, `x -= 10` by a flat amount; `chance(30%)` is a percentage check. See GRAMMAR.md §4 and STDLIB.md §10b. |
 
 ## 3. The game loop
 

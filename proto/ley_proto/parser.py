@@ -701,7 +701,19 @@ class Parser:
             if self.is_kw("if"):
                 self.next()
                 guard = self.expr()
-            options.append(A.HubOption(make_text(raw, ln), guard, self.block(), ln))
+            self.newline()
+            self.expect_kind("INDENT")
+            hint = None
+            if self.is_kw("hint") and self.kind(1) == "TEXT":
+                self.next()
+                _, hraw, hln = self.next()
+                hint = make_text(hraw, hln)
+                self.newline()
+            body = []
+            while self.kind() != "DEDENT":
+                body.append(self.stmt())
+            self.next()
+            options.append(A.HubOption(make_text(raw, ln), guard, body, ln, hint))
         self.next()
         return A.Hub(options, line)
 
@@ -811,6 +823,13 @@ class Parser:
         if k == "DOUBLE":
             self.next()
             return A.Num(float(v))
+        if k == "PERCENT":
+            self.next()
+            num = float(v) if "." in v else int(v)
+            if self.is_kw("of"):
+                self.next()
+                return A.PctOf(num, self.postfix(), line)
+            return A.Pct(num)
         if k == "TEXT":
             self.next()
             return make_text(v, line)

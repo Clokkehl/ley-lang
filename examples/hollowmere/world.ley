@@ -63,6 +63,12 @@ rule winter_cold
       stores["firewood"] -= 1
   priority 2
 
+# Damp gets into the grain: every week it loses 10% of what is left.
+# `-= 10%` is a percentage of the current amount; `-= 10` would be a flat amount.
+rule damp
+  every week
+    stores["grain"] -= 10%
+
 # Hungry villagers eat from the grain store if there is any left.
 rule eating
   every day, for each v in Villager

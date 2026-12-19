@@ -73,14 +73,19 @@ def lex_line(s, lineno, depth):
             j = i
             while j < n and s[j].isdigit():
                 j += 1
+            kind = "INT"
             if j + 1 < n and s[j] == "." and s[j + 1].isdigit():
                 j += 1
                 while j < n and s[j].isdigit():
                     j += 1
-                toks.append(("DOUBLE", s[i:j], lineno))
+                kind = "DOUBLE"
+            # `25%` is a percentage when the % is glued to the number and no operand follows it
+            if j < n and s[j] == "%" and (j + 1 >= n or not (s[j + 1].isalnum() or s[j + 1] in "_(")):
+                toks.append(("PERCENT", s[i:j], lineno))
+                i = j + 1
             else:
-                toks.append(("INT", s[i:j], lineno))
-            i = j
+                toks.append((kind, s[i:j], lineno))
+                i = j
         elif c.isalpha() or c == "_":
             j = i
             while j < n and (s[j].isalnum() or s[j] == "_"):
@@ -650,7 +655,16 @@ class Parser:
             if self.is_kw("if"):
                 self.next()
                 self.expr()
-            self.block()
+            self.newline()
+            self.expect_kind("INDENT")
+            if self.is_kw("hint") and self.kind(1) == "TEXT":     # optional flavour line
+                self.next()
+                self.text(self.val())
+                self.next()
+                self.newline()
+            while self.kind() != "DEDENT":
+                self.stmt()
+            self.next()
         self.next()
 
     # expressions
@@ -746,6 +760,11 @@ class Parser:
         k, v = self.kind(), self.val()
         if k in ("INT", "DOUBLE"):
             self.next()
+        elif k == "PERCENT":
+            self.next()
+            if self.is_kw("of"):
+                self.next()
+                self.postfix(False)
         elif k == "TEXT":
             self.text(v)
             self.next()
@@ -946,6 +965,9 @@ GOOD = {
 "sequence": 'sequence prologue\n  scene wake_up\n    "You wake to the smell of smoke."\n  scene find_door\n    "The door is warm to the touch."\n',
 "scene clauses": 'scene s\n  when a and not b or c\n  priority 5\n  once\n  takes 3 ticks\n  "hi"\n',
 "scene params": 'scene greet(who: Npc)\n  "Hello, {who.name}."\n  return\n',
+"percentages": 'scene s\n  when chance(30%)\n  gold -= 10%\n  gold += 25% of base\n  gold = 50% of (a + b)\n  "{gold}%"\n  continue\n',
+"modulo still works": 'x = 7 % 3\ny = 10%3\nz = x % y\n',
+"hub hint": 'scene s\n  hub\n    "Rest"\n      hint "A cold bed, but a bed."\n      takes 1 days\n    "Leave"\n      return\n',
 "hub and takes": 'scene s\n  hub\n    "Rest" if gold >= 2\n      takes 8 ticks\n      gold -= 2\n    "Search"\n      takes 2 days\n    "Leave"\n      return\n',
 "match": 'scene s\n  match mood\n    "angry", "furious"\n      "No."\n    "calm"\n      "Yes."\n    else\n      "Maybe."\n',
 "force fire finish": 'scene s\n  force next secret_ending\n  fire faction_attacked(a, b)\n  call greet(barkeep)\n  finish_game "The Long Road"\n',

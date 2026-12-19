@@ -48,6 +48,18 @@ class Bool:
 
 
 @dataclass
+class Pct:                # 25%
+    v: Any
+
+
+@dataclass
+class PctOf:             # 25% of expr
+    v: Any
+    x: Any
+    line: int
+
+
+@dataclass
 class Name:
     id: str
     line: int
@@ -220,6 +232,7 @@ class HubOption:
     guard: Any
     body: list
     line: int
+    hint: Any = None
 
 
 @dataclass

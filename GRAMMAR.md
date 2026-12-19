@@ -34,7 +34,7 @@ Source files are UTF-8 text, extension `.ley`. Line endings may be `\n` or `\r\n
 
 ### 2.2 Comments
 
-`#` starts a comment that runs to the end of the line. A `#` inside quoted text is just a character.
+`#` starts a comment that runs to the end of the line. It can follow code on the same line (`gold -= 2   # a drink`). A `#` inside quoted text is just a character.
 
 ### 2.3 Names
 
@@ -187,6 +187,9 @@ Notes:
 - Every hub option needs at least one line of body. An option that should do nothing visible can show a line of text or use `continue`.
 - `return` inside a scene ends the scene and takes no value. Inside a `fn` it may carry a value. This is checked after parsing.
 - `takes` may appear as the first line of a hub option's block, to give that choice a time cost.
+- A hub option may start with `hint "text"` (before any other line, `takes` after it). It is extra flavour shown with the option, under its label, before the player picks. The text may use `{ }` like any other text. `hint` is an ordinary word everywhere else.
+- A `%` glued to a number, with no value straight after it, is a **percentage**: `25%` is the number 0.25. `25% of x` is a quarter of `x`. Spaces make it the remainder operator instead (`x % 3`), and so does a digit straight after (`7%3`). `of` is an ordinary word everywhere else.
+- `x -= 10%` and `x += 10%` change `x` by a percentage **of its current value**. `x -= 10` is a flat amount. A whole-number variable is rounded to the nearest whole number afterwards.
 - `first_time` runs its block only the first time the game reaches that exact spot, and the optional `else` runs every other time. The game keeps the hidden flag for you and saves it. `once` (whole scene, §4) and `first_time` (part of a scene) are different words on purpose.
 - `fire name(args)` raises an event that `on event` rules react to.
 - `force next` is only allowed when `allow_force = true` is set under `[project]` in `ley.toml` (checked after parsing).
