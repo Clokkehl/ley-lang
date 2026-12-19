@@ -16,7 +16,7 @@ RESERVED = {
     "has", "requires", "hub", "call", "return", "continue", "when",
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
-    "true", "false", "import", "as", "first_time",
+    "true", "false", "import", "as", "first_time", "relation",
 }
 
 
@@ -226,7 +226,8 @@ class Parser:
         self.check_not_used_as_name()
         handlers = {"import": self.import_, "enum": self.enum, "entity": self.entity,
                     "trait": self.trait, "fn": self.fn, "scene": self.scene,
-                    "sequence": self.sequence, "rule": self.rule, "event": self.event_decl}
+                    "sequence": self.sequence, "rule": self.rule, "event": self.event_decl,
+                    "relation": self.relation}
         if v in handlers:
             return handlers[v]()
         if v in RESERVED:
@@ -261,6 +262,22 @@ class Parser:
         self.ident()
         if self.is_op("("):
             self.params()
+        self.newline()
+
+    def relation(self):
+        self.next()
+        self.ident()
+        self.expect_op(":")
+        self.type()
+        if self.is_op("="):
+            self.next()
+            self.expr()
+        self.expect_kw("between")
+        self.ident()
+        self.expect_kw("and")
+        self.ident()
+        if self.is_kw("symmetric"):
+            self.next()
         self.newline()
 
     def var_decl(self):
@@ -376,7 +393,7 @@ class Parser:
                 self.expect_op("..")
                 self.signed()
                 self.expect_op("]")
-        elif name == "list":
+        elif name in ("list", "set"):
             self.expect_op("[")
             self.type()
             self.expect_op("]")
@@ -672,6 +689,9 @@ class Parser:
             elif self.is_op("["):
                 self.next()
                 self.expr()
+                while self.is_op(","):
+                    self.next()
+                    self.expr()
                 self.expect_op("]")
                 last_call = False
             elif self.is_op("("):
@@ -873,6 +893,8 @@ GOOD = {
 "else if chain in text": 'scene s\n  "{if hungry: She frowns.|else if tired: She yawns.|She smiles.}"\n',
 "text operators": 'scene s\n  line = "ab" * 3 + name\n  if "sword" in line and "x" not in line\n    "ok"\n',
 "first_time block": 'scene s\n  first_time\n    "You have never been here."\n  else\n    "Back again."\n  "Rain."\n',
+"relations": 'relation trust: int[0..100] = 50 between Npc and Npc\nrelation friends: bool = false between Npc and Npc symmetric\nscene s\n  trust[barkeep, guard] += 5\n  if trust[a, b] > 10 and friends[a, b]\n    "ok"\n',
+"set type": 'visited: set[text] = set()\nitems: list[text] = []\nlookup: map[text, int] = {}\n',
 "membership": 'scene s\n  if "sword" in items and "axe" not in items\n    "ok"\n',
 "continuation": 'x = [1,\n  2,\n  3]\n',
 "comments and blanks": '# note\n\nx = 1   # trailing\n\n',
@@ -898,6 +920,8 @@ BAD = {
 "force without next": ('scene s\n  force x\n', "expected `next`"),
 "unknown escape": ('scene s\n  "bad \\q"\n', "unknown escape"),
 "plain text mid chain": ('scene s\n  "{if a: x|oops|else if b: y}"\n', "only the last"),
+"relation as a name": ('relation = 3\n', "reserved"),
+"relation missing between": ('relation trust: int = 50\n', "expected `between`"),
 "first_time name": ('scene s\n  first_time = 3\n', "reserved"),
 "if without colon": ('scene s\n  "{if x a|b}"\n', "needs a `:`"),
 "dedent mismatch": ('scene s\n    "x"\n  "y"\n', "exactly 2"),

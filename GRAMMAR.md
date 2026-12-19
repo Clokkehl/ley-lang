@@ -76,11 +76,12 @@ Text cannot contain a raw line break; use `\n`. Text may contain `{ }` interpola
 file          = top_item*
 top_item      = import | enum_decl | event_decl | entity_decl | trait_decl
               | instance_decl | var_decl | fn_decl | scene_decl
-              | sequence_decl | rule_decl
+              | sequence_decl | rule_decl | relation_decl
 
 import        = "import" NAME ("." NAME)* ("as" NAME)? NEWLINE
 enum_decl     = "enum" NAME "=" NAME ("|" NAME)* NEWLINE
 event_decl    = "event" NAME params? NEWLINE
+relation_decl = "relation" NAME ":" type ("=" expr)? "between" NAME "and" NAME "symmetric"? NEWLINE
 var_decl      = NAME (":" type)? "=" expr NEWLINE
 ```
 
@@ -202,7 +203,7 @@ comp_op       = "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" | "not" "in"
 sum           = term (("+" | "-") term)*
 term          = unary (("*" | "/" | "%") unary)*
 unary         = "-" unary | postfix
-postfix       = primary ("." NAME | "[" expr "]" | args)*
+postfix       = primary ("." NAME | "[" expr ("," expr)* "]" | args)*
 call_expr     = a postfix whose last suffix is args
 primary       = INT | DOUBLE | TEXT | "true" | "false" | NAME
               | "(" expr ")" | list | map
@@ -220,7 +221,7 @@ map           = "{" (expr ":" expr ("," expr ":" expr)* ","?)? "}"
 
 ```
 type          = "int" range? | "double" range? | "bool" | "text"
-              | "list" "[" type "]" | "map" "[" type "," type "]"
+              | "list" "[" type "]" | "set" "[" type "]" | "map" "[" type "," type "]"
               | NAME
 range         = "[" signed ".." signed "]"
 signed        = "-"? (INT | DOUBLE)
@@ -273,10 +274,10 @@ The `query` phrases (`scene`, `hub`, `rule`, `entity`, `variable`, `group of boo
 ```
 scene once first_time takes finish_game rule entity trait is has requires hub call
 return continue when priority fn enum force sequence every on event fire
-if else for each in match and or not true false import as
+if else for each in match and or not true false import as relation
 ```
 
-Context-dependent words (reserved only where they are used): `next` after `force`; `cycle` and `stick` at the start of `{ }` in text; `int`, `double`, `bool`, `text`, `list`, `map` in type position; time units (`tick`, `day`, ...) after `every` and `takes`.
+Context-dependent words (reserved only where they are used): `next` after `force`; `cycle` and `stick` at the start of `{ }` in text; `int`, `double`, `bool`, `text`, `list`, `set`, `map` in type position; `between` and `symmetric` in relation declarations; time units (`tick`, `day`, ...) after `every` and `takes`.
 
 A reserved word can appear inside quoted text and as part of a longer name (`once_upon`). A name that is exactly a reserved word is an error: *"`once` is a reserved word and cannot be used as a name."*
 
@@ -301,11 +302,13 @@ These are new or tightened rules the grammar needed. All nine were confirmed on 
 10. Quoted text inside `{ }` is allowed, as in Python.
 11. `{if ...}` takes `else if` chains.
 12. Text operators follow Python: `+`, `*`, `in`, comparisons. No automatic number-to-text conversion.
-13. Part-of-a-scene once-only blocks use `first_time` (with optional `else`), kept separate from the whole-scene `once`. *Proposed by me and not yet explicitly confirmed; say if you'd prefer a different word.*
+13. Part-of-a-scene once-only blocks use `first_time` (with optional `else`), kept separate from the whole-scene `once`. Confirmed.
+14. **Relations** between two things (such as trust between two characters) are declared with `relation` and read or set with two indexes: `trust[barkeep, guard] += 5`. A set type, `set[T]`, joins `list` and `map`. *Syntax proposed, to be reviewed.*
 
 **Still open**
 
-1. The query vocabulary for rule files (§10) is now defined in [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §8, and needs your review.
+1. The query vocabulary for rule files (§10) is defined in [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §8 and was approved as a starting set, to be extended later.
+2. Whether `relation` needs a way to list a thing's relations (for example "everyone barkeep trusts above 60") beyond a `for each` loop.
 
 ## 13. Checking the grammar
 
@@ -316,4 +319,4 @@ python3 tools/check_grammar.py examples/tavern/world.ley examples/tavern/tavern.
 python3 tools/check_grammar.py --selftest
 ```
 
-The self-test holds 27 snippets that must parse (every construct above) and 21 that must be rejected with the right message (tabs, odd indents, reserved names, chained comparisons, unclosed text and braces, and so on). When this grammar changes, the prototype and its tests change with it. The Rust compiler will replace the prototype and keep the same test list.
+The self-test holds 29 snippets that must parse (every construct above) and 23 that must be rejected with the right message (tabs, odd indents, reserved names, chained comparisons, unclosed text and braces, and so on). When this grammar changes, the prototype and its tests change with it. The Rust compiler will replace the prototype and keep the same test list.

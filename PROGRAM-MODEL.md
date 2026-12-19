@@ -86,9 +86,13 @@ Entity fields are also variables, named `Npc.trust`. See §4 for how reads and w
 | `reads`, `writes`, `fires` | As for scenes. |
 | `handles` | Events it reacts to. |
 
-### 2.8 Event, function, enum
+### 2.8 Relation
 
-- **Event:** `name`, `params`, `fired_by`, `handled_by`.
+`name`, `type`, `between` (the two entity types), `symmetric`, `initial`, `readers`, `writers`. Access such as `trust[barkeep, guard]` is recorded against the relation `trust`; when both names are literal instances the pair is recorded too, otherwise it counts as "any pair".
+
+### 2.9 Event, function, enum
+
+- **Event:** `name`, `params` (typed or untyped), `fired_by`, `handled_by`.
 - **Function:** `name`, `params`, `returns`, `callers`, `calls`, `reads`, `writes`.
 - **Enum:** `name`, `values`.
 
@@ -223,8 +227,9 @@ The `for each` line of a custom rule (GRAMMAR §10) names things from this close
 | `instance` | every instance | `name`, `type`, `initial` |
 | `trait` | every trait | `name`, `fields`, `users` |
 | `variable` | every variable and field | the variable fields in §2.5 |
-| `event` | every event | the event fields in §2.8 |
-| `function` | every function | the function fields in §2.8 |
+| `relation` | every relation | the relation fields in §2.8 |
+| `event` | every event | the event fields in §2.9 |
+| `function` | every function | the function fields in §2.9 |
 | `ending` | every ending name | `name`, `scenes` |
 | `file` | every file | `path`, `line_count` |
 | `group of variables sharing a prefix` | `prefix_group` | §5.4 |
@@ -274,10 +279,17 @@ Unsafe fixes ask for confirmation. Where a fix changes the shape of saved data, 
 - Adding a field or an item kind does not change the version. Removing or renaming one does.
 - Within one version, field names, id formats and the vocabulary in §8 do not change.
 
-## 11. Open questions
+## 11. Settled and open
 
-1. How deep the "possible" analysis goes for complex `when` conditions (this decides how many warnings come with `possible`).
-2. Whether near-duplicate scene detection (§5.4) is included in version 1, since it needs text comparison.
-3. Whether the run report should record a sample playthrough per ending, for the time scrubber.
-4. How to expose the model to other languages (a library, or only the JSON files).
-5. How library code (via `import`) appears in the model, and whether rules can skip it.
+**Settled on 2026-12-19**
+
+1. **Depth of "possible" analysis:** start shallow. Plain comparisons and enums are followed; anything more complex is marked `possible`. It can be deepened later without changing the model.
+2. **Near-duplicate scene detection (§5.4):** not in version 1.
+3. **Run reports** keep one sample playthrough per ending, for the time scrubber.
+4. **Other languages:** the model is exposed as JSON files first; a library comes later.
+5. **Library code** (from `import`) is tagged `library` and skipped by lint rules by default.
+6. The simulation checks in §5.3 and the rule vocabulary in §8 are approved as a **starting set**, to be extended.
+
+**Open**
+
+1. Whether a rule can ask about a thing's relations directly (for example "everyone this person trusts above 60") or only through loops.

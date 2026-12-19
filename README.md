@@ -2,7 +2,7 @@
 
 A free, open-source language for writing interactive stories where **the world runs by rules**.
 
-Pronounced "lay". Spanish *ley* means law or rule; ley lines are the hidden lines connecting places. Files end in `.ley`.
+Pronounced "lay" (rhymes with *day*). Spanish *ley* means law or rule; ley lines are the hidden lines connecting places. Files end in `.ley`.
 
 > **Where this stands:** Ley is at the design stage. There is nothing to install yet. What you can do today is read the [spec](SPEC.md), try the [tavern example](examples/tavern), and tell us what's confusing.
 

@@ -56,7 +56,15 @@ Licence: Apache 2.0.
 | 27 | Formal grammar | Written in [GRAMMAR.md](GRAMMAR.md) and checked by a reference parser. Its §12 lists the choices that need your confirmation. |
 | 28 | Grammar rules | Confirmed: `fire` and `event` declarations; scenes with parameters; assigning to an unknown name is an error; quoted words in lists and maps; one shared namespace per project; two-space indentation with tabs rejected; `takes N unit` with a number and a unit; comparisons do not chain; `match` arms as `value, value` plus a block with optional `else`. Details in GRAMMAR.md §12. |
 | 29 | Program model | Defined in [PROGRAM-MODEL.md](PROGRAM-MODEL.md): the items, relations and derived facts the compiler tracks; the graph JSON; the closed vocabulary for custom rules. Every derived fact is marked definite or possible. |
-| 30 | Text | Python-style text rules: nested quotes allowed inside `{ }`, `{if ...}` takes `else if` chains, `+` joins text and `*` repeats it, `in` tests for a piece of text, no automatic number-to-text conversion. `first_time` marks a part of a scene that runs once (proposed). |
+| 30 | Text | Python-style text rules: nested quotes allowed inside `{ }`, `{if ...}` takes `else if` chains, `+` joins text and `*` repeats it, `in` tests for a piece of text, no automatic number-to-text conversion. `first_time` marks a part of a scene that runs once. |
+| 31 | Relationships | A `relation` declaration holds a value for each pair of things, read as `trust[a, b]`; `symmetric` makes it the same both ways (see 6.3). Syntax to be reviewed. |
+| 32 | Stats screen | Optional, after version 1. Authors list `show` values in `ley.toml`, plus an explicit `hide` list that always wins (see 8.1). |
+| 33 | Randomness | Separate seeded streams for scene tie-breaks, text variants and author dice (see 8). |
+| 34 | Libraries | One shared namespace per project; imported code is used through its alias and tagged `library` (see 7.6). |
+| 35 | Events | Event details may be typed; typing is optional (see 6). |
+| 36 | Translation and accessibility | Stable ids on text lines for later translation; plain structured player output for screen readers (see 8.1). |
+| 37 | Data structures | `list`, `map` and `set` in version 1; queues later. |
+| 38 | Program model | Shallow "possible" analysis at first; no near-duplicate scene detection in version 1; one sample playthrough per ending in run reports; model exposed as JSON first; the simulation checks and the custom-rule vocabulary are approved as a starting set. See PROGRAM-MODEL.md. |
 
 ## 3. The game loop
 
@@ -219,7 +227,7 @@ rule betrayal
 Reading it aloud: "Every day, for each person who is an Npc, add 1 to their hunger." The word after `each` (here `person`) is just a name for whoever the rule is working on at that moment. In a scene you refer to one specific person by name (`barkeep.hunger`); in a rule you usually mean everyone of a kind.
 
 - **Tick rules** (`every tick`, or `every day` once you have named your tick) run as time passes. See 6.1.
-- **Event rules** (`on event ...`) react to things that happen. A scene or rule starts an event with `fire`, for example `fire faction_attacked(rebels, crown)`. The names in brackets, `(attacker, victim)`, are details the event carries with it, for the rule to use. *Advanced.*
+- **Event rules** (`on event ...`) react to things that happen. A scene or rule starts an event with `fire`, for example `fire faction_attacked(rebels, crown)`. The names in brackets, `(attacker, victim)`, are details the event carries with it, for the rule to use. *Advanced.* You can optionally declare them with types, `event faction_attacked(attacker: Faction, victim: Faction)`, and the compiler will check every `fire` against it. Leaving them untyped is allowed.
 - **Priority** decides which rule wins when two want the same value. As with scenes, the higher number goes first.
 - **Scripted NPCs.** While a hand-written scene is running for an NPC, the sim leaves them alone. The inspector shows a "scripted" flag.
 
@@ -281,6 +289,25 @@ entity Barkeep is Npc has Hungry
 - `requires` lets a trait demand things from its users (see 7.3).
 - Two traits defining the same field is a compile error that names both.
 
+### 6.3 Relationships
+
+Many simulations need a value that belongs to a *pair* of things, such as how much one character trusts another. Declare it once:
+
+```
+relation trust: int[0..100] = 50 between Npc and Npc
+relation friends: bool = false between Npc and Npc symmetric
+```
+
+Then read and set it with two names in brackets:
+
+```
+trust[barkeep, guard] += 5
+if trust[a, b] > 10 and friends[a, b]
+  "They nod to each other."
+```
+
+`trust[a, b]` and `trust[b, a]` are separate values, because trust need not be mutual. Add `symmetric` when it should be the same both ways (friendship). In a rule, `for each other in Npc` lets you work through everyone a character relates to.
+
 ## 7. The language underneath (*Advanced: story authors can stop reading here*)
 
 Everything in this section is optional. A complete game can be written with scenes, hubs, entities and rules alone.
@@ -330,13 +357,17 @@ items = ["sword", "torch", "rope"]
 prices = {"sword": 10, "torch": 2}
 ```
 
-Lists and maps are built in. Sets and queues are planned. Exact syntax is settled in the grammar.
+Lists, maps and sets are built in (`visited = set()`, then `"cellar" in visited`). Queues come later.
 
 ### 7.5 Reserved words
 
-`scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+`scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `relation`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
+
+### 7.6 Projects and libraries
+
+All `.ley` files in a project folder share one namespace. Code from outside the project is brought in with `import` and used with its alias, such as `import combat as fight`, then `fight.attack(guard)`. The model tags imported code as `library`, and lint rules skip it by default.
 
 ## 8. Writing text
 
@@ -348,9 +379,25 @@ Reserved words can appear inside quoted text and as parts of longer names. Using
 
 For `{a|b|c}` the default is to pick by seeded random. Variants can be set to `cycle` (in order) or `stick` (random once, then fixed).
 
+**Randomness is kept in separate streams**, all driven by the project seed: one for scene tie-breaks, one for text variants, and one for dice you roll yourself. Adding a text variant therefore never changes which scene the director picks, and a game stays reproducible while you edit it.
+
 ### 8.1 What the player sees
 
 The player sees story text and a list of choices, in the style of Twine and ChoiceScript. Choosing one continues the story. Ley itself only decides *what* is shown (text, choices, optional stat values); a separate "player" program decides how it looks. The first player will be a simple web page, and later ones (mobile, custom themes) can be added without changing any game.
+
+**Stats screen (after version 1).** The player can show an optional stats screen, as ChoiceScript's does. Authors choose what appears in `ley.toml`:
+
+```
+[stats]
+show = ["gold", "barkeep.trust", "Npc.hunger"]
+hide = ["Npc.secret_loyalty"]
+```
+
+`show` is the list of values the player may see; nothing is shown unless it is listed. `hide` is an explicit **hidden stats list**: values that must never appear in the player's stats screen, even if a broader entry such as `"Npc.*"` would include them. Hidden values stay visible to authors in the inspector and the tester. The linter warns if a value is in both lists.
+
+**Translation.** Text stays inline in the story files. The compiler gives every line of text a stable id, so translations can be attached later in separate files with no change to the language.
+
+**Accessibility.** The player outputs plain, structured text (story text, then the choices as a list), so screen readers work. The web player aims to meet WCAG, and the editor follows platform accessibility rules.
 
 ## 9. Tooling (*for tool builders and team leads*)
 
@@ -481,14 +528,9 @@ Failures use the same codes as the linter (for example `F011: reached by 0 of 10
 
 ## 15. Open questions
 
-1. An optional stats screen in the player (as ChoiceScript has), and how authors choose which values it shows.
-2. Randomness: scene tie-breaking and `{a|b|c}` variants use the same seeded source, but variants should be documented separately from tie-breaking.
-3. Relationship data model (per-pair values such as `trust[a][b]`).
-4. Module and namespace rules across files.
-5. Event payload typing.
-6. Localisation: where text strings live.
-7. Exact grammar for inline conditionals and variants.
-8. Whether to include `is` inheritance in v1 or traits only (currently: included, first to cut if scope grows).
-9. Sets, queues, and other data structures.
-10. Accessibility: screen-reader-friendly output for the player and the editor.
-11. Pronunciation note in the README ("lay").
+Most earlier questions are settled (see the table in §2). What remains:
+
+1. The exact syntax for relations (6.3), and whether a rule can ask directly about a thing's relations, such as "everyone this person trusts above 60".
+2. Queues and other data structures beyond list, map and set.
+3. The format of the `[stats]` section in `ley.toml`, and whether patterns like `"Npc.*"` are enough.
+4. Detail-level questions are tracked in [GRAMMAR.md](GRAMMAR.md) §12 and [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §11.
