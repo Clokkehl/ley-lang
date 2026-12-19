@@ -71,7 +71,7 @@ python3 proto/ley.py test PROJECT --goal ending:NAME   # search the player's cho
 - There is no automatic number-to-text conversion; use `{x}` in text or `text(x)`.
 - Entities are declared `entity Name`, instances `Name inst` with indented values. Rules: `rule name` then `every day` then an indented body.
 - A hub repeats until an option ends the scene (`return`), `continue`s, or finishes the game.
-- Python prototype is the reference; the Rust core (`core/`, see `core/README.md`) has stage 1 done (lexer and checking parser, proven identical to `tools/check_grammar.py` by `run_tests.py rust`). Any grammar change must be made in BOTH checkers (Python and Rust) or the `rust` suite fails.
+- Python prototype is the reference; the Rust core (`core/`, see `core/README.md`) now ports the whole thing: lexer, checking parser, AST parser, imports, runtime and the full CLI (`run`, `test`, `graph`, `format`, `fix`, saves, `--goal`). `python3 -I tools/run_tests.py rustrun` (in CI) proves Python and Rust agree: golden transcripts, error cases, ~1,200 damaged programs, `test` reports, save files, `graph` JSON, `format`/`fix` output and goal search. A language change must be made in BOTH implementations (Python `proto/ley_proto/`, Rust `core/src/`) or `rustrun` fails. Known difference: Rust whole numbers are 64-bit (overflow is an error), Python's are unbounded.
 
 ## Determinism rules (the language must be deterministic first)
 
@@ -88,4 +88,4 @@ Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.gi
 
 ## Still open
 
-Range clamp versus warn (PROTOTYPE-NOTES B); `ley build-rules` is not built (`import`, `ley format` and `ley fix` work: `proto/ley_proto/modules.py`, `formatter.py`); copy-on-assign for collections is not implemented; the Rust core must fix its own random generator (SPEC row 65).
+Range clamp versus warn (PROTOTYPE-NOTES B); `ley build-rules` is not built (`import`, `ley format` and `ley fix` work: `proto/ley_proto/modules.py`, `formatter.py`); copy-on-assign for collections is not implemented.
