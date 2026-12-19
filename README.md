@@ -103,6 +103,17 @@ Ley is:
 - **Friendly.** Plain-language errors with fixes you can undo.
 - **Free.** Apache 2.0. Games you make are entirely yours.
 
+## Try the prototype
+
+A small Python prototype can already play Ley games, run hundreds of random playthroughs and draw the scene graph. It needs only Python 3.11 or newer:
+
+```
+python3 proto/ley.py run  examples/hollowmere
+python3 proto/ley.py test examples/hollowmere --runs 300
+```
+
+`examples/hollowmere` is a winter village where the world runs itself in the background. See [PROTOTYPE-NOTES.md](PROTOTYPE-NOTES.md) for what it does and what it found.
+
 ## For developers
 
 Rust core, bytecode virtual machine, WebAssembly runtime. A linter and type checker (`ley check`), a formatter (`ley format`), a parallel playtester (`ley test`) and a scene-graph generator (`ley graph`) are planned. See [SPEC.md](SPEC.md) §9 onward, [GRAMMAR.md](GRAMMAR.md) for the formal grammar, and [PROGRAM-MODEL.md](PROGRAM-MODEL.md) for what the tools know about a game, and [STDLIB.md](STDLIB.md) for the built-in data structures.

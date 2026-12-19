@@ -1,0 +1,883 @@
+"""Parser: Ley source text -> syntax tree (see ast.py).
+
+The token rules and error messages come from tools/check_grammar.py, so the
+two parsers always agree about layout, names and text.
+"""
+import os
+import sys
+
+_TOOLS = os.path.join(os.path.dirname(__file__), "..", "..", "tools")
+if _TOOLS not in sys.path:
+    sys.path.insert(0, _TOOLS)
+
+from check_grammar import (  # noqa: E402
+    LeyError, RESERVED, lex_line, scan_string, split_top, tokenize,
+)
+from . import ast as A  # noqa: E402
+
+_site = [0]
+
+
+def new_site():
+    _site[0] += 1
+    return _site[0]
+
+
+ESCAPES = {"n": "\n", '"': '"', "\\": "\\", "{": "{", "}": "}", "|": "|"}
+
+
+# ----------------------------------------------------------------- text
+def parse_expr_str(s, line):
+    toks, _ = lex_line(s.strip(), line, 0)
+    toks = [(k, v, line) for k, v, _ in toks] + [("NEWLINE", "", line), ("EOF", "", line)]
+    p = Parser(toks)
+    e = p.expr()
+    if p.kind() != "NEWLINE":
+        raise LeyError(f"unexpected {p.describe()} inside {{ }}", line)
+    return e
+
+
+def parse_parts(s, line):
+    parts, lit, i = [], [], 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\":
+            lit.append(ESCAPES.get(s[i + 1:i + 2], ""))
+            i += 2
+        elif c == "{":
+            depth, j = 1, i + 1
+            while j < len(s) and depth:
+                if s[j] == "\\":
+                    j += 2
+                    continue
+                if s[j] == '"':
+                    j = scan_string(s, j + 1, line) + 1
+                    continue
+                depth += (s[j] == "{") - (s[j] == "}")
+                j += 1
+            if lit:
+                parts.append(A.Lit("".join(lit)))
+                lit = []
+            parts.append(interpolation_node(s[i + 1:j - 1], line))
+            i = j
+        else:
+            lit.append(c)
+            i += 1
+    if lit:
+        parts.append(A.Lit("".join(lit)))
+    return parts
+
+
+def _cond_part(p, line, first):
+    body = p[3:] if first else p[8:]
+    head = split_top(body, ":")
+    return parse_expr_str(head[0], line), parse_parts(":".join(head[1:]), line)
+
+
+def interpolation_node(body, line):
+    b = body.strip()
+    if b.startswith("if "):
+        pieces = split_top(b, "|")
+        branches = [_cond_part(pieces[0], line, True)]
+        otherwise = None
+        for k, p in enumerate(pieces[1:], 1):
+            if p.startswith("else if "):
+                branches.append(_cond_part(p, line, False))
+            else:
+                otherwise = parse_parts(p, line)
+        return A.CondText(branches, otherwise)
+    for mode in ("cycle", "stick"):
+        if b.startswith(mode + ":"):
+            alts = [parse_parts(x, line) for x in split_top(b[len(mode) + 1:], "|")]
+            return A.Variants(mode, alts, new_site())
+    pieces = split_top(b, "|")
+    if len(pieces) >= 2:
+        return A.Variants("random", [parse_parts(x, line) for x in pieces], new_site())
+    return A.Interp(parse_expr_str(b, line))
+
+
+def make_text(raw, line):
+    return A.Text(parse_parts(raw, line), line)
+
+
+# --------------------------------------------------------------- parser
+class Parser:
+    def __init__(self, toks, filename=""):
+        self.t = toks
+        self.i = 0
+        self.filename = filename
+
+    # helpers --------------------------------------------------------
+    def peek(self, k=0):
+        return self.t[min(self.i + k, len(self.t) - 1)]
+
+    def kind(self, k=0):
+        return self.peek(k)[0]
+
+    def val(self, k=0):
+        return self.peek(k)[1]
+
+    def line(self):
+        return self.peek()[2]
+
+    def fail(self, msg):
+        raise LeyError(msg, self.line())
+
+    def next(self):
+        tok = self.peek()
+        self.i += 1
+        return tok
+
+    def is_kw(self, w, k=0):
+        return self.kind(k) == "NAME" and self.val(k) == w
+
+    def is_op(self, o, k=0):
+        return self.kind(k) == "OP" and self.val(k) == o
+
+    def describe(self):
+        k, v, _ = self.peek()
+        return {"NEWLINE": "the end of the line", "INDENT": "an indent",
+                "DEDENT": "the end of the block", "EOF": "the end of the file"}.get(k, f"`{v}`")
+
+    def expect_kw(self, w):
+        if not self.is_kw(w):
+            self.fail(f"expected `{w}` here, found {self.describe()}")
+        self.next()
+
+    def expect_op(self, o):
+        if not self.is_op(o):
+            self.fail(f"expected `{o}` here, found {self.describe()}")
+        self.next()
+
+    def expect_kind(self, k):
+        if self.kind() != k:
+            self.fail(f"expected {k.lower()} here, found {self.describe()}")
+        return self.next()
+
+    def ident(self):
+        if self.kind() != "NAME":
+            self.fail(f"expected a name here, found {self.describe()}")
+        v = self.val()
+        if v in RESERVED:
+            self.fail(f"`{v}` is a reserved word and cannot be used as a name")
+        return self.next()[1]
+
+    def newline(self):
+        self.expect_kind("NEWLINE")
+
+    def reserved_as_name(self):
+        if (self.kind() == "NAME" and self.val() in RESERVED and self.kind(1) == "OP"
+                and self.val(1) in ("=", "+=", "-=", "*=", "/=", ":", ".")):
+            self.fail(f"`{self.val()}` is a reserved word and cannot be used as a name")
+
+    # file -----------------------------------------------------------
+    def file(self):
+        items = []
+        while self.kind() != "EOF":
+            items.append(self.top_item())
+        return items
+
+    def top_item(self):
+        self.reserved_as_name()
+        k, v = self.kind(), self.val()
+        if k != "NAME":
+            self.fail(f"unexpected {self.describe()} at the top level")
+        handlers = {"import": self.import_, "enum": self.enum, "entity": self.entity,
+                    "trait": self.trait, "fn": self.fn, "scene": self.scene,
+                    "sequence": self.sequence, "rule": self.rule, "event": self.event_decl,
+                    "relation": self.relation, "record": self.record}
+        if v in handlers:
+            return handlers[v]()
+        if v in RESERVED:
+            self.fail(f"`{v}` cannot start a declaration here")
+        if self.kind(1) == "NAME" and self.val(1) not in RESERVED and self.kind(2) == "NEWLINE":
+            return self.instance()
+        return self.var_decl()
+
+    def import_(self):
+        line = self.line()
+        self.next()
+        parts = [self.ident()]
+        while self.is_op("."):
+            self.next()
+            parts.append(self.ident())
+        alias = None
+        if self.is_kw("as"):
+            self.next()
+            alias = self.ident()
+        self.newline()
+        return A.ImportDecl(".".join(parts), alias, line)
+
+    def enum(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        self.expect_op("=")
+        vals = [self.ident()]
+        while self.is_op("|"):
+            self.next()
+            vals.append(self.ident())
+        self.newline()
+        return A.EnumDecl(name, vals, line)
+
+    def event_decl(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        params = self.params() if self.is_op("(") else []
+        self.newline()
+        return A.EventDecl(name, params, line)
+
+    def var_decl(self):
+        line = self.line()
+        name = self.ident()
+        typ = None
+        if self.is_op(":"):
+            self.next()
+            typ = self.type()
+        self.expect_op("=")
+        value = self.expr()
+        self.newline()
+        return A.VarDecl(name, typ, value, line)
+
+    def instance(self):
+        line = self.line()
+        typ = self.ident()
+        name = self.ident()
+        self.newline()
+        values = []
+        if self.kind() == "INDENT":
+            self.next()
+            while self.kind() != "DEDENT":
+                f = self.ident()
+                self.expect_op("=")
+                values.append((f, self.expr()))
+                self.newline()
+            self.next()
+        return A.InstanceDecl(typ, name, values, line)
+
+    def record(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        fields = []
+        while self.kind() != "DEDENT":
+            f = self.ident()
+            self.expect_op(":")
+            typ = self.type()
+            val = None
+            if self.is_op("="):
+                self.next()
+                val = self.expr()
+            self.newline()
+            fields.append(A.FieldDecl(f, typ, val))
+        self.next()
+        return A.RecordDecl(name, fields, line)
+
+    def relation(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        self.expect_op(":")
+        typ = self.type()
+        val = None
+        if self.is_op("="):
+            self.next()
+            val = self.expr()
+        self.expect_kw("between")
+        a = self.ident()
+        self.expect_kw("and")
+        b = self.ident()
+        sym = False
+        if self.is_kw("symmetric"):
+            self.next()
+            sym = True
+        self.newline()
+        return A.RelationDecl(name, typ, val, a, b, sym, line)
+
+    def entity(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        parent, traits = None, []
+        if self.is_kw("is"):
+            self.next()
+            parent = self.ident()
+        if self.is_kw("has"):
+            self.next()
+            traits.append(self.ident())
+            while self.is_op(","):
+                self.next()
+                traits.append(self.ident())
+        self.newline()
+        fields, fns, triggers = [], [], []
+        if self.kind() == "INDENT":
+            self.next()
+            while self.kind() != "DEDENT":
+                self.member(fields, fns, triggers, None)
+            self.next()
+        return A.EntityDecl(name, parent, traits, fields, fns, triggers, line)
+
+    def trait(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        fields, fns, triggers, requires = [], [], [], []
+        while self.kind() != "DEDENT":
+            self.member(fields, fns, triggers, requires)
+        self.next()
+        return A.TraitDecl(name, fields, fns, triggers, requires, line)
+
+    def member(self, fields, fns, triggers, requires):
+        if self.is_kw("fn"):
+            return fns.append(self.fn())
+        if self.is_kw("every") or self.is_kw("on"):
+            return triggers.append(self.trigger())
+        if self.is_kw("requires"):
+            if requires is None:
+                self.fail("`requires` can only be used inside a trait")
+            self.next()
+            if self.is_kw("fn"):
+                self.next()
+                self.ident()
+                self.params()
+                if self.is_op("->"):
+                    self.next()
+                    self.type()
+            else:
+                n = self.ident()
+                self.expect_op(":")
+                self.type()
+                requires.append(n)
+            return self.newline()
+        name = self.ident()
+        typ, val = None, None
+        if self.is_op(":"):
+            self.next()
+            typ = self.type()
+        if self.is_op("="):
+            self.next()
+            val = self.expr()
+        self.newline()
+        fields.append(A.FieldDecl(name, typ, val))
+
+    def fn(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        params = self.params()
+        if self.is_op("->"):
+            self.next()
+            self.type()
+        body = self.block()
+        return A.FnDecl(name, params, body, line)
+
+    def params(self):
+        self.expect_op("(")
+        out = []
+        while not self.is_op(")"):
+            out.append(A.Param(self.ident()))
+            if self.is_op(":"):
+                self.next()
+                self.type()
+            if self.is_op(","):
+                self.next()
+            elif not self.is_op(")"):
+                self.fail(f"expected `,` or `)` here, found {self.describe()}")
+        self.next()
+        return out
+
+    def type(self):
+        if self.is_op("("):
+            self.next()
+            args = [self.type()]
+            while self.is_op(","):
+                self.next()
+                args.append(self.type())
+            self.expect_op(")")
+            return A.TypeRef("tuple", args)
+        if self.kind() != "NAME":
+            self.fail(f"expected a type here, found {self.describe()}")
+        name = self.next()[1]
+        t = A.TypeRef(name)
+        if name in ("int", "double"):
+            if self.is_op("["):
+                self.next()
+                t.lo = self.signed()
+                self.expect_op("..")
+                t.hi = self.signed()
+                self.expect_op("]")
+        elif name in ("list", "set", "stack", "queue", "deque", "pqueue", "counter", "grid"):
+            self.expect_op("[")
+            t.args = [self.type()]
+            self.expect_op("]")
+        elif name == "map":
+            self.expect_op("[")
+            t.args = [self.type()]
+            self.expect_op(",")
+            t.args.append(self.type())
+            self.expect_op("]")
+        elif name in RESERVED:
+            self.fail(f"`{name}` is not a type")
+        return t
+
+    def signed(self):
+        neg = False
+        if self.is_op("-"):
+            self.next()
+            neg = True
+        if self.kind() not in ("INT", "DOUBLE"):
+            self.fail(f"expected a number here, found {self.describe()}")
+        k, v, _ = self.next()
+        n = int(v) if k == "INT" else float(v)
+        return -n if neg else n
+
+    # scenes and rules ----------------------------------------------
+    def sequence(self):
+        self.next()
+        name = self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        scenes = []
+        while self.kind() != "DEDENT":
+            if not self.is_kw("scene"):
+                self.fail("only scenes can go inside a sequence")
+            s = self.scene()
+            s.sequence = name
+            scenes.append(s)
+        self.next()
+        return scenes
+
+    def scene(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        params = self.params() if self.is_op("(") else []
+        self.newline()
+        self.expect_kind("INDENT")
+        when, priority, once, takes = None, 0, False, None
+        while True:
+            self.reserved_as_name()
+            if self.is_kw("when"):
+                self.next()
+                when = self.expr()
+                self.newline()
+            elif self.is_kw("priority"):
+                self.next()
+                priority = int(self.expect_kind("INT")[1])
+                self.newline()
+            elif self.is_kw("once"):
+                self.next()
+                once = True
+                self.newline()
+            elif self.is_kw("takes"):
+                st = self.takes()
+                takes = (st.n, st.unit)
+            else:
+                break
+        body = []
+        while self.kind() != "DEDENT":
+            body.append(self.stmt())
+        self.next()
+        return A.SceneDecl(name, params, when, priority, once, takes, body, line, self.filename)
+
+    def takes(self):
+        line = self.line()
+        self.next()
+        n = int(self.expect_kind("INT")[1])
+        unit = self.ident()
+        self.newline()
+        return A.Takes(n, unit, line)
+
+    def rule(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        triggers, priority = [], 0
+        while self.kind() != "DEDENT":
+            if self.is_kw("priority"):
+                self.next()
+                priority = int(self.expect_kind("INT")[1])
+                self.newline()
+            elif self.is_kw("every") or self.is_kw("on"):
+                triggers.append(self.trigger())
+            else:
+                self.fail(f"a rule needs `every ...` or `on event ...`, found {self.describe()}")
+        self.next()
+        return A.RuleDecl(name, triggers, priority, line)
+
+    def trigger(self):
+        line = self.line()
+        if self.is_kw("every"):
+            self.next()
+            count = 1
+            if self.kind() == "INT":
+                count = int(self.next()[1])
+            unit = self.ident()
+            tr = A.Trigger("every", count=count, unit=unit, line=line)
+            if self.is_op(","):
+                self.next()
+                self.expect_kw("for")
+                self.expect_kw("each")
+                tr.each_var = self.ident()
+                self.expect_kw("in")
+                tr.each_expr = self.expr()
+        else:
+            self.next()
+            self.expect_kw("event")
+            tr = A.Trigger("on", event=self.ident(), line=line)
+            if self.is_op("("):
+                self.next()
+                while not self.is_op(")"):
+                    tr.event_params.append(self.ident())
+                    if self.is_op(","):
+                        self.next()
+                self.next()
+        tr.body = self.block()
+        return tr
+
+    # statements -----------------------------------------------------
+    def block(self):
+        self.newline()
+        self.expect_kind("INDENT")
+        out = []
+        while self.kind() != "DEDENT":
+            out.append(self.stmt())
+        self.next()
+        return out
+
+    def args(self):
+        self.expect_op("(")
+        out = []
+        while not self.is_op(")"):
+            name = None
+            if self.kind() == "NAME" and self.is_op("=", 1):
+                name = self.next()[1]
+                self.next()
+            out.append((name, self.expr()))
+            if self.is_op(","):
+                self.next()
+            elif not self.is_op(")"):
+                self.fail(f"expected `,` or `)` here, found {self.describe()}")
+        self.next()
+        return out
+
+    def stmt(self):
+        k, v, line = self.peek()
+        if k == "TEXT":
+            self.next()
+            self.newline()
+            return A.Narrate(make_text(v, line))
+        if k != "NAME":
+            self.fail(f"a statement cannot start with {self.describe()}")
+        self.reserved_as_name()
+        if v in ("call", "fire"):
+            self.next()
+            name = self.ident()
+            args = self.args() if self.is_op("(") else []
+            self.newline()
+            return (A.CallScene if v == "call" else A.Fire)(name, args, line)
+        if v == "return":
+            self.next()
+            val = None
+            if self.kind() != "NEWLINE":
+                val = self.expr()
+            self.newline()
+            return A.Return(val, line)
+        if v == "continue":
+            self.next()
+            self.newline()
+            return A.Continue(line)
+        if v == "finish_game":
+            self.next()
+            txt = None
+            if self.kind() == "TEXT":
+                _, raw, ln = self.next()
+                txt = make_text(raw, ln)
+            self.newline()
+            return A.Finish(txt, line)
+        if v == "force":
+            self.next()
+            self.expect_kw("next")
+            name = self.ident()
+            args = self.args() if self.is_op("(") else []
+            self.newline()
+            return A.Force(name, args, line)
+        if v == "takes":
+            return self.takes()
+        if v == "first_time":
+            self.next()
+            body = self.block()
+            orelse = []
+            if self.is_kw("else"):
+                self.next()
+                orelse = self.block()
+            return A.FirstTime(body, orelse, new_site())
+        if v == "if":
+            return self.if_()
+        if v == "for":
+            self.next()
+            self.expect_kw("each")
+            names = [self.ident()]
+            while self.is_op(","):
+                self.next()
+                names.append(self.ident())
+            self.expect_kw("in")
+            it = self.expr()
+            return A.ForEach(names, it, self.block(), line)
+        if v == "match":
+            return self.match()
+        if v == "hub":
+            return self.hub()
+        if v in RESERVED:
+            self.fail(f"`{v}` cannot start a statement here")
+        first = self.postfix()
+        targets = [first]
+        while self.is_op(","):
+            self.next()
+            targets.append(self.postfix())
+        if self.kind() == "OP" and self.val() in ("=", "+=", "-=", "*=", "/="):
+            op = self.next()[1]
+            value = self.expr()
+            self.newline()
+            return A.Assign(targets, op, value, line)
+        if len(targets) == 1 and isinstance(first, A.Call):
+            self.newline()
+            return A.ExprStmt(first)
+        self.fail("this line is not a statement. Did you mean to assign a value with `=`?")
+
+    def if_(self):
+        self.next()
+        cond = self.expr()
+        body = self.block()
+        orelse = []
+        if self.is_kw("else"):
+            self.next()
+            if self.is_kw("if"):
+                orelse = [self.if_()]
+            else:
+                orelse = self.block()
+        return A.If(cond, body, orelse)
+
+    def match(self):
+        line = self.line()
+        self.next()
+        subject = self.expr()
+        self.newline()
+        self.expect_kind("INDENT")
+        arms, orelse = [], []
+        while self.kind() != "DEDENT":
+            if self.is_kw("else"):
+                self.next()
+                orelse = self.block()
+            else:
+                exprs = [self.expr()]
+                while self.is_op(","):
+                    self.next()
+                    exprs.append(self.expr())
+                arms.append((exprs, self.block()))
+        self.next()
+        return A.Match(subject, arms, orelse, line)
+
+    def hub(self):
+        line = self.line()
+        self.next()
+        self.newline()
+        self.expect_kind("INDENT")
+        if self.kind() == "DEDENT":
+            self.fail("a hub needs at least one option")
+        options = []
+        while self.kind() != "DEDENT":
+            if self.kind() != "TEXT":
+                self.fail(f"a hub option starts with quoted text, found {self.describe()}")
+            _, raw, ln = self.next()
+            guard = None
+            if self.is_kw("if"):
+                self.next()
+                guard = self.expr()
+            options.append(A.HubOption(make_text(raw, ln), guard, self.block(), ln))
+        self.next()
+        return A.Hub(options, line)
+
+    # expressions ----------------------------------------------------
+    def expr(self):
+        return self.or_()
+
+    def or_(self):
+        e = self.and_()
+        while self.is_kw("or"):
+            self.next()
+            e = A.BoolOp("or", e, self.and_())
+        return e
+
+    def and_(self):
+        e = self.not_()
+        while self.is_kw("and"):
+            self.next()
+            e = A.BoolOp("and", e, self.not_())
+        return e
+
+    def not_(self):
+        if self.is_kw("not"):
+            line = self.line()
+            self.next()
+            return A.Unary("not", self.not_(), line)
+        return self.comparison()
+
+    def comparison(self):
+        e = self.sum()
+        line = self.line()
+        if self.kind() == "OP" and self.val() in ("==", "!=", "<", "<=", ">", ">="):
+            op = self.next()[1]
+            e = A.Compare(op, e, self.sum(), line)
+        elif self.is_kw("in"):
+            self.next()
+            e = A.Compare("in", e, self.sum(), line)
+        elif self.is_kw("not") and self.is_kw("in", 1):
+            self.next()
+            self.next()
+            e = A.Compare("not in", e, self.sum(), line)
+        if self.kind() == "OP" and self.val() in ("==", "!=", "<", "<=", ">", ">="):
+            self.fail("comparisons cannot be chained; use `and` (for example `1 < x and x < 5`)")
+        return e
+
+    def sum(self):
+        e = self.term()
+        while self.kind() == "OP" and self.val() in ("+", "-"):
+            line = self.line()
+            op = self.next()[1]
+            e = A.Bin(op, e, self.term(), line)
+        return e
+
+    def term(self):
+        e = self.unary()
+        while self.kind() == "OP" and self.val() in ("*", "/", "%"):
+            line = self.line()
+            op = self.next()[1]
+            e = A.Bin(op, e, self.unary(), line)
+        return e
+
+    def unary(self):
+        if self.is_op("-"):
+            line = self.line()
+            self.next()
+            return A.Unary("-", self.unary(), line)
+        return self.postfix()
+
+    def postfix(self):
+        e = self.primary()
+        while True:
+            line = self.line()
+            if self.is_op("."):
+                self.next()
+                e = A.Attr(e, self.ident(), line)
+            elif self.is_op("["):
+                self.next()
+                if self.is_op(":"):
+                    self.next()
+                    hi = None if self.is_op("]") else self.expr()
+                    self.expect_op("]")
+                    e = A.Slice(e, None, hi, line)
+                else:
+                    first = self.expr()
+                    if self.is_op(":"):
+                        self.next()
+                        hi = None if self.is_op("]") else self.expr()
+                        self.expect_op("]")
+                        e = A.Slice(e, first, hi, line)
+                    else:
+                        args = [first]
+                        while self.is_op(","):
+                            self.next()
+                            args.append(self.expr())
+                        self.expect_op("]")
+                        e = A.Index(e, args, line)
+            elif self.is_op("("):
+                e = A.Call(e, self.args(), line)
+            else:
+                return e
+
+    def primary(self):
+        k, v, line = self.peek()
+        if k == "INT":
+            self.next()
+            return A.Num(int(v))
+        if k == "DOUBLE":
+            self.next()
+            return A.Num(float(v))
+        if k == "TEXT":
+            self.next()
+            return make_text(v, line)
+        if k == "NAME" and v in ("true", "false"):
+            self.next()
+            return A.Bool(v == "true")
+        if k == "NAME":
+            return A.Name(self.ident(), line)
+        if self.is_op("("):
+            self.next()
+            if self.is_op(")"):
+                self.next()
+                return A.TupleLit([])
+            e = self.expr()
+            if self.is_op(","):
+                items = [e]
+                while self.is_op(","):
+                    self.next()
+                    if self.is_op(")"):
+                        break
+                    items.append(self.expr())
+                self.expect_op(")")
+                return A.TupleLit(items)
+            self.expect_op(")")
+            return e
+        if self.is_op("["):
+            self.next()
+            items = []
+            while not self.is_op("]"):
+                items.append(self.expr())
+                if self.is_op(","):
+                    self.next()
+                elif not self.is_op("]"):
+                    self.fail(f"expected `,` or `]` here, found {self.describe()}")
+            self.next()
+            return A.ListLit(items)
+        if self.is_op("{"):
+            self.next()
+            if self.is_op("}"):
+                self.next()
+                return A.MapLit([])
+            first = self.expr()
+            if self.is_op(":"):
+                pairs = []
+                self.next()
+                pairs.append((first, self.expr()))
+                while self.is_op(","):
+                    self.next()
+                    if self.is_op("}"):
+                        break
+                    key = self.expr()
+                    if not self.is_op(":"):
+                        self.fail("a map needs `key: value` for every item; a set has only values")
+                    self.next()
+                    pairs.append((key, self.expr()))
+                self.expect_op("}")
+                return A.MapLit(pairs)
+            items = [first]
+            while self.is_op(","):
+                self.next()
+                if self.is_op("}"):
+                    break
+                items.append(self.expr())
+            self.expect_op("}")
+            return A.SetLit(items)
+        self.fail(f"expected a value here, found {self.describe()}")
+
+
+def parse_source(src, filename=""):
+    return Parser(tokenize(src), filename).file()

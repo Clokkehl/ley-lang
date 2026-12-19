@@ -1,0 +1,243 @@
+"""Static analysis: the scene graph (PROGRAM-MODEL.md section 7) and simple warnings."""
+from . import ast as A
+
+
+def walk(stmts):
+    """Yield every statement, descending into blocks."""
+    for s in stmts:
+        yield s
+        if isinstance(s, A.If):
+            yield from walk(s.body)
+            yield from walk(s.orelse)
+        elif isinstance(s, A.ForEach):
+            yield from walk(s.body)
+        elif isinstance(s, A.Match):
+            for _, b in s.arms:
+                yield from walk(b)
+            yield from walk(s.orelse)
+        elif isinstance(s, A.Hub):
+            for o in s.options:
+                yield from walk(o.body)
+        elif isinstance(s, A.FirstTime):
+            yield from walk(s.body)
+            yield from walk(s.orelse)
+
+
+def exprs_in(node):
+    """Yield every expression node under `node` (expression or text)."""
+    stack = [node]
+    while stack:
+        n = stack.pop()
+        if n is None:
+            continue
+        yield n
+        if isinstance(n, A.Text):
+            for p in n.parts:
+                if isinstance(p, A.Interp):
+                    stack.append(p.expr)
+                elif isinstance(p, A.CondText):
+                    for c, ps in p.branches:
+                        stack.append(c)
+                        stack.append(A.Text(ps, 0))
+                    if p.otherwise:
+                        stack.append(A.Text(p.otherwise, 0))
+                elif isinstance(p, A.Variants):
+                    for alt in p.alts:
+                        stack.append(A.Text(alt, 0))
+        elif isinstance(n, (A.Bin, A.Compare, A.BoolOp)):
+            stack += [n.l, n.r]
+        elif isinstance(n, A.Unary):
+            stack.append(n.x)
+        elif isinstance(n, A.Attr):
+            stack.append(n.obj)
+        elif isinstance(n, A.Index):
+            stack += [n.obj] + n.args
+        elif isinstance(n, A.Slice):
+            stack += [n.obj, n.lo, n.hi]
+        elif isinstance(n, A.Call):
+            stack.append(n.fn)
+            stack += [a for _, a in n.args]
+        elif isinstance(n, (A.ListLit, A.TupleLit, A.SetLit)):
+            stack += n.items
+        elif isinstance(n, A.MapLit):
+            for k, v in n.pairs:
+                stack += [k, v]
+
+
+def stmt_exprs(s):
+    """The expressions a single statement itself reads (not those in nested blocks)."""
+    if isinstance(s, A.Narrate):
+        return [s.text]
+    if isinstance(s, A.Assign):
+        out = [s.value]
+        for t in s.targets:
+            if isinstance(t, A.Attr):
+                out.append(t.obj)
+            elif isinstance(t, A.Index):
+                out += [t.obj] + t.args
+        if s.op != "=":
+            out += s.targets
+        return out
+    if isinstance(s, (A.CallScene, A.Fire, A.Force)):
+        return [a for _, a in s.args]
+    if isinstance(s, A.If):
+        return [s.cond]
+    if isinstance(s, A.ForEach):
+        return [s.iter]
+    if isinstance(s, A.Match):
+        return [s.subject]
+    if isinstance(s, A.Hub):
+        return [o.text for o in s.options] + [o.guard for o in s.options if o.guard]
+    if isinstance(s, A.Finish):
+        return [s.text] if s.text else []
+    if isinstance(s, A.Return):
+        return [s.value] if s.value else []
+    if isinstance(s, A.ExprStmt):
+        return [s.expr]
+    return []
+
+
+def read_keys(nodes, locals_=()):
+    """Keys a set of expressions reads: a global name, or `.field` for an attribute."""
+    keys = set()
+    for root in nodes:
+        for n in exprs_in(root):
+            if isinstance(n, A.Name) and n.id not in locals_:
+                keys.add(n.id)
+            elif isinstance(n, A.Attr):
+                keys.add("." + n.name)
+    return keys
+
+
+def write_keys(stmts, locals_=()):
+    keys = set()
+    for s in walk(stmts):
+        if isinstance(s, A.Assign):
+            for t in s.targets:
+                while isinstance(t, A.Index):
+                    t = t.obj
+                if isinstance(t, A.Name) and t.id not in locals_:
+                    keys.add(t.id)
+                elif isinstance(t, A.Attr):
+                    keys.add("." + t.name)
+    return keys
+
+
+def ends_cleanly(body):
+    """True if the scene body visibly ends with a hub, continue, return, finish or force."""
+    for s in walk(body):
+        if isinstance(s, (A.Hub, A.Continue, A.Return, A.Finish, A.Force)):
+            return True
+    return False
+
+
+def build_graph(game):
+    g = game
+    nodes, edges, warnings = [], [], []
+
+    def edge(a, b, kind, **extra):
+        edges.append({"from": a, "to": b, "kind": kind, **extra})
+
+    handlers = {}
+    for p, _, tr, _, name in g.rules:
+        if tr.kind == "on":
+            handlers.setdefault(tr.event, []).append(f"rule:{name}")
+
+    sim_writes = {}
+    for p, _, tr, _, name in g.rules:
+        loc = {tr.each_var} if tr.each_var else set()
+        loc |= set(tr.event_params)
+        sim_writes.setdefault(f"rule:{name}", set()).update(write_keys(tr.body, loc))
+        nodes.append({"id": f"rule:{name}", "kind": "rule", "name": name, "priority": p})
+    for tname, info in g.types.items():
+        if info["kind"] == "entity":
+            for tr in info["triggers"]:
+                key = f"type:{tname}"
+                sim_writes.setdefault(key, set()).update(write_keys(tr.body, set()) | write_keys(tr.body))
+    all_sim_written = set().union(*sim_writes.values()) if sim_writes else set()
+
+    scene_writes, scene_reads, when_reads = {}, {}, {}
+    called = set()
+    for name in g.scene_order:
+        sc = g.scenes[name]
+        params = {p.name for p in sc.params}
+        body = list(walk(sc.body))
+        w = write_keys(sc.body, params)
+        r = set()
+        for s in body:
+            r |= read_keys(stmt_exprs(s), params)
+        scene_writes[name], scene_reads[name] = w, r
+        when_reads[name] = read_keys([sc.when], params) if sc.when is not None else set()
+        node = {"id": f"scene:{name}", "kind": "scene", "name": name, "file": sc.file, "line": sc.line,
+                "priority": sc.priority, "once": sc.once, "call_only": sc.when is None,
+                "has_hub": any(isinstance(s, A.Hub) for s in body),
+                "ends_game": any(isinstance(s, A.Finish) for s in body)}
+        nodes.append(node)
+        for s in body:
+            if isinstance(s, A.CallScene):
+                called.add(s.name)
+                edge(f"scene:{name}", f"scene:{s.name}", "call", certainty="definite" if s in sc.body else "possible")
+            elif isinstance(s, A.Force):
+                edge(f"scene:{name}", f"scene:{s.name}", "force", certainty="possible")
+            elif isinstance(s, A.Fire):
+                for h in handlers.get(s.name, []):
+                    edge(f"scene:{name}", h, "fire", event=s.name)
+        for key in sorted(w):
+            edge(f"scene:{name}", f"var:{key}", "writes")
+        for key in sorted(r):
+            edge(f"var:{key}", f"scene:{name}", "reads") if key in all_written_names(g) else None
+        if not ends_cleanly(sc.body) and sc.when is not None:
+            warnings.append({"code": "F007", "scene": name, "line": sc.line,
+                             "message": f"scene `{name}` has no hub, `continue`, `return` or `finish_game`; it would be treated as `continue`"})
+
+    for rname, keys in sim_writes.items():
+        for key in sorted(keys):
+            edge(rname, f"var:{key}", "writes")
+
+    # unlock edges: A writes something that B's `when` reads
+    time_keys = {"tick", "elapsed"}
+    for b in g.scene_order:
+        reads = when_reads[b]
+        for a in g.scene_order:
+            if a == b:
+                continue
+            hit = (scene_writes[a] & reads) - time_keys
+            if hit:
+                edge(f"scene:{a}", f"scene:{b}", "unlock", via=sorted(hit))
+        for rn, keys in sim_writes.items():
+            hit = (keys & reads) - time_keys
+            if hit:
+                edge(rn, f"scene:{b}", "unlock", via=sorted(hit))
+
+    # warnings
+    for name in g.scene_order:
+        sc = g.scenes[name]
+        if sc.when is None and name not in called:
+            warnings.append({"code": "F001", "scene": name, "line": sc.line,
+                             "message": f"scene `{name}` has no `when` and nothing calls it, so it can never play"})
+        if sc.when is not None:
+            reads = when_reads[name] - time_keys
+            never = {k for k in reads if k in g.globals and not _written_anywhere(k, scene_writes, sim_writes)
+                     and k not in ("tick",)}
+            if never and len(never) == len(reads) and "tick" not in when_reads[name]:
+                static = _static_value(g, sc)
+                if static is False:
+                    warnings.append({"code": "F002", "scene": name, "line": sc.line,
+                                     "message": f"`when` of `{name}` is false at the start and nothing ever changes {sorted(never)}"})
+    return {"nodes": nodes, "edges": edges, "warnings": warnings}
+
+
+def all_written_names(g):
+    return set(g.globals)
+
+
+def _written_anywhere(key, scene_writes, sim_writes):
+    return any(key in w for w in scene_writes.values()) or any(key in w for w in sim_writes.values())
+
+
+def _static_value(g, sc):
+    from .interp import Frame
+    try:
+        return bool(g.eval(sc.when, Frame()))
+    except Exception:
+        return None

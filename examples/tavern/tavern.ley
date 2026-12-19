@@ -36,6 +36,33 @@ scene north_road_hint
   "You remember what Maren said. The north road is just ahead."
   continue
 
+# Without this scene, a player who leaves before learning about the north road
+# would have nothing left to do. `ley test` found that dead end.
+scene back_on_the_street
+  when location == street and not knows_north_road
+  priority 1
+
+  "The street is empty and the rain has not let up."
+  hub
+    "Go back into the tavern"
+      location = tavern
+      return
+
+scene back_in_the_tavern
+  when location == tavern
+  priority 1
+
+  "The fire is lower than before. Maren is wiping the same glass."
+  hub
+    "Ask about the missing merchant"
+      call ask_about_merchant
+    "Buy a drink" if gold >= 2
+      gold -= 2
+      barkeep.trust += 5
+    "Leave"
+      location = street
+      return
+
 # A way to end the game.
 scene reach_the_coast
   when knows_north_road and location == street

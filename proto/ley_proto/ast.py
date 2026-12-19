@@ -1,0 +1,380 @@
+"""Syntax tree for the Ley reference interpreter.
+
+Plain data classes. Every node that can fail at run time carries a `line`.
+"""
+from dataclasses import dataclass, field
+from typing import Any, List, Optional, Tuple
+
+
+# ---- text -----------------------------------------------------------------
+@dataclass
+class Lit:
+    s: str
+
+
+@dataclass
+class Interp:            # {expr}
+    expr: Any
+
+
+@dataclass
+class CondText:          # {if a: x|else if b: y|z}
+    branches: List[Tuple[Any, list]]      # (condition, parts)
+    otherwise: Optional[list]
+
+
+@dataclass
+class Variants:          # {a|b|c}, {cycle: a|b}, {stick: a|b}
+    mode: str            # "random" | "cycle" | "stick"
+    alts: List[list]
+    site: int
+
+
+@dataclass
+class Text:
+    parts: list
+    line: int
+
+
+# ---- expressions ----------------------------------------------------------
+@dataclass
+class Num:
+    v: Any
+
+
+@dataclass
+class Bool:
+    v: bool
+
+
+@dataclass
+class Name:
+    id: str
+    line: int
+
+
+@dataclass
+class Attr:
+    obj: Any
+    name: str
+    line: int
+
+
+@dataclass
+class Index:
+    obj: Any
+    args: list
+    line: int
+
+
+@dataclass
+class Slice:
+    obj: Any
+    lo: Any
+    hi: Any
+    line: int
+
+
+@dataclass
+class Call:
+    fn: Any
+    args: list           # [(name or None, expr)]
+    line: int
+
+
+@dataclass
+class Bin:
+    op: str
+    l: Any
+    r: Any
+    line: int
+
+
+@dataclass
+class Unary:
+    op: str              # "-" or "not"
+    x: Any
+    line: int
+
+
+@dataclass
+class BoolOp:
+    op: str              # "and" | "or"
+    l: Any
+    r: Any
+
+
+@dataclass
+class Compare:
+    op: str              # == != < <= > >= in "not in"
+    l: Any
+    r: Any
+    line: int
+
+
+@dataclass
+class ListLit:
+    items: list
+
+
+@dataclass
+class TupleLit:
+    items: list
+
+
+@dataclass
+class MapLit:
+    pairs: list
+
+
+@dataclass
+class SetLit:
+    items: list
+
+
+# ---- statements -----------------------------------------------------------
+@dataclass
+class Narrate:
+    text: Text
+
+
+@dataclass
+class Assign:
+    targets: list
+    op: str
+    value: Any
+    line: int
+
+
+@dataclass
+class CallScene:
+    name: str
+    args: list
+    line: int
+
+
+@dataclass
+class Fire:
+    name: str
+    args: list
+    line: int
+
+
+@dataclass
+class Return:
+    value: Any
+    line: int
+
+
+@dataclass
+class Continue:
+    line: int
+
+
+@dataclass
+class Finish:
+    text: Optional[Text]
+    line: int
+
+
+@dataclass
+class Force:
+    name: str
+    args: list
+    line: int
+
+
+@dataclass
+class Takes:
+    n: int
+    unit: str
+    line: int
+
+
+@dataclass
+class If:
+    cond: Any
+    body: list
+    orelse: list         # statements; an `else if` is a one-item list holding an If
+
+
+@dataclass
+class ForEach:
+    names: list
+    iter: Any
+    body: list
+    line: int
+
+
+@dataclass
+class Match:
+    subject: Any
+    arms: list           # [(exprs, body)]
+    orelse: list
+    line: int
+
+
+@dataclass
+class HubOption:
+    text: Text
+    guard: Any
+    body: list
+    line: int
+
+
+@dataclass
+class Hub:
+    options: List[HubOption]
+    line: int
+
+
+@dataclass
+class FirstTime:
+    body: list
+    orelse: list
+    site: int
+
+
+@dataclass
+class ExprStmt:
+    expr: Any
+
+
+# ---- declarations ---------------------------------------------------------
+@dataclass
+class Param:
+    name: str
+
+
+@dataclass
+class EnumDecl:
+    name: str
+    values: list
+    line: int
+
+
+@dataclass
+class VarDecl:
+    name: str
+    type: Any
+    value: Any
+    line: int
+
+
+@dataclass
+class FieldDecl:
+    name: str
+    type: Any
+    value: Any
+
+
+@dataclass
+class FnDecl:
+    name: str
+    params: list
+    body: list
+    line: int
+
+
+@dataclass
+class Trigger:
+    kind: str                       # "every" | "on"
+    count: int = 1                  # every N
+    unit: str = "tick"
+    event: str = ""
+    event_params: list = field(default_factory=list)
+    each_var: Optional[str] = None
+    each_expr: Any = None
+    body: list = field(default_factory=list)
+    line: int = 0
+
+
+@dataclass
+class EntityDecl:
+    name: str
+    parent: Optional[str]
+    traits: list
+    fields: list
+    fns: list
+    triggers: list
+    line: int
+
+
+@dataclass
+class TraitDecl:
+    name: str
+    fields: list
+    fns: list
+    triggers: list
+    requires: list
+    line: int
+
+
+@dataclass
+class InstanceDecl:
+    type: str
+    name: str
+    values: list         # [(field, expr)]
+    line: int
+
+
+@dataclass
+class RecordDecl:
+    name: str
+    fields: list
+    line: int
+
+
+@dataclass
+class RelationDecl:
+    name: str
+    type: Any
+    value: Any
+    a: str
+    b: str
+    symmetric: bool
+    line: int
+
+
+@dataclass
+class EventDecl:
+    name: str
+    params: list
+    line: int
+
+
+@dataclass
+class RuleDecl:
+    name: str
+    triggers: list
+    priority: int
+    line: int
+
+
+@dataclass
+class SceneDecl:
+    name: str
+    params: list
+    when: Any
+    priority: int
+    once: bool
+    takes: Optional[Tuple[int, str]]
+    body: list
+    line: int
+    file: str = ""
+    sequence: Optional[str] = None
+
+
+@dataclass
+class ImportDecl:
+    path: str
+    alias: Optional[str]
+    line: int
+
+
+@dataclass
+class TypeRef:
+    name: str
+    args: list = field(default_factory=list)
+    lo: Any = None
+    hi: Any = None

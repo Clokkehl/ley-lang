@@ -129,7 +129,7 @@ sequence prologue
 
 ### 4.3 Sequence breaking (Advanced)
 
-Turned off by default. A project turns it on with `allow force` in `ley.toml`. Then:
+Turned off by default. A project turns it on with `allow_force = true` under `[project]` in `ley.toml`. Then:
 
 ```
 force next secret_ending

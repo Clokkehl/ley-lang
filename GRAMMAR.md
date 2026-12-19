@@ -189,7 +189,7 @@ Notes:
 - `takes` may appear as the first line of a hub option's block, to give that choice a time cost.
 - `first_time` runs its block only the first time the game reaches that exact spot, and the optional `else` runs every other time. The game keeps the hidden flag for you and saves it. `once` (whole scene, §4) and `first_time` (part of a scene) are different words on purpose.
 - `fire name(args)` raises an event that `on event` rules react to.
-- `force next` is only allowed when `allow force` is set in `ley.toml` (checked after parsing).
+- `force next` is only allowed when `allow_force = true` is set under `[project]` in `ley.toml` (checked after parsing).
 
 ## 7. Expressions
 
