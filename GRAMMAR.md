@@ -1,0 +1,311 @@
+# Ley: Formal Grammar (Draft v0.1)
+
+Status: first draft. Every production here is checked against the example files and a test list by a small reference parser (`tools/check_grammar.py`, see §13). It is not final until the open items in §12 are settled.
+
+This document is for people building tools (compiler, formatter, editor support). Story authors do not need it; the [spec](SPEC.md) and [README](README.md) are written for them.
+
+---
+
+## 1. Notation
+
+```
+a b        a followed by b
+a | b      a or b
+( ... )    grouping
+a?         optional
+a*         zero or more
+a+         one or more
+"word"     the exact word or symbol
+NAME       a token class (defined in §2)
+```
+
+Three layout tokens are produced by the lexer and used like any other token: `NEWLINE`, `INDENT`, `DEDENT` (§2.1).
+
+## 2. Lexical structure
+
+Source files are UTF-8 text, extension `.ley`. Line endings may be `\n` or `\r\n`.
+
+### 2.1 Layout (indentation)
+
+- A **block** is a `NEWLINE` followed by `INDENT`, one or more statements, then `DEDENT`.
+- Indentation uses **spaces only, exactly 2 per level**. A tab in indentation is an error (the formatter converts tabs to 2 spaces). An indent that is not a multiple of 2, or that jumps more than one level, is an error.
+- A **logical line** ends with `NEWLINE`. Inside `( )`, `[ ]` or `{ }` outside text, newlines are ignored, so a long list can continue over several lines.
+- Blank lines and lines containing only a comment are ignored for layout.
+
+### 2.2 Comments
+
+`#` starts a comment that runs to the end of the line. A `#` inside quoted text is just a character.
+
+### 2.3 Names
+
+```
+NAME     = (letter | "_") (letter | digit | "_")*
+```
+
+Names are case-sensitive. A **reserved word** (§11) cannot be used as a name. Convention, enforced by the linter and not by the grammar: kinds of thing start with a capital (`Npc`, `Place`), individual things and variables do not (`barkeep`, `gold`).
+
+### 2.4 Numbers
+
+```
+INT      = digit+
+DOUBLE   = digit+ "." digit+
+```
+
+A `.` after digits makes a `DOUBLE` only when a digit follows it, so `0..100` is `INT` `..` `INT`. A leading minus sign is the unary operator, not part of the number.
+
+### 2.5 Text
+
+```
+TEXT     = '"' text_part* '"'
+text_part = character | escape | interpolation
+escape   = "\" ( '"' | "\" | "n" | "{" | "}" | "|" )
+```
+
+Text cannot contain a raw line break; use `\n`. Text may contain `{ }` interpolations (§9).
+
+### 2.6 Symbols
+
+```
+==  !=  <=  >=  +=  -=  *=  /=  ->  ..
++  -  *  /  %  <  >  =  (  )  [  ]  {  }  ,  .  :  |
+```
+
+## 3. Files and top-level declarations
+
+```
+file          = top_item*
+top_item      = import | enum_decl | event_decl | entity_decl | trait_decl
+              | instance_decl | var_decl | fn_decl | scene_decl
+              | sequence_decl | rule_decl
+
+import        = "import" NAME ("." NAME)* ("as" NAME)? NEWLINE
+enum_decl     = "enum" NAME "=" NAME ("|" NAME)* NEWLINE
+event_decl    = "event" NAME params? NEWLINE
+var_decl      = NAME (":" type)? "=" expr NEWLINE
+```
+
+All `.ley` files in a project folder form **one shared namespace**: a name declared in `world.ley` can be used in `tavern.ley` with no `import`. `import` is for libraries and other folders.
+
+### 3.1 Entities, instances, traits
+
+```
+entity_decl   = "entity" NAME ("is" NAME)? ("has" NAME ("," NAME)*)? NEWLINE
+                (INDENT member* DEDENT)?
+trait_decl    = "trait" NAME NEWLINE INDENT trait_member+ DEDENT
+member        = field | fn_decl | trigger_block
+trait_member  = member | requires
+field         = NAME (":" type)? ("=" expr)? NEWLINE
+requires      = "requires" ( NAME ":" type
+                           | "fn" NAME params ("->" type)? ) NEWLINE
+
+instance_decl = NAME NAME NEWLINE (INDENT (NAME "=" expr NEWLINE)+ DEDENT)?
+```
+
+An **instance** is one specific thing: `Npc barkeep`, then its starting values indented below. It is told apart from a variable by having two names and no `=`. A typed alternative is `barkeep: Npc = Npc(name="Maren")`.
+
+An `every` or `on event` block inside an entity or trait applies to each thing of that kind (§5).
+
+### 3.2 Functions
+
+```
+fn_decl       = "fn" NAME params ("->" type)? block
+params        = "(" (param ("," param)* ","?)? ")"
+param         = NAME (":" type)?
+```
+
+## 4. Scenes
+
+```
+scene_decl    = "scene" NAME params? NEWLINE INDENT scene_clause* statement* DEDENT
+scene_clause  = "when" expr NEWLINE
+              | "priority" INT NEWLINE
+              | "once" NEWLINE
+              | takes
+takes         = "takes" INT NAME NEWLINE
+
+sequence_decl = "sequence" NAME NEWLINE INDENT scene_decl+ DEDENT
+```
+
+- Clauses come first, in any order, then the body. Each clause may appear at most once (checked after parsing).
+- `takes 3 ticks` and `takes 2 days`: the `NAME` is a time unit, checked against `ley.toml`. `tick`, `ticks`, and a trailing plural `s` are accepted for every unit.
+- A scene with parameters is run with `call name(args)`.
+
+## 5. Rules
+
+```
+rule_decl     = "rule" NAME NEWLINE INDENT (trigger_block | priority_line)+ DEDENT
+priority_line = "priority" INT NEWLINE
+trigger_block = every_block | on_block
+every_block   = "every" INT? NAME ("," "for" "each" NAME "in" expr)? block
+on_block      = "on" "event" NAME ("(" (NAME ("," NAME)* ","?)? ")")? block
+```
+
+- `every day`, `every 3 days`, `every tick`: the optional `INT` and the unit `NAME` are checked against `ley.toml`.
+- `, for each x in Type` runs the block once for everything of that kind, with `x` standing for the one being worked on.
+- `on event name(a, b)` names the details the event carries.
+- A rule needs at least one trigger block.
+
+## 6. Statements
+
+```
+block         = NEWLINE INDENT statement+ DEDENT
+statement     = narration | assignment | call_stmt | fire_stmt | return_stmt
+              | continue_stmt | finish_stmt | force_stmt | takes | if_stmt
+              | for_stmt | match_stmt | hub_stmt | expr_stmt
+
+narration     = TEXT NEWLINE
+assignment    = target assign_op expr NEWLINE
+target        = NAME ("." NAME | "[" expr "]")*
+assign_op     = "=" | "+=" | "-=" | "*=" | "/="
+call_stmt     = "call" NAME args? NEWLINE
+fire_stmt     = "fire" NAME args? NEWLINE
+return_stmt   = "return" expr? NEWLINE
+continue_stmt = "continue" NEWLINE
+finish_stmt   = "finish_game" TEXT? NEWLINE
+force_stmt    = "force" "next" NAME args? NEWLINE
+expr_stmt     = call_expr NEWLINE
+args          = "(" (arg ("," arg)* ","?)? ")"
+arg           = (NAME "=")? expr
+
+if_stmt       = "if" expr block ("else" "if" expr block)* ("else" block)?
+for_stmt      = "for" "each" NAME "in" expr block
+match_stmt    = "match" expr NEWLINE INDENT match_arm+ else_arm? DEDENT
+match_arm     = expr ("," expr)* block
+else_arm      = "else" block
+
+hub_stmt      = "hub" NEWLINE INDENT hub_option+ DEDENT
+hub_option    = TEXT ("if" expr)? block
+```
+
+Notes:
+
+- A `TEXT` on its own line is **narration**. Inside a `hub`, a `TEXT` begins an **option** and must be followed by a block.
+- Every hub option needs at least one line of body. An option that should do nothing visible can show a line of text or use `continue`.
+- `return` inside a scene ends the scene and takes no value. Inside a `fn` it may carry a value. This is checked after parsing.
+- `takes` may appear as the first line of a hub option's block, to give that choice a time cost.
+- `fire name(args)` raises an event that `on event` rules react to.
+- `force next` is only allowed when `allow force` is set in `ley.toml` (checked after parsing).
+
+## 7. Expressions
+
+From loosest to tightest binding:
+
+```
+expr          = or_expr
+or_expr       = and_expr ("or" and_expr)*
+and_expr      = not_expr ("and" not_expr)*
+not_expr      = "not" not_expr | comparison
+comparison    = sum (comp_op sum)?
+comp_op       = "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" | "not" "in"
+sum           = term (("+" | "-") term)*
+term          = unary (("*" | "/" | "%") unary)*
+unary         = "-" unary | postfix
+postfix       = primary ("." NAME | "[" expr "]" | args)*
+call_expr     = a postfix whose last suffix is args
+primary       = INT | DOUBLE | TEXT | "true" | "false" | NAME
+              | "(" expr ")" | list | map
+list          = "[" (expr ("," expr)* ","?)? "]"
+map           = "{" (expr ":" expr ("," expr ":" expr)* ","?)? "}"
+```
+
+- **Comparisons do not chain.** `1 < x < 5` is an error; write `1 < x and x < 5`.
+- `and`, `or`, `not` are words, not symbols. There is no `&&`, `||` or `!`.
+- List items and map keys are ordinary expressions, so words must be quoted: `["sword", "torch"]`, `{"sword": 10}`.
+- `=` is assignment (a statement); `==` is comparison (an expression). An assignment cannot appear inside an expression.
+
+## 8. Types
+
+```
+type          = "int" range? | "double" range? | "bool" | "text"
+              | "list" "[" type "]" | "map" "[" type "," type "]"
+              | NAME
+range         = "[" signed ".." signed "]"
+signed        = "-"? (INT | DOUBLE)
+```
+
+A `NAME` type refers to an entity, enum or trait. `int[0..100]` is a whole number from 0 to 100, both ends included.
+
+## 9. Text interpolation
+
+Inside `TEXT`, braces insert things:
+
+```
+interpolation = "{" interp_body "}"
+interp_body   = conditional | variants | expr
+conditional   = "if" expr ":" text_part* ("|" text_part*)?
+variants      = (("cycle" | "stick") ":")? text_part* ("|" text_part*)+
+```
+
+The parser decides which form it has by looking at the contents:
+
+1. Starts with `if` followed by a space: a **conditional**. The condition ends at the first `:`; there are one or two alternatives.
+2. Starts with `cycle:` or `stick:`, or contains a `|` outside nested braces: **variants** (two or more alternatives).
+3. Otherwise: an **expression**, whose value is inserted. `{name}` and `{gold + 1}` are expressions.
+
+Alternatives are themselves text and may contain nested `{ }`. A literal brace or bar is written `\{`, `\}`, `\|`. A raw `"` cannot appear inside an interpolation in v1 (see §12).
+
+## 10. Rule files (provisional)
+
+Custom lint rules (SPEC §10) are written in the rules inbox, `rules.inbox.ley`. They use the same layout rules and expressions as above, with this extra shape:
+
+```
+lint_decl     = "lint" CODE TEXT NEWLINE INDENT lint_clause* lint_stmt+ DEDENT
+CODE          = letter digit digit digit
+lint_clause   = "severity" ("error" | "warning" | "hint") NEWLINE
+lint_stmt     = lint_for | lint_if | report | suggest | fix
+lint_for      = "for" "each" query ("where" expr)? block
+query         = NAME+                      # a phrase from the fixed vocabulary
+lint_if       = "if" expr block ("else" block)?
+report        = "report" TEXT NEWLINE
+suggest       = "suggest" TEXT NEWLINE
+fix           = "fix" NAME args NEWLINE
+```
+
+The `query` phrases (`scene`, `hub`, `rule`, `entity`, `variable`, `group of bool variables sharing a prefix`, and so on) come from a closed vocabulary that will be defined together with the program-model reference. Inside rule files, `lint`, `severity`, `report`, `suggest`, `fix` and `where` are reserved. In normal `.ley` files they are ordinary names.
+
+## 11. Reserved words
+
+```
+scene once takes finish_game rule entity trait is has requires hub call
+return continue when priority fn enum force sequence every on event fire
+if else for each in match and or not true false import as
+```
+
+Context-dependent words (reserved only where they are used): `next` after `force`; `cycle` and `stick` at the start of `{ }` in text; `int`, `double`, `bool`, `text`, `list`, `map` in type position; time units (`tick`, `day`, ...) after `every` and `takes`.
+
+A reserved word can appear inside quoted text and as part of a longer name (`once_upon`). A name that is exactly a reserved word is an error: *"`once` is a reserved word and cannot be used as a name."*
+
+## 12. Decisions made while writing this, and open items
+
+These are new or tightened rules the grammar needed. Please confirm or change them.
+
+**Decided here, to confirm**
+
+1. **`fire` and `event`.** The spec had `on event` rules but no way to start an event. Added `fire name(args)` and an optional `event name(params)` declaration (for typing and the graph).
+2. **Scenes with parameters.** `scene greet(who: Npc)`, run with `call greet(barkeep)`. The spec's "one scene with a parameter" suggestion needs this.
+3. **Assigning to an unknown name is an error.** Variables are created only by a top-level declaration (or by first assignment inside a `fn`). A typo like `golld = 5` inside a scene is caught, not silently turned into a new variable.
+4. **Quoted words in lists and maps.** The spec showed `[sword, torch, rope]`; that would mean three variables. Now `["sword", "torch", "rope"]`. SPEC §7.4 is updated.
+5. **Shared namespace.** All files in a project are one namespace; `import` is for libraries. Module and namespace rules for libraries remain open.
+6. **Two-space indentation, tabs rejected.**
+7. **`takes N unit`** takes a number literal and a unit word, not an expression, in v1.
+8. **Comparisons do not chain.**
+9. **`match` arms** are `value, value` followed by a block, with an optional `else`.
+
+**Still open**
+
+1. A raw `"` inside `{ }` in text (for example `{if x: "a"}`): not supported in v1; use a variable.
+2. Whether `{if ...}` should allow `else if` chains, or only two alternatives.
+3. Operator names for text: `+` joins text; are there others?
+4. The query vocabulary for rule files (§10).
+5. Statement-level `once` (for "do this part only once inside a scene"). Not in v1.
+
+## 13. Checking the grammar
+
+`tools/check_grammar.py` is a hand-written parser that follows this document. It builds no tree; it says whether a file is valid and reports the first error.
+
+```
+python3 tools/check_grammar.py examples/tavern/world.ley examples/tavern/tavern.ley
+python3 tools/check_grammar.py --selftest
+```
+
+The self-test holds 23 snippets that must parse (every construct above) and 19 that must be rejected with the right message (tabs, odd indents, reserved names, chained comparisons, unclosed text and braces, and so on). When this grammar changes, the prototype and its tests change with it. The Rust compiler will replace the prototype and keep the same test list.

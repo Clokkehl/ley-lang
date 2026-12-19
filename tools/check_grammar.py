@@ -1,0 +1,895 @@
+#!/usr/bin/env python3
+"""Reference prototype for GRAMMAR.md.
+
+A small hand-written recursive-descent parser that accepts exactly the
+syntax in GRAMMAR.md. It exists to check the grammar against real files
+and examples before the Rust compiler is written. It builds no tree; it
+only reports whether the input is valid and where the first error is.
+
+Usage:  python3 tools/check_grammar.py FILE [FILE ...]
+        python3 tools/check_grammar.py --selftest
+"""
+import sys
+
+RESERVED = {
+    "scene", "once", "takes", "finish_game", "rule", "entity", "trait", "is",
+    "has", "requires", "hub", "call", "return", "continue", "when",
+    "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
+    "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
+    "true", "false", "import", "as",
+}
+
+
+class LeyError(Exception):
+    def __init__(self, msg, line):
+        super().__init__(f"line {line}: {msg}")
+        self.line = line
+
+
+# ---------------------------------------------------------------- lexer
+OPS3 = []
+OPS2 = ["==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "->", ".."]
+OPS1 = "+-*/%<>=()[]{},.:|"
+
+
+def lex_line(s, lineno, depth):
+    """Lex one physical line (without indentation). Returns (tokens, depth)."""
+    toks = []
+    i = 0
+    n = len(s)
+    while i < n:
+        c = s[i]
+        if c == " ":
+            i += 1
+        elif c == "#":
+            break
+        elif c == '"':
+            j = i + 1
+            while j < n and s[j] != '"':
+                j += 2 if s[j] == "\\" else 1
+            if j >= n:
+                raise LeyError("this text is missing its closing quote", lineno)
+            toks.append(("TEXT", s[i + 1:j], lineno))
+            i = j + 1
+        elif c.isdigit():
+            j = i
+            while j < n and s[j].isdigit():
+                j += 1
+            if j + 1 < n and s[j] == "." and s[j + 1].isdigit():
+                j += 1
+                while j < n and s[j].isdigit():
+                    j += 1
+                toks.append(("DOUBLE", s[i:j], lineno))
+            else:
+                toks.append(("INT", s[i:j], lineno))
+            i = j
+        elif c.isalpha() or c == "_":
+            j = i
+            while j < n and (s[j].isalnum() or s[j] == "_"):
+                j += 1
+            toks.append(("NAME", s[i:j], lineno))
+            i = j
+        elif s[i:i + 2] in OPS2:
+            toks.append(("OP", s[i:i + 2], lineno))
+            i += 2
+        elif c in OPS1:
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+            toks.append(("OP", c, lineno))
+            i += 1
+        else:
+            raise LeyError(f"unexpected character {c!r}", lineno)
+    return toks, depth
+
+
+def tokenize(src):
+    toks = []
+    indents = [0]
+    depth = 0
+    for lineno, raw in enumerate(src.split("\n"), 1):
+        if depth == 0:
+            if "\t" in raw[:len(raw) - len(raw.lstrip(" \t"))]:
+                raise LeyError("tabs are not allowed for indentation; use 2 spaces", lineno)
+            body = raw.lstrip(" ")
+            if body == "" or body.startswith("#"):
+                continue
+            ind = len(raw) - len(body)
+            if ind % 2:
+                raise LeyError("indentation must be a multiple of 2 spaces", lineno)
+            if ind > indents[-1]:
+                if ind != indents[-1] + 2:
+                    raise LeyError("indent by exactly 2 spaces per level", lineno)
+                indents.append(ind)
+                toks.append(("INDENT", "", lineno))
+            else:
+                while ind < indents[-1]:
+                    indents.pop()
+                    toks.append(("DEDENT", "", lineno))
+                if ind != indents[-1]:
+                    raise LeyError("this line does not line up with any block above", lineno)
+            line_toks, depth = lex_line(body, lineno, depth)
+        else:
+            line_toks, depth = lex_line(raw.strip(), lineno, depth)
+        toks.extend(line_toks)
+        if depth == 0 and line_toks:
+            toks.append(("NEWLINE", "", lineno))
+        if depth < 0:
+            raise LeyError("unmatched closing bracket", lineno)
+    if depth:
+        raise LeyError("a bracket is never closed", lineno)
+    while len(indents) > 1:
+        indents.pop()
+        toks.append(("DEDENT", "", lineno))
+    toks.append(("EOF", "", lineno))
+    return toks
+
+
+# --------------------------------------------------------------- parser
+class Parser:
+    def __init__(self, toks):
+        self.t = toks
+        self.i = 0
+
+    # helpers
+    def peek(self, k=0):
+        return self.t[min(self.i + k, len(self.t) - 1)]
+
+    def kind(self, k=0):
+        return self.peek(k)[0]
+
+    def val(self, k=0):
+        return self.peek(k)[1]
+
+    def line(self):
+        return self.peek()[2]
+
+    def fail(self, msg):
+        raise LeyError(msg, self.line())
+
+    def next(self):
+        tok = self.peek()
+        self.i += 1
+        return tok
+
+    def is_kw(self, w, k=0):
+        return self.kind(k) == "NAME" and self.val(k) == w
+
+    def is_op(self, o, k=0):
+        return self.kind(k) == "OP" and self.val(k) == o
+
+    def expect_kw(self, w):
+        if not self.is_kw(w):
+            self.fail(f"expected `{w}` here, found {self.describe()}")
+        self.next()
+
+    def expect_op(self, o):
+        if not self.is_op(o):
+            self.fail(f"expected `{o}` here, found {self.describe()}")
+        self.next()
+
+    def expect_kind(self, k):
+        if self.kind() != k:
+            self.fail(f"expected {k.lower()} here, found {self.describe()}")
+        return self.next()
+
+    def describe(self):
+        k, v, _ = self.peek()
+        return {"NEWLINE": "the end of the line", "INDENT": "an indent",
+                "DEDENT": "the end of the block", "EOF": "the end of the file"}.get(k, f"`{v}`")
+
+    def ident(self):
+        if self.kind() != "NAME":
+            self.fail(f"expected a name here, found {self.describe()}")
+        v = self.val()
+        if v in RESERVED:
+            self.fail(f"`{v}` is a reserved word and cannot be used as a name")
+        return self.next()[1]
+
+    def newline(self):
+        self.expect_kind("NEWLINE")
+
+    def check_not_used_as_name(self):
+        """A reserved word followed by `=`, `:` or `.` is being used as a name."""
+        if (self.kind() == "NAME" and self.val() in RESERVED and self.kind(1) == "OP"
+                and self.val(1) in ("=", "+=", "-=", "*=", "/=", ":", ".")):
+            self.fail(f"`{self.val()}` is a reserved word and cannot be used as a name")
+
+    # top level
+    def file(self):
+        while self.kind() != "EOF":
+            self.top_item()
+
+    def top_item(self):
+        k, v = self.kind(), self.val()
+        if k != "NAME":
+            self.fail(f"unexpected {self.describe()} at the top level")
+        self.check_not_used_as_name()
+        handlers = {"import": self.import_, "enum": self.enum, "entity": self.entity,
+                    "trait": self.trait, "fn": self.fn, "scene": self.scene,
+                    "sequence": self.sequence, "rule": self.rule, "event": self.event_decl}
+        if v in handlers:
+            return handlers[v]()
+        if v in RESERVED:
+            self.fail(f"`{v}` cannot start a declaration here")
+        if self.kind(1) == "NAME" and self.val(1) not in RESERVED and self.kind(2) == "NEWLINE":
+            return self.instance()
+        return self.var_decl()
+
+    def import_(self):
+        self.next()
+        self.ident()
+        while self.is_op("."):
+            self.next()
+            self.ident()
+        if self.is_kw("as"):
+            self.next()
+            self.ident()
+        self.newline()
+
+    def enum(self):
+        self.next()
+        self.ident()
+        self.expect_op("=")
+        self.ident()
+        while self.is_op("|"):
+            self.next()
+            self.ident()
+        self.newline()
+
+    def event_decl(self):
+        self.next()
+        self.ident()
+        if self.is_op("("):
+            self.params()
+        self.newline()
+
+    def var_decl(self):
+        self.ident()
+        if self.is_op(":"):
+            self.next()
+            self.type()
+        self.expect_op("=")
+        self.expr()
+        self.newline()
+
+    def instance(self):
+        self.ident()
+        self.ident()
+        self.newline()
+        if self.kind() == "INDENT":
+            self.next()
+            while self.kind() != "DEDENT":
+                self.ident()
+                self.expect_op("=")
+                self.expr()
+                self.newline()
+            self.next()
+
+    def entity(self):
+        self.next()
+        self.ident()
+        if self.is_kw("is"):
+            self.next()
+            self.ident()
+        if self.is_kw("has"):
+            self.next()
+            self.ident()
+            while self.is_op(","):
+                self.next()
+                self.ident()
+        self.newline()
+        if self.kind() == "INDENT":
+            self.next()
+            while self.kind() != "DEDENT":
+                self.member(allow_requires=False)
+            self.next()
+
+    def trait(self):
+        self.next()
+        self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        while self.kind() != "DEDENT":
+            self.member(allow_requires=True)
+        self.next()
+
+    def member(self, allow_requires):
+        if self.is_kw("fn"):
+            return self.fn()
+        if self.is_kw("every") or self.is_kw("on"):
+            return self.trigger()
+        if self.is_kw("requires"):
+            if not allow_requires:
+                self.fail("`requires` can only be used inside a trait")
+            self.next()
+            if self.is_kw("fn"):
+                self.next()
+                self.ident()
+                self.params()
+                if self.is_op("->"):
+                    self.next()
+                    self.type()
+            else:
+                self.ident()
+                self.expect_op(":")
+                self.type()
+            return self.newline()
+        self.ident()
+        if self.is_op(":"):
+            self.next()
+            self.type()
+        if self.is_op("="):
+            self.next()
+            self.expr()
+        self.newline()
+
+    def fn(self):
+        self.next()
+        self.ident()
+        self.params()
+        if self.is_op("->"):
+            self.next()
+            self.type()
+        self.block()
+
+    def params(self):
+        self.expect_op("(")
+        while not self.is_op(")"):
+            self.ident()
+            if self.is_op(":"):
+                self.next()
+                self.type()
+            if self.is_op(","):
+                self.next()
+            elif not self.is_op(")"):
+                self.fail(f"expected `,` or `)` here, found {self.describe()}")
+        self.next()
+
+    def type(self):
+        if self.kind() != "NAME":
+            self.fail(f"expected a type here, found {self.describe()}")
+        name = self.next()[1]
+        if name in ("int", "double"):
+            if self.is_op("["):
+                self.next()
+                self.signed()
+                self.expect_op("..")
+                self.signed()
+                self.expect_op("]")
+        elif name == "list":
+            self.expect_op("[")
+            self.type()
+            self.expect_op("]")
+        elif name == "map":
+            self.expect_op("[")
+            self.type()
+            self.expect_op(",")
+            self.type()
+            self.expect_op("]")
+        elif name in RESERVED:
+            self.fail(f"`{name}` is not a type")
+
+    def signed(self):
+        if self.is_op("-"):
+            self.next()
+        if self.kind() not in ("INT", "DOUBLE"):
+            self.fail(f"expected a number here, found {self.describe()}")
+        self.next()
+
+    # scenes and rules
+    def sequence(self):
+        self.next()
+        self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        while self.kind() != "DEDENT":
+            if not self.is_kw("scene"):
+                self.fail("only scenes can go inside a sequence")
+            self.scene()
+        self.next()
+
+    def scene(self):
+        self.next()
+        self.ident()
+        if self.is_op("("):
+            self.params()
+        self.newline()
+        self.expect_kind("INDENT")
+        while True:
+            self.check_not_used_as_name()
+            if self.is_kw("when"):
+                self.next()
+                self.expr()
+                self.newline()
+            elif self.is_kw("priority"):
+                self.next()
+                self.expect_kind("INT")
+                self.newline()
+            elif self.is_kw("once"):
+                self.next()
+                self.newline()
+            else:
+                break
+        while self.kind() != "DEDENT":
+            self.stmt()
+        self.next()
+
+    def rule(self):
+        self.next()
+        self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        while self.kind() != "DEDENT":
+            if self.is_kw("priority"):
+                self.next()
+                self.expect_kind("INT")
+                self.newline()
+            elif self.is_kw("every") or self.is_kw("on"):
+                self.trigger()
+            else:
+                self.fail(f"a rule needs `every ...` or `on event ...`, found {self.describe()}")
+        self.next()
+
+    def trigger(self):
+        if self.is_kw("every"):
+            self.next()
+            if self.kind() == "INT":
+                self.next()
+            self.ident()
+            if self.is_op(","):
+                self.next()
+                self.expect_kw("for")
+                self.expect_kw("each")
+                self.ident()
+                self.expect_kw("in")
+                self.expr()
+        else:
+            self.next()
+            self.expect_kw("event")
+            self.ident()
+            if self.is_op("("):
+                self.next()
+                while not self.is_op(")"):
+                    self.ident()
+                    if self.is_op(","):
+                        self.next()
+                self.next()
+        self.block()
+
+    # statements
+    def block(self):
+        self.newline()
+        self.expect_kind("INDENT")
+        while self.kind() != "DEDENT":
+            self.stmt()
+        self.next()
+
+    def stmt(self):
+        k, v = self.kind(), self.val()
+        if k == "TEXT":
+            self.text(v)
+            self.next()
+            return self.newline()
+        if k != "NAME":
+            self.fail(f"a statement cannot start with {self.describe()}")
+        self.check_not_used_as_name()
+        if v in ("call", "fire"):
+            self.next()
+            self.ident()
+            if self.is_op("("):
+                self.args()
+            return self.newline()
+        if v == "return":
+            self.next()
+            if self.kind() != "NEWLINE":
+                self.expr()
+            return self.newline()
+        if v == "continue":
+            self.next()
+            return self.newline()
+        if v == "finish_game":
+            self.next()
+            if self.kind() == "TEXT":
+                self.text(self.val())
+                self.next()
+            return self.newline()
+        if v == "force":
+            self.next()
+            self.expect_kw("next")
+            self.ident()
+            if self.is_op("("):
+                self.args()
+            return self.newline()
+        if v == "takes":
+            self.next()
+            self.expect_kind("INT")
+            self.ident()
+            return self.newline()
+        if v == "if":
+            return self.if_()
+        if v == "for":
+            self.next()
+            self.expect_kw("each")
+            self.ident()
+            self.expect_kw("in")
+            self.expr()
+            return self.block()
+        if v == "match":
+            return self.match()
+        if v == "hub":
+            return self.hub()
+        if v in RESERVED:
+            self.fail(f"`{v}` cannot start a statement here")
+        # assignment or call expression
+        e_is_call = self.postfix(True)
+        if self.kind() == "OP" and self.val() in ("=", "+=", "-=", "*=", "/="):
+            self.next()
+            self.expr()
+        elif not e_is_call:
+            self.fail("this line is not a statement. Did you mean to assign a value with `=`?")
+        self.newline()
+
+    def if_(self):
+        self.next()
+        self.expr()
+        self.block()
+        while self.is_kw("else"):
+            self.next()
+            if self.is_kw("if"):
+                self.next()
+                self.expr()
+                self.block()
+            else:
+                self.block()
+                break
+
+    def match(self):
+        self.next()
+        self.expr()
+        self.newline()
+        self.expect_kind("INDENT")
+        while self.kind() != "DEDENT":
+            if self.is_kw("else"):
+                self.next()
+                self.block()
+            else:
+                self.expr()
+                while self.is_op(","):
+                    self.next()
+                    self.expr()
+                self.block()
+        self.next()
+
+    def hub(self):
+        self.next()
+        self.newline()
+        self.expect_kind("INDENT")
+        if self.kind() == "DEDENT":
+            self.fail("a hub needs at least one option")
+        while self.kind() != "DEDENT":
+            if self.kind() != "TEXT":
+                self.fail(f"a hub option starts with quoted text, found {self.describe()}")
+            self.text(self.val())
+            self.next()
+            if self.is_kw("if"):
+                self.next()
+                self.expr()
+            self.block()
+        self.next()
+
+    # expressions
+    def expr(self):
+        self.or_()
+
+    def or_(self):
+        self.and_()
+        while self.is_kw("or"):
+            self.next()
+            self.and_()
+
+    def and_(self):
+        self.not_()
+        while self.is_kw("and"):
+            self.next()
+            self.not_()
+
+    def not_(self):
+        if self.is_kw("not"):
+            self.next()
+            return self.not_()
+        self.comparison()
+
+    def comparison(self):
+        self.sum()
+        if self.kind() == "OP" and self.val() in ("==", "!=", "<", "<=", ">", ">="):
+            self.next()
+            self.sum()
+        elif self.is_kw("in"):
+            self.next()
+            self.sum()
+        elif self.is_kw("not") and self.is_kw("in", 1):
+            self.next()
+            self.next()
+            self.sum()
+        if self.kind() == "OP" and self.val() in ("==", "!=", "<", "<=", ">", ">="):
+            self.fail("comparisons cannot be chained; use `and` (for example `1 < x and x < 5`)")
+
+    def sum(self):
+        self.term()
+        while self.kind() == "OP" and self.val() in ("+", "-"):
+            self.next()
+            self.term()
+
+    def term(self):
+        self.unary()
+        while self.kind() == "OP" and self.val() in ("*", "/", "%"):
+            self.next()
+            self.unary()
+
+    def unary(self):
+        if self.is_op("-"):
+            self.next()
+            return self.unary()
+        self.postfix(False)
+
+    def postfix(self, as_statement):
+        """Parse a primary with .field [index] (call) suffixes.
+        Returns True if the final suffix was a call."""
+        self.primary(as_statement)
+        last_call = False
+        while True:
+            if self.is_op("."):
+                self.next()
+                self.ident()
+                last_call = False
+            elif self.is_op("["):
+                self.next()
+                self.expr()
+                self.expect_op("]")
+                last_call = False
+            elif self.is_op("("):
+                self.args()
+                last_call = True
+            else:
+                return last_call
+
+    def primary(self, as_statement):
+        k, v = self.kind(), self.val()
+        if k in ("INT", "DOUBLE"):
+            self.next()
+        elif k == "TEXT":
+            self.text(v)
+            self.next()
+        elif k == "NAME" and v in ("true", "false"):
+            self.next()
+        elif k == "NAME":
+            self.ident()
+        elif self.is_op("("):
+            self.next()
+            self.expr()
+            self.expect_op(")")
+        elif self.is_op("["):
+            self.next()
+            while not self.is_op("]"):
+                self.expr()
+                if self.is_op(","):
+                    self.next()
+                elif not self.is_op("]"):
+                    self.fail(f"expected `,` or `]` here, found {self.describe()}")
+            self.next()
+        elif self.is_op("{"):
+            self.next()
+            while not self.is_op("}"):
+                self.expr()
+                self.expect_op(":")
+                self.expr()
+                if self.is_op(","):
+                    self.next()
+                elif not self.is_op("}"):
+                    self.fail(f"expected `,` or `}}` here, found {self.describe()}")
+            self.next()
+        else:
+            self.fail(f"expected a value here, found {self.describe()}")
+
+    def args(self):
+        self.expect_op("(")
+        while not self.is_op(")"):
+            if self.kind() == "NAME" and self.is_op("=", 1):
+                self.next()
+                self.next()
+            self.expr()
+            if self.is_op(","):
+                self.next()
+            elif not self.is_op(")"):
+                self.fail(f"expected `,` or `)` here, found {self.describe()}")
+        self.next()
+
+    # text with {interpolation}
+    def text(self, s):
+        line = self.line()
+        sub_parse_text(s, line)
+
+
+def split_top(s, ch):
+    """Split s on ch at brace-depth 0, honouring backslash escapes."""
+    parts, depth, cur, i = [], 0, [], 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\":
+            cur.append(s[i:i + 2])
+            i += 2
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        if c == ch and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    parts.append("".join(cur))
+    return parts
+
+
+def parse_expr_string(s, line):
+    toks, _ = lex_line(s.strip(), line, 0)
+    toks = [(k, v, line) for k, v, _ in toks] + [("NEWLINE", "", line), ("EOF", "", line)]
+    p = Parser(toks)
+    p.expr()
+    if p.kind() != "NEWLINE":
+        raise LeyError(f"unexpected {p.describe()} inside {{ }}", line)
+
+
+def sub_parse_text(s, line):
+    i = 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\":
+            if s[i + 1:i + 2] not in ('"', "\\", "n", "{", "}", "|"):
+                raise LeyError(f"unknown escape `\\{s[i+1:i+2]}`", line)
+            i += 2
+        elif c == "{":
+            depth, j = 1, i + 1
+            while j < len(s) and depth:
+                if s[j] == "\\":
+                    j += 2
+                    continue
+                depth += (s[j] == "{") - (s[j] == "}")
+                j += 1
+            if depth:
+                raise LeyError("a `{` in this text is never closed", line)
+            interpolation(s[i + 1:j - 1], line)
+            i = j
+        elif c == "}":
+            raise LeyError("a `}` in this text has no matching `{` (write `\\}` for a literal brace)", line)
+        else:
+            i += 1
+
+
+def interpolation(body, line):
+    b = body.strip()
+    if b.startswith("if "):
+        head = split_top(b[3:], ":")
+        if len(head) < 2:
+            raise LeyError("`{if ...}` needs a `:` after the condition", line)
+        cond, rest = head[0], ":".join(head[1:])
+        parse_expr_string(cond, line)
+        alts = split_top(rest, "|")
+        if len(alts) > 2:
+            raise LeyError("`{if cond: a|b}` takes at most two alternatives", line)
+        for a in alts:
+            sub_parse_text(a, line)
+        return
+    for mode in ("cycle", "stick"):
+        if b.startswith(mode + ":"):
+            b = b[len(mode) + 1:]
+            parts = split_top(b, "|")
+            if len(parts) < 2:
+                raise LeyError(f"`{{{mode}: ...}}` needs at least two alternatives", line)
+            for a in parts:
+                sub_parse_text(a, line)
+            return
+    parts = split_top(b, "|")
+    if len(parts) >= 2:
+        for a in parts:
+            sub_parse_text(a, line)
+    else:
+        parse_expr_string(b, line)
+
+
+def check(src):
+    Parser(tokenize(src)).file()
+
+
+# ------------------------------------------------------------ self test
+GOOD = {
+"entity with fields": 'entity Npc\n  name: text\n  hunger: int = 0\n  trust: int[0..100] = 50\n',
+"typed instance": 'barkeep: Npc = Npc(name="Maren", trust=40)\n',
+"enum": 'enum Place = tavern | street | market\n',
+"double and bool": 'price: double = 2.5\nmet_king: bool = false\nratio: double[0.0..1.0] = 0.5\n',
+"negative range": 'temp: int[-10..40] = 15\n',
+"list and map": 'items = ["sword", "torch", "rope"]\nprices = {"sword": 10, "torch": 2}\n',
+"is and has": 'entity Guard is Npc\n  alertness: int = 5\nentity Wolf has Hungry, Mortal\nentity Barkeep is Npc has Hungry\n',
+"trait": 'trait Hungry\n  hunger: int = 0\n  every day\n    hunger += 1\n',
+"trait requires": 'trait Merchant\n  requires gold: int\n  requires fn price_of(item) -> int\n',
+"fn": 'fn heal(who, amount)\n  who.hp = min(who.hp + amount, who.max_hp)\n\nfn adjust(who: Npc, amount: int) -> int\n  who.trust = clamp(who.trust + amount, 0, 100)\n  return who.trust\n',
+"event rule": 'event faction_attacked(attacker, victim)\nrule betrayal\n  on event faction_attacked(attacker, victim)\n    for each ally in victim.allies\n      ally.trust -= 20\n  priority 3\n',
+"tick rule": 'rule r\n  every 3 days, for each p in Npc\n    if p.hunger > 6\n      p.trust -= 2\n    else if p.hunger > 3\n      p.trust -= 1\n    else\n      p.trust += 1\n',
+"sequence": 'sequence prologue\n  scene wake_up\n    "You wake to the smell of smoke."\n  scene find_door\n    "The door is warm to the touch."\n',
+"scene clauses": 'scene s\n  when a and not b or c\n  priority 5\n  once\n  takes 3 ticks\n  "hi"\n',
+"scene params": 'scene greet(who: Npc)\n  "Hello, {who.name}."\n  return\n',
+"hub and takes": 'scene s\n  hub\n    "Rest" if gold >= 2\n      takes 8 ticks\n      gold -= 2\n    "Search"\n      takes 2 days\n    "Leave"\n      return\n',
+"match": 'scene s\n  match mood\n    "angry", "furious"\n      "No."\n    "calm"\n      "Yes."\n    else\n      "Maybe."\n',
+"force fire finish": 'scene s\n  force next secret_ending\n  fire faction_attacked(a, b)\n  call greet(barkeep)\n  finish_game "The Long Road"\n',
+"inline text": 'scene s\n  "The door is {open|closed|ajar}."\n  "{if hungry: She frowns.|She smiles.}"\n  "{cycle: one|two|three}"\n  "Hello, {name}. You have {gold + 1} gold."\n  "Escaped \\{ brace \\} and \\"quote\\"."\n',
+"membership": 'scene s\n  if "sword" in items and "axe" not in items\n    "ok"\n',
+"continuation": 'x = [1,\n  2,\n  3]\n',
+"comments and blanks": '# note\n\nx = 1   # trailing\n\n',
+"import": 'import combat.rules as cr\nimport map\n',
+}
+
+BAD = {
+"tab indent": ('entity Npc\n\tname: text\n', "tabs"),
+"odd indent": ('scene s\n   "x"\n', "multiple of 2"),
+"deep indent": ('scene s\n      "x"\n', "exactly 2"),
+"reserved name": ('scene = 3\n', "reserved"),
+"reserved var in scene": ('scene s\n  once = 3\n', "reserved"),
+"missing quote": ('scene s\n  "oops\n', "closing quote"),
+"missing value": ('x =\n', "expected a value"),
+"bare expr statement": ('scene s\n  gold\n', "not a statement"),
+"chained comparison": ('scene s\n  if 1 < x < 5\n    "a"\n', "chained"),
+"unclosed brace in text": ('scene s\n  "Hello {name"\n', "never closed"),
+"stray close brace": ('scene s\n  "oops }"\n', "no matching"),
+"empty hub": ('scene s\n  hub\n  "x"\n', "expected"),
+"hub non-text": ('scene s\n  hub\n    gold\n', "quoted text"),
+"requires outside trait": ('entity E\n  requires x: int\n', "only be used inside a trait"),
+"rule without trigger": ('rule r\n  priority 1\n  "x"\n', "needs `every"),
+"force without next": ('scene s\n  force x\n', "expected `next`"),
+"unknown escape": ('scene s\n  "bad \\q"\n', "unknown escape"),
+"if without colon": ('scene s\n  "{if x a|b}"\n', "needs a `:`"),
+"dedent mismatch": ('scene s\n    "x"\n  "y"\n', "exactly 2"),
+}
+
+
+def selftest():
+    failed = 0
+    for name, src in GOOD.items():
+        try:
+            check(src)
+        except LeyError as e:
+            failed += 1
+            print(f"FAIL (should parse) {name}: {e}")
+    for name, (src, frag) in BAD.items():
+        try:
+            check(src)
+            failed += 1
+            print(f"FAIL (should be rejected) {name}")
+        except LeyError as e:
+            if frag not in str(e):
+                failed += 1
+                print(f"FAIL (wrong message) {name}: {e}  [wanted '{frag}']")
+    total = len(GOOD) + len(BAD)
+    print(f"selftest: {total - failed}/{total} passed")
+    return failed
+
+
+def main(argv):
+    if argv == ["--selftest"]:
+        return 1 if selftest() else 0
+    status = 0
+    for path in argv:
+        try:
+            check(open(path, encoding="utf-8").read())
+            print(f"ok    {path}")
+        except LeyError as e:
+            status = 1
+            print(f"error {path}: {e}")
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

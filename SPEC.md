@@ -53,6 +53,7 @@ Licence: Apache 2.0.
 | 24 | Time | The base unit is the `tick`. Each project can name its tick and define bigger units in `ley.toml` (see 6.1). |
 | 25 | What the player sees | Story text and a list of choices, like Twine or ChoiceScript (see 8.1). |
 | 26 | What makes time pass | Every scene takes 1 tick by default. A scene or a choice can say `takes N ticks` (or `takes 2 days`) to override it (see 6.1). |
+| 27 | Formal grammar | Written in [GRAMMAR.md](GRAMMAR.md) and checked by a reference parser. Its §12 lists the choices that need your confirmation. |
 
 ## 3. The game loop
 
@@ -246,6 +247,7 @@ scene long_journey
     "Search the cellar"
       takes 2 days         # named units work too
     "Look around"          # no `takes`: costs nothing extra
+      "Nothing new catches your eye."
 ```
 
 Three details:
@@ -317,15 +319,15 @@ An entity that `has Merchant` must supply those. If it doesn't, the compiler say
 ### 7.4 Data structures
 
 ```
-items = [sword, torch, rope]
-prices = {sword: 10, torch: 2}
+items = ["sword", "torch", "rope"]
+prices = {"sword": 10, "torch": 2}
 ```
 
 Lists and maps are built in. Sets and queues are planned. Exact syntax is settled in the grammar.
 
 ### 7.5 Reserved words
 
-`scene`, `once`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `if`, `else`, `for`, `each`, `in`, `match`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+`scene`, `once`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
 
