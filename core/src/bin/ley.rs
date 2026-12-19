@@ -10,6 +10,9 @@ fn main() {
 
 fn real_main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(|s| s.as_str()) == Some("fix") && args.len() >= 2 {
+        return cmd_fix(&args);
+    }
     if args.first().map(|s| s.as_str()) == Some("graph") && args.len() >= 2 {
         return cmd_graph(&args);
     }
@@ -20,7 +23,7 @@ fn real_main() -> i32 {
         return cmd_test(&args);
     }
     if args.first().map(|s| s.as_str()) != Some("run") || args.len() < 2 {
-        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]\n       ley graph PROJECT [--out FILE]");
+        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]\n       ley graph PROJECT [--out FILE]\n       ley fix PROJECT [--check]");
         return 2;
     }
     let project = &args[1];
@@ -262,4 +265,82 @@ fn cmd_graph(args: &[String]) -> i32 {
         eprintln!("{} line {}: {}", w.code, w.line, w.message);
     }
     0
+}
+
+/// `ley fix PROJECT [--check]`: applies the linter's suggestions that can be done mechanically.
+fn cmd_fix(args: &[String]) -> i32 {
+    use ley_core::formatter::{fix_text, LintLine};
+    let check = args.iter().skip(2).any(|a| a == "--check");
+    let mut total = 0usize;
+    for _round in 0..5 {
+        let (cfg, items) = match load_project(&args[1]) {
+            Ok(x) => x,
+            Err(e) => { eprintln!("error: {}", e); return 2; }
+        };
+        let mut g = match Game::new(cfg, items) {
+            Ok(g) => g,
+            Err(e) => { eprintln!("error: {}", e); return 2; }
+        };
+        let warns = ley_core::analysis::build_graph(&mut g).warnings;
+        let mut by_file: Vec<(String, Vec<LintLine>)> = Vec::new();
+        for w in &warns {
+            let Some(sc) = w.scene.as_ref().and_then(|n| g.scenes.get(n)) else { continue };
+            if !matches!(w.code.as_str(), "S001" | "S003" | "S004") {
+                continue;
+            }
+            let ll = LintLine { code: w.code.clone(), line: w.line };
+            if let Some(e) = by_file.iter_mut().find(|e| e.0 == sc.file) {
+                e.1.push(ll);
+            } else {
+                by_file.push((sc.file.clone(), vec![ll]));
+            }
+        }
+        let mut did = 0usize;
+        for (fp, ws) in &by_file {
+            let src = match std::fs::read_to_string(fp) {
+                Ok(s) => s.replace("\r\n", "\n").replace('\r', "\n"),
+                Err(e) => { eprintln!("error: cannot read {}: {}", fp, e); return 2; }
+            };
+            let (new, mut fixed) = fix_text(&src, ws);
+            if fixed.is_empty() {
+                continue;
+            }
+            if let Err(e) = ley_core::parse_file(&new, fp) {
+                eprintln!("error: {}", e); // the fixed file must still parse, or nothing is written
+                return 2;
+            }
+            fixed.sort();
+            let shown = rel(std::path::Path::new(fp));
+            if check {
+                for (code, line) in &fixed { println!("{} line {}: {} can be fixed", shown, line, code); }
+            } else {
+                if let Err(e) = std::fs::write(fp, &new) {
+                    eprintln!("error: cannot write {}: {}", fp, e);
+                    return 2;
+                }
+                for (code, line) in &fixed { println!("fixed {} in {} line {}", code, shown, line); }
+            }
+            did += fixed.len();
+        }
+        total += did;
+        if did == 0 || check {
+            break;
+        }
+    }
+    let (cfg, items) = match load_project(&args[1]) {
+        Ok(x) => x,
+        Err(e) => { eprintln!("error: {}", e); return 2; }
+    };
+    let mut g = match Game::new(cfg, items) {
+        Ok(g) => g,
+        Err(e) => { eprintln!("error: {}", e); return 2; }
+    };
+    let left: Vec<_> = ley_core::analysis::build_graph(&mut g).warnings.into_iter().filter(|w| w.code.starts_with('S')).collect();
+    let head = if !check { format!("{} fixed", total) } else { format!("{} can be fixed", total) };
+    let tail = if left.is_empty() { String::new() } else { format!("; {} suggestions need a person", left.len()) };
+    println!("{} {}", head, tail);
+    for w in &left {
+        println!("  {} line {}: {}", w.code, w.line, w.message);
+    }
+    if check && total > 0 { 1 } else { 0 }
 }

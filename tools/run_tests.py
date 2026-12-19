@@ -689,6 +689,22 @@ def suite_rustrun(per_file=12):
         if (ra.stdout, ra.stderr) != (rb.stdout, rb.stderr):
             bad += 1
             print(f"  FAIL {rel(d)}: `ley graph` differs between Python and Rust")
+    # 1f. `ley fix` (and `--check`) must print the same and rewrite the same bytes
+    for d in projects("examples/reference/*/*"):
+        for mode in ([], ["--check"]):
+            n += 1
+            outs = []
+            for tool in ("rust", "python"):
+                t = tempfile.mkdtemp()
+                shutil.copytree(d, os.path.join(t, "proj"))
+                cmd = [exe, "fix", "proj"] + mode if tool == "rust" else [sys.executable, "-I", ley_py, "fix", "proj"] + mode
+                r = subprocess.run(cmd, cwd=t, capture_output=True, text=True)
+                files = {f: open(os.path.join(t, "proj", f), newline="", encoding="utf-8").read() for f in sorted(os.listdir(os.path.join(t, "proj"))) if f.endswith(".ley")}
+                outs.append((r.stdout, r.returncode, files))
+                shutil.rmtree(t)
+            if outs[0] != outs[1]:
+                bad += 1
+                print(f"  FAIL {rel(d)} {' '.join(mode)}: `ley fix` differs between Python and Rust")
     # 2. the friendly-error cases
     import error_cases
     tmp = tempfile.mkdtemp()

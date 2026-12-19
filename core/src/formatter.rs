@@ -126,3 +126,98 @@ pub fn project_files(path: &str) -> Vec<PathBuf> {
     out.sort_by(|a, b| a.to_string_lossy().cmp(&b.to_string_lossy()));
     out
 }
+
+// ------------------------------------------------------------------ fix
+fn indent_of(l: &str) -> usize {
+    l.chars().take_while(|c| *c == ' ').count()
+}
+
+fn py_strip(s: &str) -> &str {
+    s.trim_matches(py_space)
+}
+
+/// (code, comment) where comment is a trailing `# ...` that is not inside quoted text.
+fn split_comment(line: &str) -> (String, String) {
+    if let Some(k) = line.rfind('#') {
+        if !line[k..].contains('"') {
+            return (line[..k].trim_end_matches(py_space).to_string(), line[k..].to_string());
+        }
+    }
+    (line.to_string(), String::new())
+}
+
+fn join_note(parts: &[&str]) -> String {
+    parts.iter().filter(|x| !x.is_empty()).cloned().collect::<Vec<_>>().join(" ")
+}
+
+pub struct LintLine {
+    pub code: String,
+    pub line: usize,
+}
+
+/// Applies the suggestions the linter can do by itself. Returns the new text and the (code, line) pairs fixed.
+pub fn fix_text(src: &str, warnings: &[LintLine]) -> (String, Vec<(String, usize)>) {
+    let mut lines: Vec<String> = src.split('\n').map(|x| x.to_string()).collect();
+    let mut fixed: Vec<(String, usize)> = Vec::new();
+    let mut ws: Vec<&LintLine> = warnings.iter().collect();
+    ws.sort_by_key(|w| std::cmp::Reverse(w.line)); // bottom up, so line numbers stay valid (stable)
+    for w in ws {
+        if w.line == 0 || w.line - 1 >= lines.len() {
+            continue;
+        }
+        let i = w.line - 1;
+        let code = w.code.as_str();
+        let l = lines[i].clone();
+        let ind = indent_of(&l);
+        if code == "S004" && py_strip(&l).starts_with("if not ") {
+            lines[i] = format!("{}unless {}", " ".repeat(ind), &py_strip(&l)["if not ".len()..]);
+            fixed.push((code.into(), w.line));
+        } else if code == "S003" && i + 3 < lines.len() {
+            let parts: Vec<(String, String)> = lines[i..i + 4].iter().map(|x| split_comment(py_strip(x))).collect();
+            let (c, cc) = &parts[0];
+            let (a, ca) = &parts[1];
+            let (e, ce) = &parts[2];
+            let (b, cb) = &parts[3];
+            let note = join_note(&[cc, ca, ce, cb]);
+            if c.starts_with("if ")
+                && e == "else"
+                && indent_of(&lines[i + 1]) == ind + 2
+                && indent_of(&lines[i + 3]) == ind + 2
+                && indent_of(&lines[i + 2]) == ind
+                && a.contains(" = ")
+                && b.contains(" = ")
+            {
+                let (ta, va) = a.split_once(" = ").unwrap();
+                let (tb, vb) = b.split_once(" = ").unwrap();
+                if ta == tb {
+                    let tail = if note.is_empty() { String::new() } else { format!("   {}", note) };
+                    lines.splice(i..i + 4, [format!("{}{} = {} if {} else {}{}", " ".repeat(ind), ta, va, &c[3..], vb, tail)]);
+                    fixed.push((code.into(), w.line));
+                }
+            }
+        } else if code == "S001" && py_strip(&l).starts_with("for each ") && !l.contains(" where ") && i + 1 < lines.len() {
+            let nxt = lines[i + 1].clone();
+            let (lc, lcom) = split_comment(&l);
+            let (nc, ncom) = split_comment(&nxt);
+            if py_strip(&nc).starts_with("if ") && indent_of(&nxt) == ind + 2 {
+                let mut j = i + 2;
+                while j < lines.len() && (py_strip(&lines[j]).is_empty() || indent_of(&lines[j]) >= ind + 4) {
+                    j += 1;
+                }
+                let body: Vec<String> = lines[i + 2..j].to_vec();
+                if !body.is_empty() && !(j < lines.len() && py_strip(&lines[j]).starts_with("else") && indent_of(&lines[j]) == ind + 2) {
+                    let note = join_note(&[&lcom, &ncom]);
+                    let tail = if note.is_empty() { String::new() } else { format!("   {}", note) };
+                    let head = format!("{} where {}{}", lc, &py_strip(&nc)[3..], tail);
+                    let mut repl = vec![head];
+                    for x in body {
+                        repl.push(if py_strip(&x).is_empty() { x } else { x.chars().skip(2).collect() });
+                    }
+                    lines.splice(i..j, repl);
+                    fixed.push((code.into(), w.line));
+                }
+            }
+        }
+    }
+    (lines.join("\n"), fixed)
+}

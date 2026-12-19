@@ -22,7 +22,7 @@ cargo test --release --manifest-path core/Cargo.toml
 ## Stage 3: done. The runtime
 
 `src/interp.rs`, `exec.rs`, `builtins.rs`, `value.rs` port `interp.py`: the game loop (SPEC §3), rules, `whenever`, events, `after`,
-modifiers, hubs, the standard library, text with pronouns. `ley run PROJECT [--seed N] [--choices 1,2,3] [--play] [--save FILE] [--load FILE]` `ley test PROJECT [--runs N]` and `ley format PROJECT [--check]` and `ley graph PROJECT [--out FILE]` work. Save files are byte-identical to the Python tool's and each tool loads the other's.
+modifiers, hubs, the standard library, text with pronouns. `ley run PROJECT [--seed N] [--choices 1,2,3] [--play] [--save FILE] [--load FILE]` `ley test PROJECT [--runs N]` and `ley format PROJECT [--check]` `ley graph PROJECT [--out FILE]` and `ley fix PROJECT [--check]` work. Save files are byte-identical to the Python tool's and each tool loads the other's.
 
 **How it is checked** (`python3 -I tools/run_tests.py rustrun`, in CI):
 - all 97 golden transcripts (92 examples + 5 Turing programs) match byte for byte;
@@ -34,7 +34,7 @@ modifiers, hubs, the standard library, text with pronouns. `ley run PROJECT [--s
 
 **Speed:** the 300 characters x 365 days benchmark runs in 0.04 s in Rust against 0.34 s in Python.
 
-**Not ported yet:** `fix`, `--goal`.
+**Not ported yet:** `--goal`.
 
 ### The random generator: done
 
