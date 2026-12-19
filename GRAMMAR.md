@@ -1,6 +1,6 @@
 # Ley: Formal Grammar (Draft v0.1)
 
-Status: first draft. Every production here is checked against the example files and a test list by a small reference parser (`tools/check_grammar.py`, see §13). It is not final until the open items in §12 are settled.
+Status: first draft, with the nine rules in §12 confirmed by the project owner. Every production here is checked against the example files and a test list by a small reference parser (`tools/check_grammar.py`, see §13). It is not final until the open items in §12 are settled.
 
 This document is for people building tools (compiler, formatter, editor support). Story authors do not need it; the [spec](SPEC.md) and [README](README.md) are written for them.
 
@@ -277,9 +277,9 @@ A reserved word can appear inside quoted text and as part of a longer name (`onc
 
 ## 12. Decisions made while writing this, and open items
 
-These are new or tightened rules the grammar needed. Please confirm or change them.
+These are new or tightened rules the grammar needed. All nine were confirmed on 2026-12-19.
 
-**Decided here, to confirm**
+**Decided and confirmed**
 
 1. **`fire` and `event`.** The spec had `on event` rules but no way to start an event. Added `fire name(args)` and an optional `event name(params)` declaration (for typing and the graph).
 2. **Scenes with parameters.** `scene greet(who: Npc)`, run with `call greet(barkeep)`. The spec's "one scene with a parameter" suggestion needs this.

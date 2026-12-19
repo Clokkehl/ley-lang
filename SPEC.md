@@ -54,6 +54,7 @@ Licence: Apache 2.0.
 | 25 | What the player sees | Story text and a list of choices, like Twine or ChoiceScript (see 8.1). |
 | 26 | What makes time pass | Every scene takes 1 tick by default. A scene or a choice can say `takes N ticks` (or `takes 2 days`) to override it (see 6.1). |
 | 27 | Formal grammar | Written in [GRAMMAR.md](GRAMMAR.md) and checked by a reference parser. Its §12 lists the choices that need your confirmation. |
+| 28 | Grammar rules | Confirmed: `fire` and `event` declarations; scenes with parameters; assigning to an unknown name is an error; quoted words in lists and maps; one shared namespace per project; two-space indentation with tabs rejected; `takes N unit` with a number and a unit; comparisons do not chain; `match` arms as `value, value` plus a block with optional `else`. Details in GRAMMAR.md §12. |
 
 ## 3. The game loop
 
@@ -186,6 +187,8 @@ scene tavern_arrival
 
   After it has played, the game never picks it again. (If it is also reachable with `call`, `once` blocks that too.)
 
+Scenes can take values to work with. Write `scene greet(who: Npc)` and run it with `call greet(barkeep)`.
+
 ## 6. Simulation
 
 Entities hold state. Rules change it in the background.
@@ -214,7 +217,7 @@ rule betrayal
 Reading it aloud: "Every day, for each person who is an Npc, add 1 to their hunger." The word after `each` (here `person`) is just a name for whoever the rule is working on at that moment. In a scene you refer to one specific person by name (`barkeep.hunger`); in a rule you usually mean everyone of a kind.
 
 - **Tick rules** (`every tick`, or `every day` once you have named your tick) run as time passes. See 6.1.
-- **Event rules** (`on event ...`) react to things that happen. The names in brackets, `(attacker, victim)`, are details the event carries with it, for the rule to use. *Advanced.*
+- **Event rules** (`on event ...`) react to things that happen. A scene or rule starts an event with `fire`, for example `fire faction_attacked(rebels, crown)`. The names in brackets, `(attacker, victim)`, are details the event carries with it, for the rule to use. *Advanced.*
 - **Priority** decides which rule wins when two want the same value. As with scenes, the higher number goes first.
 - **Scripted NPCs.** While a hand-written scene is running for an NPC, the sim leaves them alone. The inspector shows a "scripted" flag.
 
@@ -281,6 +284,8 @@ entity Barkeep is Npc has Hungry
 Everything in this section is optional. A complete game can be written with scenes, hubs, entities and rules alone.
 
 ### 7.1 Variables and types
+
+Variables are declared once, at the top level of a file. Setting a name that doesn't exist from inside a scene is an error, so a typo like `golld = 5` is caught and never silently becomes a new variable.
 
 Types let the compiler catch mistakes for you, and you can add them whenever you like, or never. Without them it works out what it can. All of these are valid:
 
