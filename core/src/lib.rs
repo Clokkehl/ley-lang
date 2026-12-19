@@ -4,8 +4,15 @@
 //! message for every input; `tools/run_tests.py rust` checks that on every example and on thousands of damaged copies.
 pub mod lexer;
 pub mod ast;
+pub mod builtins;
+pub mod exec;
+pub mod interp;
+pub mod config;
+pub mod difflib;
 pub mod parse;
 pub mod parser;
+pub mod modules;
+pub mod project;
 pub mod rng;
 pub mod value;
 

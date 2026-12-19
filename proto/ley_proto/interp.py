@@ -1735,10 +1735,7 @@ def _items(a, line, what):
 
 
 def b_count(g, a, k, line):
-    items = _items(a, line, "count")
-    if getattr(a[0], "total", 0) or isinstance(a[0], QList):
-        return len(items)
-    return len(items)
+    return len(_items(a, line, "count"))
 
 
 def b_any(g, a, k, line):
@@ -1762,7 +1759,10 @@ def b_average(g, a, k, line):
         if "default" in k:
             return k["default"]
         raise MissingError("`average` of nothing: the list is empty. Give a fallback with `average(..., default=0)`", line)
-    return sum(items) / len(items)
+    total = 0
+    for x in items:                  # one fixed order, one number at a time (Python's own sum() changed in 3.12)
+        total = total + x
+    return total / len(items)
 
 
 def b_median(g, a, k, line):
