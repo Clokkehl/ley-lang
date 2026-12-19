@@ -10,11 +10,14 @@ fn main() {
 
 fn real_main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(|s| s.as_str()) == Some("format") && args.len() >= 2 {
+        return cmd_format(&args);
+    }
     if args.first().map(|s| s.as_str()) == Some("test") && args.len() >= 2 {
         return cmd_test(&args);
     }
     if args.first().map(|s| s.as_str()) != Some("run") || args.len() < 2 {
-        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]");
+        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]");
         return 2;
     }
     let project = &args[1];
@@ -180,4 +183,43 @@ fn cmd_test(args: &[String]) -> i32 {
         return 1;
     }
     0
+}
+
+fn rel(p: &std::path::Path) -> String {
+    let abs = if p.is_absolute() { p.to_path_buf() } else { p.to_path_buf() };
+    let base = std::env::current_dir().unwrap_or_default();
+    let p2 = abs.strip_prefix(&base).unwrap_or(&abs);
+    p2.components().filter(|c| !matches!(c, std::path::Component::CurDir)).collect::<std::path::PathBuf>().to_string_lossy().to_string()
+}
+
+/// `ley format PROJECT [--check]`
+fn cmd_format(args: &[String]) -> i32 {
+    let check = args.iter().skip(2).any(|a| a == "--check");
+    let mut changed = 0;
+    for fp in ley_core::formatter::project_files(&args[1]) {
+        let src = match std::fs::read_to_string(&fp) {
+            Ok(s) => s.replace("\r\n", "\n").replace('\r', "\n"), // like Python's text mode
+            Err(e) => { eprintln!("error: cannot read {}: {}", fp.display(), e); return 2; }
+        };
+        let new = match ley_core::formatter::format_text(&src) {
+            Ok(n) => n,
+            Err(e) => { eprintln!("error: {}", e); return 2; }
+        };
+        if new != src {
+            changed += 1;
+            if check {
+                println!("would change {}", rel(&fp));
+            } else {
+                if let Err(e) = std::fs::write(&fp, &new) {
+                    eprintln!("error: cannot write {}: {}", fp.display(), e);
+                    return 2;
+                }
+                println!("formatted {}", rel(&fp));
+            }
+        }
+    }
+    if changed == 0 {
+        println!("already formatted");
+    }
+    if check && changed > 0 { 1 } else { 0 }
 }

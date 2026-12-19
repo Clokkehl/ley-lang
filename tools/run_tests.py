@@ -651,6 +651,36 @@ def suite_rustrun(per_file=12):
             bad += 1
             print(f"  FAIL {rel(d)}: save files differ between Python and Rust, or one cannot load the other's")
     shutil.rmtree(sv)
+    # 1d. `ley format` on messy copies (stray spaces, blank lines, CRLF) must write the same bytes in both tools
+    rnd = random.Random(3)
+    for d in projects("examples/reference/*/*"):
+        mf = os.path.join(d, "main.ley")
+        if not os.path.exists(mf):
+            continue
+        src = open(mf, encoding="utf-8").read()
+        for k in (1, 2, 3):
+            out = []
+            for l in src.split("\n"):
+                if l == "" and rnd.random() < 0.3:
+                    continue
+                out.append(l + (" " * rnd.randint(1, 3) if rnd.random() < 0.2 else ""))
+                if rnd.random() < 0.1:
+                    out.append("")
+            if k == 3:
+                out = [l + "\r" for l in out]
+            text = "\n".join(out)
+            n += 1
+            res = []
+            for cmd in ([exe, "format"], [sys.executable, "-I", ley_py, "format"]):
+                t = tempfile.mkdtemp()
+                with open(os.path.join(t, "main.ley"), "w", newline="", encoding="utf-8") as f:
+                    f.write(text)
+                r = subprocess.run(cmd + [t], capture_output=True, text=True)
+                res.append((r.stdout.split()[0] if r.stdout.split() else r.stderr[:40], open(os.path.join(t, "main.ley"), newline="", encoding="utf-8").read(), r.returncode))
+                shutil.rmtree(t)
+            if res[0] != res[1]:
+                bad += 1
+                print(f"  FAIL {rel(d)}: `ley format` differs between Python and Rust")
     # 2. the friendly-error cases
     import error_cases
     tmp = tempfile.mkdtemp()

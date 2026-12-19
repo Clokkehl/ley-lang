@@ -6,6 +6,7 @@ pub mod lexer;
 pub mod ast;
 pub mod builtins;
 pub mod exec;
+pub mod formatter;
 pub mod interp;
 pub mod config;
 pub mod difflib;
