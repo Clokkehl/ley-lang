@@ -8,22 +8,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      # This repository uses SHA-256 git hashes, which actions/checkout cannot fetch, so download the commit as a tarball.
-      - name: Get the code
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" > code.tgz
-          mkdir src && tar -xzf code.tgz -C src --strip-components=1
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Grammar checker self-test
-        working-directory: src
         run: python3 -I tools/check_grammar.py --selftest
       - name: Reference examples (parse, run, replay, hash-seed stability)
-        working-directory: src
         run: python3 -I tools/run_reference.py
       - name: Robustness suites (golden, Turing, determinism, errors, fuzz, differential, limits, bench)
-        working-directory: src
         run: python3 -I tools/run_tests.py
