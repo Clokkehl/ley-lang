@@ -1,0 +1,9 @@
+# ley.toml: settings for this game
+
+[project]
+name = "Hollowmere"
+seed = 7
+
+[time]
+tick = "day"                 # one step of time is one day
+units = { week = 7 }

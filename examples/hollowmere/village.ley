@@ -1,0 +1,98 @@
+# village.ley: the places you can be, and what you can do there.
+#
+# Each scene says WHEN it can happen. The game looks for scenes whose `when`
+# is true and plays the one with the highest priority. A "hub" is a menu you
+# keep coming back to until you choose to leave.
+
+scene the_inn
+  when location == inn
+  priority 1
+
+  "The inn smells of woodsmoke and damp wool. Day {tick() + 1} of the winter."
+  hub
+    "Talk to Maren"
+      call talk_maren
+    "Sleep until morning"
+      "You pull the blanket up and let the day pass."
+      takes 1 days
+      return
+    "Go out to the market"
+      location = market
+      return
+    "Walk over to the granary"
+      location = granary
+      return
+
+scene the_market
+  when location == market
+  priority 1
+
+  "A few stalls huddle under frozen awnings. Tobin stamps his feet by his cart."
+  hub
+    "Talk to Tobin"
+      call talk_tobin
+    "Buy two measures of grain (3 gold)" if gold >= 3
+      gold -= 3
+      stores["grain"] += 2
+      "Tobin weighs it out. {stores["grain"]} measures in the village stores now."
+    "Back to the inn"
+      location = inn
+      return
+
+scene the_granary
+  when location == granary
+  priority 1
+
+  "The granary is cold and quiet. You can hear mice, which is not a good sign."
+  hub
+    "Count the stores"
+      "Grain: {stores["grain"]}. Firewood: {stores["firewood"]}."
+    "Give out two measures of grain" if stores["grain"] >= 2
+      stores["grain"] -= 2
+      for each v in Villager
+        v.hunger -= 2
+        regard[v, you] += 4
+      "People will remember this."
+    "Back to the inn"
+      location = inn
+      return
+
+# ---- Conversations. These have no `when`, so they only happen when called. --
+
+scene talk_maren
+  takes 0 ticks
+
+  first_time
+    "You introduce yourself. Maren looks you up and down."
+  else
+    "Maren nods as you come over."
+  "{if maren.hunger > 6: She's pale and snappish.|else if maren.mood < 40: She keeps her eyes on the counter.|She seems steady today.}"
+  if regard[maren, you] >= 60
+    "'Between us,' she says, 'the granary was half empty before the snow came.'"
+  else
+    "She doesn't say much more."
+
+scene talk_tobin
+  takes 0 ticks
+
+  "Tobin shrugs. 'Prices go up when the road closes. That's all there is to it.'"
+  if tobin.hunger > 5
+    "His stomach growls loudly enough for you both to hear."
+
+# ---- Scenes the world triggers by itself ----------------------------------
+
+scene firewood_low
+  when stores["firewood"] <= 2
+  priority 20
+  once
+
+  "You notice the woodpile behind the inn is nearly bare."
+  continue
+
+scene grain_low
+  when stores["grain"] <= 3
+  priority 20
+  once
+
+  "Ilse stops you at the door. 'If we don't ration, we won't last the month.'"
+  continue

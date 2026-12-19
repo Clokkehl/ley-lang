@@ -1,0 +1,30 @@
+# endings.ley: how the game can finish.
+#
+# `finish_game "Name"` ends the game. The name is only a label, used by the
+# playtester to report which endings players actually reach.
+
+scene thaw
+  when tick() >= winter_length and stores["grain"] > 0
+  priority 100
+  once
+
+  "The ice on the eaves begins to drip. By afternoon the road is open."
+  "Hollowmere made it through the winter, and so did you."
+  finish_game "Thaw"
+
+scene hard_winter
+  when tick() >= winter_length and stores["grain"] <= 0
+  priority 100
+  once
+
+  "The road clears at last, but the granary is empty and the village is thin."
+  "You leave knowing it could have gone differently."
+  finish_game "Hard Winter"
+
+scene the_long_hunger
+  when maren.hunger > 12 or tobin.hunger > 12 or ilse.hunger > 12
+  priority 200
+  once
+
+  "By the time anyone thinks to open the granary, it is too late for someone."
+  finish_game "The Long Hunger"

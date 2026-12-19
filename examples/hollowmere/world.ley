@@ -1,0 +1,85 @@
+# world.ley: who and what exists in Hollowmere, and how it changes on its own.
+#
+# You are snowed in at a mountain village. Winter lasts 20 days. The stores
+# are small, tempers are short, and nobody will tell you that outright:
+# you find out by watching how people behave.
+#
+# Lines starting with # are notes to yourself. Ley ignores them.
+
+enum Place = inn | market | granary
+
+# ---- Things that can change as the game goes on ---------------------------
+
+location: Place = inn
+gold: int = 10
+stores: map[text, int] = {"grain": 12, "firewood": 8}
+winter_length: int = 20
+
+# ---- A reusable "personality": anyone who has it gets hungrier each day ---
+
+trait Hungry
+  hunger: int = 0
+  every day
+    hunger += 1
+
+# ---- People ---------------------------------------------------------------
+
+entity Npc
+  name: text
+  mood: int[0..100] = 60
+
+entity Villager is Npc has Hungry
+
+entity Traveller is Npc          # that's you
+
+Villager maren
+  name = "Maren"
+  mood = 55
+
+Villager tobin
+  name = "Tobin"
+  mood = 70
+
+Villager ilse
+  name = "Ilse"
+  mood = 40
+
+Traveller you
+  name = "you"
+
+# How much one villager trusts someone. regard[maren, you] is Maren's trust in you.
+relation regard: int[0..100] = 50 between Villager and Traveller
+
+# ---- Something that can happen, which rules can react to ------------------
+
+event villager_starving(who)
+
+# ---- The rules the world follows ------------------------------------------
+
+# Cold: the village burns a log a day while it lasts.
+rule winter_cold
+  every day
+    if stores["firewood"] > 0
+      stores["firewood"] -= 1
+  priority 2
+
+# Hungry villagers eat from the grain store if there is any left.
+rule eating
+  every day, for each v in Villager
+    if v.hunger > 3 and stores["grain"] > 0
+      stores["grain"] -= 1
+      v.hunger = 0
+  priority 1
+
+# A villager who has gone too long without food raises the alarm.
+rule starvation_alarm
+  every day, for each v in Villager
+    if v.hunger > 6
+      fire villager_starving(v)
+
+# When someone is starving, their mood drops, and so does their trust in you.
+rule unrest
+  on event villager_starving(who)
+    who.mood -= 10
+    regard[who, you] -= 3
+  priority 3
