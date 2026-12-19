@@ -60,7 +60,6 @@ scene the_granary
 # ---- Conversations. These have no `when`, so they only happen when called. --
 
 scene talk_maren
-  takes 0 ticks
 
   first_time
     "You introduce yourself. Maren looks you up and down."
@@ -73,7 +72,6 @@ scene talk_maren
     "She doesn't say much more."
 
 scene talk_tobin
-  takes 0 ticks
 
   "Tobin shrugs. 'Prices go up when the road closes. That's all there is to it.'"
   if tobin.hunger > 5

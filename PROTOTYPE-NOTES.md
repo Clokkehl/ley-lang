@@ -25,7 +25,7 @@ Everything in the two examples: scenes with `when`, `priority`, `once`, `takes` 
 |---|---|---|
 | 1 | Order rules run in on one tick | Highest `priority` first, then declaration order (files read alphabetically). Triggers inside traits and entities run after all named rules, instance by instance, in declaration order. |
 | 2 | When do tick rules run? | Once per tick that passes, after the tick number goes up. Not at tick 0. Events fired by a rule are handled straight after that rule. |
-| 3 | What does a scene cost? | 1 tick by default, or its `takes`. A `takes` line inside a scene or hub option **adds** to that. **Called scenes also cost 1 by default** (that is why `talk_maren` says `takes 0 ticks`). See open question A. |
+| 3 | What does a scene cost? | 1 tick by default, or its `takes`. A `takes` line inside a scene or hub option **adds** to that. A scene that is `call`ed costs **0** by default, as SPEC §6.1 says; an explicit `takes` (including `takes 0`) always applies. |
 | 4 | `return` / `continue` | `return` ends the scene it is in (a called scene returns to its caller). `continue` ends the whole chain and goes back to the director. A scene that runs off its end is treated as `continue` and gets warning F007. |
 | 5 | Hubs | A hub repeats until an option runs `return` or `continue`. An option with neither goes back to the menu. More than 500 repeats is an error. |
 | 6 | Ranges (`int[0..100]`) | Going outside the range **warns (T010) and keeps the value**; it does not clamp. See open question B. |
@@ -55,7 +55,7 @@ This is the point of the exercise. `ley test` found real problems within minutes
 
 ## Open questions this raised
 
-**A. Should a called scene cost a tick by default?** Today it does, so a conversation costs a day unless the author writes `takes 0 ticks`. I think a called scene should cost **0** by default, and only scenes the director picks should cost 1. That matches how authors think ("talking is free, sleeping is not"). Say the word and I will change SPEC §6.1.
+**A. (Settled.)** A called scene costs 0 by default; any scene can set its own cost, including 0.
 
 **B. Should a range clamp?** `mood -= 10` at mood 5 gives -5, which is a warning today. Clamping is friendlier and what most authors expect; the warning is safer for catching mistakes. A middle way: clamp and tell the author once in `ley test`.
 

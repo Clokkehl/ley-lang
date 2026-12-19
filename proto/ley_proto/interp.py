@@ -666,11 +666,17 @@ class Game:
             raise LeyError(f"no event called `{s.name}`; {self._hint(s.name, self.events)}", s.line)
         self.queue.append((s.name, [self.eval(a, fr) for _, a in s.args]))
 
+    in_call = False
+
     def x_CallScene(self, s, fr):
         if s.name not in self.scenes:
             raise LeyError(f"no scene called `{s.name}`; {self._hint(s.name, self.scenes)}", s.line)
         args = [(nm, self.eval(a, fr)) for nm, a in s.args]
-        self.run_scene(self.scenes[s.name], args, s.line)
+        prev, self.in_call = self.in_call, True
+        try:
+            self.run_scene(self.scenes[s.name], args, s.line)
+        finally:
+            self.in_call = prev
 
     def x_Hub(self, s, fr):
         for _ in range(500):
@@ -706,7 +712,8 @@ class Game:
             if nm not in fr.locals:
                 raise LeyError(f"scene `{scene.name}` needs a value for `{nm}`", line)
         if scene.takes is None:
-            self.cost += 1
+            if not self.in_call:
+                self.cost += 1          # only scenes the director picks cost a tick by default
         else:
             self.cost += scene.takes[0] * self.unit_ticks_line(scene.takes[1], scene.line)
         self.played.add(scene.name)
