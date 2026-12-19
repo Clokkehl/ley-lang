@@ -1,0 +1,41 @@
+event hit(who, amount)                 # events can carry details
+event fainted(who)
+
+entity Npc
+  name: text
+  hp: int = 5
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+
+rule take_damage
+  on event hit(who, amount)            # name the details you want
+    who.hp -= amount
+    "{who.name} takes {amount}."
+    if who.hp <= 0
+      fire fainted(who)                # an event can fire another event
+
+rule gloat
+  priority 2
+  on event fainted(who)
+    "(everyone looks at {who.name})"
+
+scene collapse(who)                    # a SCENE can start from an event too
+  on event fainted
+  "{who.name} collapses."
+  finish_game "Down"
+
+scene fight
+  when true
+  once
+  priority 5
+  fire hit(ann, 2)
+  fire hit(bo, 9)
+  continue
+
+scene wait
+  when true
+  priority 1
+  continue

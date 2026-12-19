@@ -1,0 +1,22 @@
+gold: int = 5
+
+scene market
+  when true
+  "The market is loud."
+  hub
+    "Buy bread (2 gold)" if gold >= 2         # `if` hides the option when false
+      hint "Fresh, still warm."               # extra flavour shown with the option
+      gold -= 2
+      "You eat. {gold} gold left."
+    "Haggle"
+      hint "Costs a little time, might earn a coin."
+      takes 1 ticks                           # this choice takes extra time
+      call haggle
+    "Leave with empty pockets" if gold < 2
+      finish_game "Penniless"
+    "Leave"
+      finish_game "Left"
+
+scene haggle                                   # a scene a choice can call
+  "The seller sighs and drops the price."
+  gold += 1

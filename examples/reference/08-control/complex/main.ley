@@ -1,0 +1,22 @@
+prices: map[text, int] = {"bread": 2, "ale": 3, "pie": 5}
+pairs: list[(int, text)] = [(1, "a"), (2, "b")]
+bill: int = 0
+
+scene s
+  when true
+  for each item, cost in prices.items()          # two names: a map's key and value
+    if cost >= 5
+      "{item}: expensive"
+    else if cost >= 3
+      "{item}: fair"
+    else
+      "{item}: cheap"
+    bill += cost
+  for each num, letter in pairs                  # unpack each tuple in a list
+    "{num}{letter}"
+  match bill
+    10
+      "exactly ten"
+    else
+      "not ten"
+  finish_game "Done"

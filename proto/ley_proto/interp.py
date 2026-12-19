@@ -160,6 +160,7 @@ class Config:
         t = d.get("time", {})
         self.tick_name = t.get("tick", "tick")
         self.units = dict(t.get("units", {}))
+        self.start = int(t.get("start", 1))
         self.allow_force = bool(d.get("project", {}).get("allow_force", d.get("allow_force", False)))
 
 
@@ -385,6 +386,8 @@ class Game:
             return self.modded((0, name), self.globals[name])
         if name in self.enum_vals:
             return self.enum_vals[name]
+        if name == self.cfg.tick_name:
+            return self.tick_no + self.cfg.start     # the game clock, named after the tick: `day`, `turn`, ...
         if name in self.instances:
             return self.instances[name]
         if name in self.relations:
@@ -404,6 +407,8 @@ class Game:
             self.set_field(fr.self_obj, name, value, line)
         elif name in self.globals:
             self.globals[name] = value
+        elif name == self.cfg.tick_name:
+            raise LeyError(f"`{name}` is the game clock and moves by itself; use `takes` to make time pass", line)
         else:
             pool = list(fr.locals) + list(self.globals)
             raise LeyError(f"`{name}` has not been created yet, so it cannot be changed here; {self._hint(name, pool)} "
@@ -981,7 +986,7 @@ class Game:
 
     def play(self, sc, args, triggered=False):
         self.scene_count += 1
-        self.say(f"--- {sc.name} (tick {self.tick_no}){' [triggered]' if triggered else ''} ---")
+        self.say(f"--- {sc.name} ({self.cfg.tick_name} {self.tick_no + self.cfg.start}){' [triggered]' if triggered else ''} ---")
         prev_call, self.in_call = self.in_call, triggered     # triggered scenes cost 0 unless they say `takes`
         try:
             if not self.run_scene(sc, [(None, a) for a in args], sc.line) and not sc.sequence:
@@ -1115,7 +1120,7 @@ def b_elapsed(g, a, k, line):
 
 
 def b_every_nth(g, a, k, line):
-    return g.tick_no % a[0] == 0
+    return (g.tick_no + g.cfg.start) % a[0] == 0       # true on day 5, 10, 15, ...
 
 
 def b_roll(g, a, k, line):

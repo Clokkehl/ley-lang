@@ -1,0 +1,8 @@
+seen: set[text] = {"north", "south"}
+
+scene s
+  when true
+  seen.add("east")
+  seen.add("east")                 # adding twice changes nothing
+  "{seen} has {length(seen)}; visited north: {"north" in seen}"
+  finish_game "Done"

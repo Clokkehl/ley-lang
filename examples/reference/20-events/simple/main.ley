@@ -1,0 +1,18 @@
+event alarm                    # declare an event: something that can happen
+
+rule siren
+  on event alarm               # a rule that reacts to it
+    "(the siren wails)"
+
+scene ring
+  when true
+  once
+  priority 5
+  "Someone pulls the lever."
+  fire alarm                   # makes it happen; rules react when the scene ends
+  continue
+
+scene bye
+  when true
+  priority 1
+  finish_game "Done"

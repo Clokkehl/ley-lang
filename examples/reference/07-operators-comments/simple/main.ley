@@ -1,0 +1,10 @@
+# A comment on its own line.
+a: int = 7        # a comment after code
+b: int = 2
+
+scene s
+  when true
+  "{a + b} {a - b} {a * b} {a / b} {a % b}"     # / always gives a decimal; % is the remainder
+  "{a > b} {a == b} {a != b}"
+  "A # inside quotes is just a character."
+  finish_game "Done"

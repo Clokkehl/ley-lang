@@ -1,0 +1,31 @@
+gold: int = 3
+
+scene ambush
+  when true
+  once
+  priority 9
+  "Bandits leap out of the trees!"
+  call demand
+  if gold == 0
+    force next fight(3)       # the NEXT scene is `fight`, whatever `when` says
+    continue
+  "They let you go."
+  continue
+
+scene demand
+  if gold < 5
+    "'That's all?' they sneer, and take it."
+    gold = 0
+    return                    # leave `demand` early, back to `ambush`
+  "You hand over the gold."
+  gold -= 5
+
+scene fight(rounds)
+  "You fight for {rounds} rounds."
+  finish_game "Fought"
+
+scene peace
+  when true
+  priority 1
+  "The road is quiet."
+  finish_game "Peace"

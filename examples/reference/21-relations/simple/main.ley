@@ -1,0 +1,15 @@
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+
+relation trust: int[0..100] = 50 between Npc and Npc      # a value for every PAIR
+
+scene s
+  when true
+  trust[ann, bo] += 20
+  "Ann trusts Bo: {trust[ann, bo]}. Bo trusts Ann: {trust[bo, ann]}."     # not the same
+  finish_game "Done"

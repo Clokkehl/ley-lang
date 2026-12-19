@@ -214,13 +214,21 @@ The tester replays dice exactly, so a failed check can be reproduced from the se
 
 ## 12. Time and relations
 
-**Time** (SPEC §6.1). The current time is read with functions, because it changes.
+**Time** (SPEC §6.1). The game clock is named after your tick. If `ley.toml` says `tick = "day"`, the clock is called `day`; with `tick = "turn"`, it is `turn`. You just use it like a number:
 
-| Function | Does |
+```
+"Day {day} of the winter."
+when day > 20
+```
+
+| You write | Means |
 |---|---|
-| `tick()` | How many ticks have passed (0 at the start). |
-| `elapsed(unit)` | Whole units that have passed: with `week = 7` in `ley.toml`, `elapsed("week")` is `tick() / 7` rounded down. |
-| `every_nth(n)` | `true` on ticks that are a multiple of `n`; handy inside rules. |
+| `day` (or whatever your tick is called) | The current day. Starts at **1**; set `start = 0` under `[time]` if you prefer to count from 0. Read-only: time moves by itself, or with `takes`. |
+| `elapsed("week")` | Whole weeks that have passed (with `week = 7` in `ley.toml`). |
+| `every_nth(5)` | `true` on day 5, 10, 15, and so on; handy in a scene or rule. |
+| `tick()` | The raw count of ticks that have passed (0 at the start). An expert's alias; most authors never need it. |
+
+If you never name your tick, the clock is simply called `tick`.
 
 **Relations** (SPEC §6.3).
 

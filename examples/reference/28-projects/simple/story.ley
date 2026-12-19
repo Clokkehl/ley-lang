@@ -1,0 +1,4 @@
+scene s
+  when true
+  "You have {gold} gold. (`gold` is declared in world.ley.)"
+  finish_game "Done"

@@ -1,0 +1,30 @@
+enum Door = closed | open | locked
+enum Mood = calm | angry
+
+entity Guard
+  name: text
+  mood: Mood = calm
+
+Guard ann
+  name = "Ann"
+
+door: Door = locked
+steps: int = 0
+
+scene s
+  when true
+  match door
+    locked
+      "It is locked."
+      door = closed
+    closed
+      "It is closed."
+      door = open
+    else
+      "It is open."
+  steps += 1
+  if door == open
+    ann.mood = angry
+    "{ann.name} is {ann.mood}: she wanted it locked."
+    finish_game "Open"
+  continue

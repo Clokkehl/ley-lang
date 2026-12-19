@@ -1,0 +1,9 @@
+votes: counter[text] = counter()      # counts how many times each thing was added
+
+scene s
+  when true
+  votes.add("red")
+  votes.add("red")
+  votes.add("blue")
+  "red {votes.count("red")}, blue {votes.count("blue")}, green {votes.count("green")}; {votes.total()} votes"
+  finish_game "Done"

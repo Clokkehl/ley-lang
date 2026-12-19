@@ -1,0 +1,15 @@
+mood: int = 3
+names: map[text, int] = {"apple": 4}
+
+scene s
+  when true
+  hub
+    "Look around"
+      "The lamp {cycle:flickers|dims|goes out}."          # takes turns, in order
+      "A bird sings {stick:loudly|softly}."               # picks once, then sticks to it
+      "{if mood > 5: Cheerful.|else if mood > 2: Fine.|Gloomy.}"   # chains with else
+      "Quotes inside braces work: {names["apple"]} apples."
+      "Escapes: \{not code\} and \"quoted\"."
+      mood += 1
+    "Leave"
+      finish_game "Done"

@@ -1,0 +1,6 @@
+[project]
+name = "folders"
+seed = 3
+
+[time]
+tick = "day"

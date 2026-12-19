@@ -1,0 +1,17 @@
+stock: map[text, int] = {"apples": 3, "pears": 0}
+extra: map[text, int] = {"plums": 7, "apples": 10}
+total: int = 0
+
+scene s
+  when true
+  "{stock.get("kiwi", 0)} kiwis (get with a default)"
+  stock.merge(extra)                             # extra's values win
+  "{stock}"
+  "keys {stock.keys()}  values {stock.values()}"
+  for each name, n in stock.items()
+    total += n
+  "{total} items in all; has plums: {"plums" in stock}"
+  stock.remove("pears")                           # an error if missing
+  stock.discard("grapes")                         # fine if missing
+  "{length(stock)} kinds left"
+  finish_game "Done"

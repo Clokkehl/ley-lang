@@ -36,6 +36,17 @@ Everything in the two examples: scenes with `when`, `priority`, `once`, `takes` 
 | 11 | `first_time` | Remembered per place in the code, per scene. |
 | 12 | Director ties | If several scenes share the top priority, one is chosen with the seeded `director` random stream. |
 
+## Added later
+
+- **Named game clock.** `day` (or whatever `[time] tick` is) reads the time; it starts at 1. `tick()` is kept as an expert alias. See SPEC decision 41.
+- **`whenever`, `modifier`, `on event` scenes, `sequence`** and the structures `stack`, `queue`, `deque`, `pqueue`, `counter`, `grid` now run. Decisions I made:
+  - `whenever` is checked at **settle points** (after each hub choice, scene, tick's rules, event) and repeats until nothing new fires (cap 100 rounds). It is **edge-triggered**, and conditions already true at the start do not fire.
+  - Rule bodies run at once; triggered **scenes queue** and play when the current scene ends, best priority first, **before time moves on**, and cost 0 unless they say `takes`.
+  - A modifier changes what a value **reads as**; assignments (including `+=`) work on the **base**. Conditions inside modifiers see base values. Order: `priority` high to low, then declaration order.
+  - Sequence scenes become eligible in order; each plays once; no F007 warning for running off the end.
+- **Sets** print in sorted order in the prototype (the spec says insertion order; Python sets do not keep it).
+- **Reference examples:** [examples/reference](examples/reference) has a simple and a complex example of every feature, all checked by `tools/run_reference.py`.
+
 ## What the test tool found in my own examples
 
 This is the point of the exercise. `ley test` found real problems within minutes:
@@ -46,7 +57,9 @@ This is the point of the exercise. `ley test` found real problems within minutes
 
 ## Gaps (not built yet)
 
-- `stack`, `queue`, `deque`, `pqueue`, `counter` and `grid` have no constructors or methods yet. `list`, `set`, `map`, `tuple` do. (STDLIB §7 gives method names; it does not yet say how you create an empty one, other than `stack()`.)
+- Collections are shared, not **copied on assignment** as the spec says, so `b = a` makes two names for one list.
+- Ranges (`int[0..100]`) are checked on entity fields and relations, not on plain global variables.
+- `import` is parsed but not run.
 - `sort(by=...)`, `import`, and `sequence` blocks are parsed but only lightly exercised.
 - Types are read but **not checked**; only ranges are enforced. The type checker is a separate job.
 - No save and load, and no `ley format` / `ley fix` / `ley build-rules`.

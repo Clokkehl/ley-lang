@@ -1,0 +1,9 @@
+gold: int = 200
+
+scene s
+  when true
+  gold -= 10%              # take away 10% of what you have now
+  "{gold}"
+  gold -= 10               # take away a flat 10
+  "{gold}"
+  finish_game "Done"

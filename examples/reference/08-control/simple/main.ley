@@ -1,0 +1,20 @@
+n: int = 5
+total: int = 0
+
+scene s
+  when true
+  if n > 3
+    "big"
+  else
+    "small"
+  for each i in [1, 2, 3]
+    total += i
+  "total {total}"
+  match n
+    1, 2
+      "tiny"
+    5
+      "five"
+    else
+      "other"
+  finish_game "Done"

@@ -1,0 +1,25 @@
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+Npc cy
+  name = "Cy"
+
+relation trust: int[0..100] = 50 between Npc and Npc
+relation friends: bool = false between Npc and Npc symmetric     # the same both ways
+
+scene s
+  when true
+  trust[ann, bo] = 80
+  trust[ann, cy] = 10
+  friends[ann, bo] = true
+  "Bo is Ann's friend: {friends[ann, bo]}. Ann is Bo's friend: {friends[bo, ann]}."
+  for each other, value in related(trust, ann).items()      # everyone Ann has a value for
+    "Ann trusts {other.name}: {value}"
+  for each other, value in related(friends, bo).items()
+    if value
+      "Bo is friends with {other.name}"
+  finish_game "Done"

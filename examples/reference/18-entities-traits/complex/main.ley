@@ -1,0 +1,33 @@
+trait Armed                                # a trait: a bundle of abilities to add to a kind
+  requires strength: int                   # whatever has Armed must have a `strength`
+  damage: int = 3
+  fn attack()
+    return strength + damage
+
+entity Npc
+  name: text
+  strength: int = 1
+  fn hello()                               # a function that belongs to the kind
+    return "I am " + name
+
+entity Guard is Npc has Armed              # `is` = one parent kind; `has` = traits
+  strength = 4                             # a new default for this kind
+
+entity Captain is Guard
+  damage = 6
+
+Npc ann
+  name = "Ann"
+Guard rex
+  name = "Rex"
+Captain mara
+  name = "Mara"
+
+scene s
+  when true
+  "{ann.hello()}"
+  "{rex.hello()} and hits for {rex.attack()}"
+  "{mara.hello()} and hits for {mara.attack()}"
+  for each n in Npc                        # a Guard and a Captain are still Npcs
+    "{n.name} has strength {n.strength}"
+  finish_game "Done"

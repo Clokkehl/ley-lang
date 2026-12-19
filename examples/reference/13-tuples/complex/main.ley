@@ -1,0 +1,15 @@
+spot: (int, int) = (3, 4)
+x: int = 0
+y: int = 0
+labels: map[(int, int), text] = {(0, 0): "start", (3, 4): "treasure"}
+
+fn swap(p)
+  return (p[1], p[0])
+
+scene s
+  when true
+  x, y = spot                                    # unpack
+  "x={x} y={y}"
+  "swapped {swap(spot)}"
+  "{labels[spot]} at {spot}  same? {spot == (3, 4)}"   # tuples compare by value
+  finish_game "Done"

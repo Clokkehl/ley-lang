@@ -1,0 +1,10 @@
+items: list[text] = ["sword", "shield"]
+last: text = ""
+
+scene s
+  when true
+  items.append("potion")
+  "{items} has {length(items)} things; first is {items[0]}"
+  last = items.pop()
+  "took {last}; left {items}"
+  finish_game "Done"

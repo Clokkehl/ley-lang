@@ -1,0 +1,17 @@
+fn fact(n: int) -> int                  # types are optional, and checked later by `ley check`
+  if n <= 1
+    return 1
+  return n * fact(n - 1)                # a function can call itself
+
+fn describe(x)
+  if x > 100
+    return "huge"
+  return "small"
+
+fn add_all(items, bonus)
+  return sum(items) + bonus
+
+scene s
+  when true
+  "5! = {fact(5)}   {describe(fact(5))}   {add_all([1, 2, 3], bonus=10)}"
+  finish_game "Done"

@@ -1,0 +1,8 @@
+scene s
+  when true
+  "Two dice: {roll(2, 6)}.  A coin: {chance(50%)}."
+  if roll(2, 6) >= 10
+    "A skill check passes."
+  else
+    "A skill check fails."
+  finish_game "Done"

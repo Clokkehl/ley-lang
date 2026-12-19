@@ -1,0 +1,15 @@
+loot: list[text] = ["gem", "coin", "boot", "key"]
+mood: text = ""
+pick1: text = ""
+
+scene s
+  when true
+  "A number from 5 to 9: {random_int(5, 9)}"
+  mood = weighted_pick({"calm": 6, "angry": 3, "silly": 1})      # bigger number, likelier
+  "The goblin is {mood}."
+  loot.shuffle()
+  pick1 = loot.pick()
+  "Loot shuffled: {loot}.  One at random: {pick1}."
+  "A 25% chance, ten times: {chance(25%)} {chance(25%)} {chance(25%)} {chance(25%)} {chance(25%)}"
+  "Variants use their own stream, so adding one does not change the dice: {a|b|c}"
+  finish_game "Done"

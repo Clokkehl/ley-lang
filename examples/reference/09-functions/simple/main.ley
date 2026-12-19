@@ -1,0 +1,7 @@
+fn double_it(n)
+  return n * 2
+
+scene s
+  when true
+  "{double_it(21)}"
+  finish_game "Done"

@@ -112,7 +112,7 @@ python3 proto/ley.py run  examples/hollowmere
 python3 proto/ley.py test examples/hollowmere --runs 300
 ```
 
-`examples/hollowmere` is a winter village where the world runs itself in the background. See [PROTOTYPE-NOTES.md](PROTOTYPE-NOTES.md) for what it does and what it found.
+[`examples/reference`](examples/reference) has a simple and a complex example of every feature. `examples/hollowmere` is a winter village where the world runs itself in the background. See [PROTOTYPE-NOTES.md](PROTOTYPE-NOTES.md) for what it does and what it found.
 
 ## For developers
 

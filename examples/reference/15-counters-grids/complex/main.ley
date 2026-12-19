@@ -1,0 +1,20 @@
+votes: counter[text] = counter()
+board: grid[int] = grid(3, 3, 0)          # 3 wide, 3 high, every cell 0. (0, 0) is top-left.
+
+scene s
+  when true
+  votes.add("red", 5)                      # add several at once
+  votes.add("blue", 2)
+  votes.add("green", 2)
+  votes.remove("red", 1)                   # never goes below 0
+  "top two: {votes.most_common(2)}"        # ties keep first-seen order
+  board[1, 1] = 5
+  board[0, 0] += 2
+  "centre {board[1, 1]}, corner {board[0, 0]}, size {board.width()} x {board.height()}, (5, 5) real? {board.in_bounds(5, 5)}"
+  "next to the centre: {board.neighbours(1, 1)}"
+  "with diagonals: {length(board.neighbours(1, 1, diagonals=true))} cells"
+  board.fill(1)
+  for each x, y in board.neighbours(0, 0)
+    board[x, y] += 10
+  "corner's neighbours now: {board[1, 0]} {board[0, 1]}; the corner itself: {board[0, 0]}"
+  finish_game "Done"

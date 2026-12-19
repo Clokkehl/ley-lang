@@ -1,0 +1,29 @@
+# Scenes the game PICKS have a `when`. The game plays the one with the highest `priority`.
+# Scenes with no `when` are only played when another scene `call`s them. They can take values.
+day: int = 0
+
+scene morning
+  when day == 0
+  priority 5            # beats `idle` below
+  once                  # plays one time only
+  takes 1 ticks         # costs one tick of time (this is also the default)
+  "A bright morning."
+  call weather("sunny", 20)               # values in order
+  call weather(degrees=4, sky="snowy")    # or by name, in any order
+  day = 1
+  continue              # end this scene, hand control back to the game
+
+scene weather(sky, degrees)               # no `when`: only played by `call`
+  "The sky is {sky} and it is {degrees} degrees."
+
+scene evening
+  when day == 1
+  priority 5
+  "Evening falls."
+  finish_game "Evening"
+
+scene idle
+  when true
+  priority 1            # lowest: only plays when nothing better is possible
+  "Nothing much happens."
+  continue

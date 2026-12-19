@@ -1,0 +1,37 @@
+log: list[text] = []
+
+entity Plant
+  name: text
+  height: int = 0
+  every day                           # a rule that belongs to the kind: runs for every Plant
+    height += 1
+
+Plant fern
+  name = "fern"
+Plant moss
+  name = "moss"
+
+rule first
+  priority 5                           # higher priority runs first within a tick
+  every day
+    log.append("first")
+
+rule second
+  priority 1
+  every 2 days                        # every other tick
+    log.append("second")
+
+rule labels
+  every day, for each p in Plant      # once for each Plant, with `p` standing for it
+    if p.height == 2
+      log.append(p.name + " is 2")
+
+scene wait
+  when day < 5
+  continue
+
+scene done
+  when day >= 5
+  "{join(log, ", ")}"
+  "fern {fern.height}, moss {moss.height}"
+  finish_game "Done"

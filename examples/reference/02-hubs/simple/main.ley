@@ -1,0 +1,10 @@
+# A hub is a menu. After an option runs, the menu comes back,
+# until an option ends the scene (return / continue / finish_game).
+scene gate
+  when true
+  "A guard blocks the road."
+  hub
+    "Talk to the guard"
+      "He grunts."
+    "Walk on"
+      finish_game "Through the gate"

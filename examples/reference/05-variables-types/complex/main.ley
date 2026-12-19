@@ -1,0 +1,28 @@
+# Types are optional (gradual). These two lines mean the same thing for the game:
+gold: int = 10
+silver = 10
+price: double = 2.5
+title: text = "Captain"
+message: text = ""
+a: int = 0
+b: int = 0
+pair: (int, text) = (7, "seven")          # a tuple type
+names: list[text] = ["Ann", "Bo"]         # collection types
+
+entity Hero
+  hp: int[0..100] = 80                    # a number that must stay between 0 and 100
+
+Hero ann
+
+scene tour
+  when true
+  "{title} {gold + silver} coins, price {price}."
+  a, b = (3, 4)                           # several at once: a tuple on the right
+  "a={a} b={b}"
+  gold = gold * 2                         # int stays int
+  price = price * 2                       # double stays double
+  message = "Gold: " + text(gold)         # text(x) turns a value into words
+  "{message}"
+  ann.hp -= 150                           # out of range: the game warns (T010) and keeps going
+  "hp is now {ann.hp}"
+  finish_game "Done"

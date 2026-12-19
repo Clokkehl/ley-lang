@@ -1,0 +1,40 @@
+# State-based triggers, like Magic's state-based actions: after every change settles, the game checks
+# every `whenever`, runs what just became true, and checks again until nothing new happens.
+event fainted(who)
+
+entity Npc
+  name: text
+  hp: int = 5
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+
+rule faint
+  whenever p.hp <= 0, for each p in Npc       # watched separately for each Npc
+    fire fainted(p)
+
+rule chain_reaction
+  whenever ann.hp <= 0
+    bo.hp -= 5                                 # Ann's fall hurts Bo, which the next check notices
+
+scene collapse(who)                            # a scene started by an event
+  on event fainted
+  priority 10
+  "{who.name} collapses."
+  continue
+
+scene wipe                                     # a scene started by a state
+  whenever ann.hp <= 0 and bo.hp <= 0          # plays when the current scene ends
+  priority 9                                   # lower than `collapse`, so it comes second
+  once
+  "Everyone is down."
+  finish_game "Wipe"
+
+scene brawl
+  when true
+  once
+  "Ann takes a heavy blow."
+  ann.hp -= 5
+  continue

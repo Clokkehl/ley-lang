@@ -1,0 +1,12 @@
+# ley.toml says one tick is one "day", so the game clock is called `day`. It starts at 1.
+scene travel
+  when day == 1
+  once
+  takes 3 days                 # this scene takes 3 days (instead of the default 1 tick)
+  "You set out on day {day}."
+  continue
+
+scene arrive
+  when day >= 4
+  "You arrive on day {day}."
+  finish_game "Arrived"

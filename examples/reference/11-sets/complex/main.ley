@@ -1,0 +1,17 @@
+a: set[int] = {1, 2, 3}
+b: set[int] = {3, 4}
+joined: set[int] = set()
+shared: set[int] = set()
+only_a: set[int] = set()
+
+scene s
+  when true
+  joined = a.union(b)
+  shared = a.intersect(b)
+  only_a = a.minus(b)
+  "union {joined}, shared {shared}, only in a {only_a}"
+  "{shared} inside a? {shared.is_subset(a)}"
+  a.remove(1)                      # an error if missing
+  a.discard(99)                    # fine if missing
+  "a is now {a}; one at random: {a.pick()}"
+  finish_game "Done"

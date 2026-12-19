@@ -1,0 +1,6 @@
+name: text = "Ann"
+
+scene s
+  when true
+  "Hello, {name}. It is {a nice|a grim|a quiet} day."    # {a|b|c} picks one
+  finish_game "Done"

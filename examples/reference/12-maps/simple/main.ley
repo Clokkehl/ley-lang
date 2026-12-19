@@ -1,0 +1,8 @@
+stock: map[text, int] = {"apples": 3, "pears": 0}
+
+scene s
+  when true
+  stock["pears"] = 5
+  stock["plums"] = 2                              # a new key
+  "{stock}   apples: {stock["apples"]}"
+  finish_game "Done"

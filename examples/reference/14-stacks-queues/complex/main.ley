@@ -1,0 +1,24 @@
+ends: deque[int] = deque()
+todo: pqueue[text] = pqueue()          # best priority comes out first
+empty: stack[int] = stack()
+n: int = 0
+job: text = ""
+
+scene s
+  when true
+  ends.push_back(2)
+  ends.push_front(1)
+  ends.push_back(3)
+  n = ends.pop_front()
+  "front was {n}; now {ends}; back is {ends.peek_back()}"
+  todo.push("sweep", 1)
+  todo.push("fire!", 9)
+  todo.push("cook", 5)
+  todo.push("feed", 5)                 # same priority: comes out after "cook"
+  job = todo.pop()
+  "first job: {job}"
+  for each i in [1, 2, 3]
+    job = todo.pop_or("nothing")
+    "then: {job}"
+  "stack empty? {empty.is_empty()}  popping it with a default: {empty.pop_or(0)}"
+  finish_game "Done"

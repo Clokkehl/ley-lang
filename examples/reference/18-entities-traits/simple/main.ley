@@ -1,0 +1,18 @@
+entity Npc                    # a kind of person or thing
+  name: text
+  mood: int = 50
+
+Npc ann                       # one of them
+  name = "Ann"
+
+Npc bo
+  name = "Bo"
+  mood = 20
+
+scene s
+  when true
+  for each n in Npc           # everything of that kind, in the order written
+    "{n.name}: {n.mood}"
+  ann.mood += 10
+  "{ann.name} now {ann.mood}"
+  finish_game "Done"

@@ -1,0 +1,37 @@
+entity Hero
+  name: text
+  speed: int = 10
+
+Hero ann
+  name = "Ann"
+Hero bo
+  name = "Bo"
+
+stunned: bool = false
+blessed: bool = true
+hasted: set[text] = {"Bo"}
+
+modifier stun
+  priority 9                              # higher priority is applied first
+  while stunned
+    ann.speed = 1                         # `=` replaces the value
+
+modifier blessing
+  priority 5
+  while blessed, for each h in Hero       # one effect per Hero
+    h.speed += 2                          # flat
+
+modifier haste
+  priority 1
+  while "Bo" in hasted
+    bo.speed *= 2
+
+scene s
+  when true
+  "Ann {ann.speed}, Bo {bo.speed}"        # 12 and 24: (10 + 2) and (10 + 2) * 2
+  stunned = true
+  "Stunned: Ann {ann.speed}"              # 3: set to 1, then +2
+  ann.speed += 1                          # changes the BASE: 11, shown as 3 while stunned
+  stunned = false
+  "Ann {ann.speed}"                       # 13: (11 + 2)
+  finish_game "Done"

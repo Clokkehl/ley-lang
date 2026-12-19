@@ -1,0 +1,15 @@
+speed: int = 10
+cold: bool = false
+
+modifier slowed
+  while cold                    # applies while this is true, and only then
+    speed -= 50%                # `speed` READS as half, but is still 10 underneath
+
+scene s
+  when true
+  "speed {speed}"
+  cold = true
+  "speed {speed}"
+  cold = false
+  "speed {speed}"
+  finish_game "Done"

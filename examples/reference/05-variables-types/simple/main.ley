@@ -1,0 +1,12 @@
+# Four basic kinds of value. Declare variables at the top of a file.
+age: int = 30            # a whole number
+height: double = 1.75    # a number with a decimal point
+alive: bool = true       # true or false
+name: text = "Ann"       # words
+
+scene intro
+  when true
+  "{name} is {age}, {height} m tall. Alive: {alive}."
+  age += 1
+  "Next year: {age}."
+  finish_game "Done"

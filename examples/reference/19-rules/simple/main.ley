@@ -1,0 +1,15 @@
+hunger: int = 0
+
+rule hunger_grows
+  every day                   # runs once each time a day passes
+    hunger += 1
+
+scene wait
+  when day < 4
+  "Day {day}, hunger {hunger}"
+  continue
+
+scene done
+  when day >= 4
+  "Finally: hunger {hunger}."
+  finish_game "Done"

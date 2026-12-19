@@ -1,0 +1,11 @@
+record Point
+  x: int
+  y: int = 0                  # a default
+
+p: Point = Point(x=3)
+
+scene s
+  when true
+  p.y = 7
+  "p is ({p.x}, {p.y})"
+  finish_game "Done"

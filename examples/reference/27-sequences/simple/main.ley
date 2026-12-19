@@ -1,0 +1,13 @@
+# A sequence is a fixed chain: each scene plays once, in order.
+sequence prologue
+  scene wake_up
+    "You wake to the smell of smoke."
+  scene find_door
+    "The door is warm to the touch."
+    done = true
+
+done: bool = false
+
+scene escape
+  when done
+  finish_game "Out"

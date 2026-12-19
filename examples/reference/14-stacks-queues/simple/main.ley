@@ -1,0 +1,16 @@
+undo: stack[text] = stack()           # last in, first out
+line: queue[text] = queue()           # first in, first out
+a: text = ""
+b: text = ""
+
+scene s
+  when true
+  undo.push("one")
+  undo.push("two")
+  line.enqueue("Ann")
+  line.enqueue("Bo")
+  a = undo.pop()
+  b = line.dequeue()
+  "stack gave {a}, queue gave {b}; still waiting: {length(undo)} and {length(line)}"
+  "next in each: {undo.peek()} {line.peek()}"
+  finish_game "Done"

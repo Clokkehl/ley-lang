@@ -1,0 +1,17 @@
+visits: int = 0
+
+scene cave
+  when visits < 3
+  first_time                        # this exact spot runs once per scene
+    "Your first time in the cave. It is dark."
+  else
+    "You know this cave now."
+  visits += 1
+  first_time                        # a second, separate spot: also runs once
+    "(Something drips, somewhere.)"
+  continue
+
+scene daylight
+  when visits >= 3
+  "Daylight."
+  finish_game "Out"

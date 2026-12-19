@@ -1,0 +1,22 @@
+fire_out: bool = false
+torches: int = 0
+
+sequence chapter_one
+  scene arrive
+    "The ferry leaves you at the dock."
+  scene the_inn
+    when torches >= 0                  # a member can also have its own `when`
+    "The inn is warm. Someone hands you a torch."
+    torches += 1
+    hub
+      "Ask about the fire"
+        "'Not tonight,' says the innkeeper."
+      "Go outside"
+        return
+  scene the_fire
+    "The warehouse is burning. You have a torch; you could light more."
+    fire_out = true
+
+scene epilogue                          # normal scenes work alongside sequences
+  when fire_out
+  finish_game "Burned"

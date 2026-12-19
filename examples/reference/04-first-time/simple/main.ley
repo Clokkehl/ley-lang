@@ -1,0 +1,10 @@
+scene shop
+  when true
+  hub
+    "Enter the shop"
+      first_time
+        "The bell rings. You have never been here before."
+      else
+        "The bell rings. Welcome back."
+    "Leave"
+      finish_game "Left"

@@ -1,0 +1,5 @@
+# A scene is a piece of the story. `when true` means: the game may play it now.
+scene hello
+  when true
+  "Hello, traveller."
+  finish_game "The End"

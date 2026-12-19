@@ -1,0 +1,5 @@
+mood: int = 0
+
+rule moods
+  every day
+    mood += 1

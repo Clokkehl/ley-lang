@@ -1,0 +1,26 @@
+xs: list[int] = [5, 3, 8]
+other: list[int] = [1, 2]
+found: int = 0
+picked: int = 0
+
+scene s
+  when true
+  xs.insert(0, 9)                  # at position 0
+  xs.extend(other)                 # add a whole list
+  "{xs}"
+  xs.sort()
+  "sorted {xs}"
+  xs.reverse()
+  "reversed {xs}"
+  xs.remove(8)
+  found = xs.index_of(3)
+  "without 8: {xs}; 3 is at position {found}; count of 1: {xs.count(1)}"
+  xs.shuffle()                     # uses the dice random stream: same seed, same shuffle
+  picked = xs.pick()
+  "one at random: {picked}   slice: {xs[1:3]}   2 in list: {2 in xs}"
+  for each x in xs
+    if x > 4
+      "{x} is big"
+  xs.clear()
+  "empty now: {length(xs)}"
+  finish_game "Done"

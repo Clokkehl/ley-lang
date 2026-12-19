@@ -1,0 +1,6 @@
+spot: (int, int) = (3, 4)
+
+scene s
+  when true
+  "x is {spot[0]}, y is {spot[1]}"
+  finish_game "Done"

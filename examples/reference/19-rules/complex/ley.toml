@@ -1,0 +1,5 @@
+[project]
+name = "rules"
+
+[time]
+tick = "day"

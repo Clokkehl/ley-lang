@@ -1,0 +1,26 @@
+gold: int = 0
+
+rule payday
+  every week                   # a unit defined in ley.toml: units = { week = 7 }
+    gold += 10
+
+rule rent
+  every 5 days
+    gold -= 3
+
+scene wait
+  when day < 16
+  "Day {day}, week {elapsed("week")}, gold {gold}."
+  if every_nth(5)              # true on days 5, 10, 15, ...
+    "Market day!"
+  hub
+    "Rest"
+      continue
+    "Sleep in"
+      takes 1 days             # a choice that costs extra time
+      continue
+
+scene end
+  when day >= 16
+  "Day {day}: {gold} gold."
+  finish_game "Done"

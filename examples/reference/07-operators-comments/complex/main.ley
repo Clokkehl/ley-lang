@@ -1,0 +1,15 @@
+a: int = 7
+b: int = 2
+line: text = ""
+xs: list[int] = [1, 2, 3]
+
+scene s
+  when true
+  line = "ab" * 2 + "!"                          # text: + joins, * repeats
+  "{line}  has ab: {"ab" in line}  starts with a: {starts_with(line, "a")}"
+  "in a list: {2 in xs}   not in: {5 not in xs}"
+  "logic: {a > 1 and not (b > 5) or false}"       # and, or, not; use () to group
+  "slices: {line[0:2]}  {xs[1:]}  first: {xs[0]}"
+  "percent: {50% of 80}  {10%}"                   # 10% is the number 0.1
+  "maths: {min(a, b)} {max(a, b)} {abs(0 - a)} {floor(a / b)} {round(2.5)}"
+  finish_game "Done"

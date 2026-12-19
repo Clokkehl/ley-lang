@@ -67,6 +67,7 @@ Licence: Apache 2.0.
 | 38 | Program model | Shallow "possible" analysis at first; no near-duplicate scene detection in version 1; one sample playthrough per ending in run reports; model exposed as JSON first; the simulation checks and the custom-rule vocabulary are approved as a starting set. See PROGRAM-MODEL.md. |
 | 39 | Comments, hints, percentages | `#` starts a comment anywhere on a line (not inside quoted text). A hub option can start with `hint "..."`, extra flavour shown with the option. `25%` is a number; `x -= 10%` changes `x` by a share of its current value, `x -= 10` by a flat amount; `chance(30%)` is a percentage check. See GRAMMAR.md §4 and STDLIB.md §10b. |
 | 40 | State-based triggers and modifiers | `whenever` (fires when a condition turns true, checked after every change settles, repeated until calm), scenes started by `whenever` or `on event`, and `modifier ... while` continuous effects that change how a value reads without changing it. Inspired by Magic: The Gathering's state-based actions, triggers and continuous effects. See 6.4. |
+| 41 | Reading the time | The game clock is named after the tick: with `tick = "day"` you write `day` (`when day > 20`, `"Day {day}"`). It starts at 1 (`start` in `[time]` changes that). `tick()` stays as an expert alias for the raw count. See STDLIB.md §12. |
 
 ## 3. The game loop
 

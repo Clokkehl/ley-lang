@@ -1,0 +1,18 @@
+# A record is plain data: no rules, no traits. Use it for bundles like dialogue lines.
+record Line
+  speaker: text
+  words: text
+  mood: int = 0
+
+lines: list[Line] = [Line(speaker="Ann", words="Hello"), Line("Bo", "Hi there", 2)]
+
+fn shout(line)
+  return upper(line.words) + "!"
+
+scene s
+  when true
+  for each l in lines
+    "{l.speaker} (mood {l.mood}): {l.words}  {shout(l)}"
+  lines[0].mood = 5
+  "{lines[0].speaker}'s mood is now {lines[0].mood}"
+  finish_game "Done"

@@ -1,0 +1,6 @@
+scene intro
+  when day == 1
+  once
+  priority 5
+  "{ann.name} greets you."
+  continue

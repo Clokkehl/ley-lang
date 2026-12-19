@@ -4,7 +4,7 @@
 # playtester to report which endings players actually reach.
 
 scene thaw
-  when tick() >= winter_length and stores["grain"] > 0
+  when day > winter_length and stores["grain"] > 0
   priority 100
   once
 
@@ -13,7 +13,7 @@ scene thaw
   finish_game "Thaw"
 
 scene hard_winter
-  when tick() >= winter_length and stores["grain"] <= 0
+  when day > winter_length and stores["grain"] <= 0
   priority 100
   once
 

@@ -1,0 +1,15 @@
+hp: int = 3
+
+rule alarm
+  whenever hp <= 0                    # fires when this BECOMES true (and again only after it goes false)
+    "(alarm) hp has hit zero!"
+
+scene hit
+  when hp > 0
+  "You take a hit."
+  hp -= 2
+  continue
+
+scene end
+  when hp <= 0
+  finish_game "Down"

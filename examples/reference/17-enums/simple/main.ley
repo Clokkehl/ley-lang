@@ -1,0 +1,10 @@
+enum Weather = sunny | rainy | snowy      # a fixed set of named choices
+today: Weather = sunny
+
+scene s
+  when true
+  if today == sunny
+    "Sun."
+  today = rainy
+  "Now it is {today}."
+  finish_game "Done"

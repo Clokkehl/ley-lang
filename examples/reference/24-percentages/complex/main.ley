@@ -1,0 +1,20 @@
+gold: int = 200
+base: int = 40
+hp: int = 80
+tax: double = 0.0
+chance_text: text = ""
+
+scene s
+  when true
+  gold += 5%                          # 210
+  hp -= 50% of base                   # a flat 20, worked out from `base`: 60
+  tax = 12.5% of gold                 # 26.25 (a percentage is just a number: 0.125)
+  "gold {gold}  hp {hp}  tax {tax}"
+  gold -= 33%                         # whole numbers round to the nearest: 210 * 0.67 = 140.7 -> 141
+  "gold {gold}"
+  if chance(100%)
+    "always"
+  if chance(0%)
+    "never"
+  "{25%} {25% of 8} {gold * 10%}"
+  finish_game "Done"

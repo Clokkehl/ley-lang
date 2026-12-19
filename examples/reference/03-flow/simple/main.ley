@@ -1,0 +1,20 @@
+# call = run another scene, then come back.  return = leave this scene.
+# continue = end the whole chain.  finish_game = end the game.
+scene start
+  when true
+  once
+  priority 5
+  "Before the call."
+  call greet
+  "After the call."
+  continue
+
+scene greet
+  "Hello from a called scene."
+  return
+  "This line is never shown."
+
+scene the_end
+  when true
+  priority 1
+  finish_game "Flow"
