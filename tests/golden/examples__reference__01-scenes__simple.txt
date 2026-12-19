@@ -1,0 +1,3 @@
+--- hello (tick 1) ---
+Hello, traveller.
+[stop=finished ending='The End' scenes=1]

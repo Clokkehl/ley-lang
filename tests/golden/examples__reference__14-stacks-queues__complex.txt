@@ -1,0 +1,8 @@
+--- s (tick 1) ---
+front was 1; now deque(2, 3); back is 3
+first job: fire!
+then: cook
+then: feed
+then: sweep
+stack empty? true  popping it with a default: 0
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,10 @@
+--- s (day 1) ---
+Sad: Ann and Cy
+count: 2 trusted of 4
+any rich? true    all trusted? false    none broke? false
+Best mood: Bob (80). Worst: Ann (10).
+Total gold 57, average 14.25, median 8.5
+Moods, highest first: Bob, Dee, Cy and Ann
+Highest mood over 100: 0
+Bob now has 45.
+[stop=finished ending='Done' scenes=1]

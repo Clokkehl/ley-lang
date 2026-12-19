@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Ann (mood 0): Hello  HELLO!
+Bo (mood 2): Hi there  HI THERE!
+Ann's mood is now 5
+[stop=finished ending='Done' scenes=1]

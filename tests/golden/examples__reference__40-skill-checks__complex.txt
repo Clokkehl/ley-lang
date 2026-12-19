@@ -1,0 +1,18 @@
+--- odds (day 1) ---
+Door (difficulty 14): 40%.  Riddle (12): 35%.  Either (12): 50%.
+With a lucky charm (+2): 50%.
+Hopeless (difficulty 99): 5%.  Trivial (0): 95%.
+--- try_things (day 2) ---
+  > Force the door (40%)
+The door breaks. Wins 1.
+--- try_things (day 3) ---
+  > Answer the riddle (45%)
+You solve it. Wins 2.
+--- try_things (day 4) ---
+  > Force the door (40%)
+The door holds.
+--- try_things (day 5) ---
+  > Answer the riddle (45%)
+You solve it. Wins 3.
+--- done (day 6) ---
+[stop=finished ending='Done' scenes=6]

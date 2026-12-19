@@ -1,0 +1,7 @@
+--- s (tick 1) ---
+top two: [(red, 4), (blue, 2)]
+centre 5, corner 2, size 3 x 3, (5, 5) real? false
+next to the centre: [(1, 0), (0, 1), (2, 1), (1, 2)]
+with diagonals: 8 cells
+corner's neighbours now: 11 11; the corner itself: 1
+[stop=finished ending='Done' scenes=1]

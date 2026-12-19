@@ -1,0 +1,3 @@
+--- run_machine (step 1) ---
+result 42 steps 313
+[stop=finished ending='Halted' scenes=1]

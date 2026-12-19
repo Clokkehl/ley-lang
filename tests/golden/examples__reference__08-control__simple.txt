@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+big
+total 6
+five
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Ann: 50
+Bo: 20
+Ann now 60
+[stop=finished ending='Done' scenes=1]

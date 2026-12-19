@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+You have 10 gold. (`gold` is declared in world.ley.)
+[stop=finished ending='Done' scenes=1]

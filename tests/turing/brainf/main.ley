@@ -1,0 +1,50 @@
+# A Brainf*** interpreter, written in Ley. Brainf*** is a famous tiny language that is known to be Turing complete,
+# so a working interpreter for it shows Ley can compute anything a computer can (within its safety limits).
+code = "++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++."
+program = []
+tape = []
+jump = {}
+opens = stack()
+heard = []
+ptr: int = 0
+ip: int = 0
+steps: int = 0
+n: int = 0
+close: int = 0
+op = ""
+
+scene run_machine
+  when true
+  for each ch in code
+    program.append(ch)
+  repeat 40 times
+    tape.append(0)
+  for each i in 0..length(program) - 1
+    op = program[i]
+    if op == "["
+      opens.push(i)
+    else if op == "]"
+      close = opens.pop()
+      jump[close] = i
+      jump[i] = close
+  while ip < length(program)
+    op = program[ip]
+    steps += 1
+    if op == ">"
+      ptr += 1
+    else if op == "<"
+      ptr -= 1
+    else if op == "+"
+      tape[ptr] = (tape[ptr] + 1) % 256
+    else if op == "-"
+      tape[ptr] = (tape[ptr] - 1) % 256
+    else if op == "."
+      heard.append(tape[ptr])
+    else if op == "[" and tape[ptr] == 0
+      ip = jump[ip]
+    else if op == "]" and tape[ptr] != 0
+      ip = jump[ip]
+    ip += 1
+  "output codes {join([text(c) for c in heard], " ")}"
+  "steps {steps}"
+  finish_game "Halted"

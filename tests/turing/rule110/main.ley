@@ -1,0 +1,21 @@
+# Rule 110: a row of cells that changes by a simple rule each step. Known to be Turing complete.
+# Each new cell depends on the cell to its left, itself and the cell to its right (the row wraps around).
+table = {7: 0, 6: 1, 5: 1, 4: 0, 3: 1, 2: 1, 1: 1, 0: 0}
+row = []
+next_row = []
+width: int = 24
+code: int = 0
+
+scene run_machine
+  when true
+  repeat width times
+    row.append(0)
+  row[width - 1] = 1
+  repeat 14 times
+    "{join(["#" if v == 1 else "." for v in row], "")}"
+    next_row = []
+    for each i in 0..width - 1
+      code = row[(i - 1) % width] * 4 + row[i] * 2 + row[(i + 1) % width]
+      next_row.append(table[code])
+    row = next_row
+  finish_game "Halted"

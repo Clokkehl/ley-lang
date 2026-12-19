@@ -1,0 +1,6 @@
+--- a_shop_day (day 1) ---
+You feel rich.
+A sword costs 90. A gem costs 0 (we sell none).
+You feel pleased.
+You have never been to the temple.
+[stop=finished ending='Done' scenes=1]

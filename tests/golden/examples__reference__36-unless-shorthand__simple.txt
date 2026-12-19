@@ -1,0 +1,5 @@
+--- shop (day 1) ---
+Too poor to buy the sword.
+  > Rest
+You rest.
+[stop=finished ending='Rested' scenes=1]

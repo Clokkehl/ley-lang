@@ -1,0 +1,8 @@
+--- s (tick 1) ---
+bread: cheap
+ale: fair
+pie: expensive
+1a
+2b
+exactly ten
+[stop=finished ending='Done' scenes=1]

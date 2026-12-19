@@ -1,0 +1,6 @@
+--- intro (day 1) ---
+Ann greets you.
+--- wait (day 2) ---
+--- wrap_up (day 3) ---
+Mood 2 on day 3.
+[stop=finished ending='Done' scenes=3]

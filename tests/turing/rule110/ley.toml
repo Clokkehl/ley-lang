@@ -1,0 +1,10 @@
+[project]
+name = "turing-rule110"
+seed = 1
+
+[time]
+tick = "step"
+
+[limits]
+loop_rounds = 1000000
+scenes = 5000

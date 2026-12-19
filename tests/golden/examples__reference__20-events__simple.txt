@@ -1,0 +1,5 @@
+--- ring (tick 1) ---
+Someone pulls the lever.
+(the siren wails)
+--- bye (tick 2) ---
+[stop=finished ending='Done' scenes=2]

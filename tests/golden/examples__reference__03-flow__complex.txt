@@ -1,0 +1,6 @@
+--- ambush (tick 1) ---
+Bandits leap out of the trees!
+'That's all?' they sneer, and take it.
+--- fight (tick 2) ---
+You fight for 3 rounds.
+[stop=finished ending='Fought' scenes=2]

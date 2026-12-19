@@ -1,0 +1,9 @@
+--- brawl (tick 1) ---
+Ann takes a heavy blow.
+--- collapse (tick 1) [triggered] ---
+Ann collapses.
+--- collapse (tick 1) [triggered] ---
+Bo collapses.
+--- wipe (tick 1) [triggered] ---
+Everyone is down.
+[stop=finished ending='Wipe' scenes=4]

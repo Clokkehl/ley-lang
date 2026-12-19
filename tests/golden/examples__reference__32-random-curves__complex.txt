@@ -1,0 +1,9 @@
+--- s (day 1) ---
+Middle third, flat:  336 of 1000 (about 340)
+Middle third, bell:  708 of 1000 (about 700)
+normal(170, 10): average 170, lowest 133, highest 200
+poisson(3): average 3.1, most in one go 12
+exponential(5): average 5, longest 39
+triangle(10, 100, 20): average 44
+rand_low(1, 100) averages 34; rand_high(1, 100) averages 67
+[stop=finished ending='Done' scenes=1]

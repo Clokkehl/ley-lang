@@ -1,0 +1,8 @@
+--- s (tick 1) ---
+I am Ann
+I am Rex and hits for 7
+I am Mara and hits for 10
+Ann has strength 1
+Rex has strength 4
+Mara has strength 4
+[stop=finished ending='Done' scenes=1]

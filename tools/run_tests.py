@@ -1,0 +1,416 @@
+#!/usr/bin/env python3
+"""Ley test runner. One command runs every robustness suite.
+
+  python3 -I tools/run_tests.py                 run everything
+  python3 -I tools/run_tests.py golden errors   run only the named suites
+  python3 -I tools/run_tests.py --update        rewrite the golden transcripts (review the diff before committing!)
+
+Suites:
+  golden     every example and Turing program must print exactly what is saved in tests/golden/
+  turing     the Turing-completeness programs must print their known answers
+  determinism the same seed must always print the same bytes, whatever the Python hash seed
+  errors     each mistake in tests/error_cases.py must give its exact friendly message and line
+  fuzz       damaged copies of every example must give a clean error or finish, never crash or hang
+  differential the plain grammar checker and the interpreter's parser must agree on every damaged copy too
+  limits     the safety limits must stop runaway programs with a clear message
+  bench      a big simulation must finish inside a time budget
+"""
+import glob
+import os
+import random
+import signal
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(ROOT, "proto"))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+
+from ley_proto.interp import Config, Game, load_project  # noqa: E402
+from ley_proto.parser import LeyError, parse_source  # noqa: E402
+import check_grammar  # noqa: E402
+
+UPDATE = "--update" in sys.argv
+
+
+def projects(*roots):
+    out = []
+    for r in roots:
+        out += sorted(d for d in glob.glob(os.path.join(ROOT, r)) if os.path.isdir(d))
+    return out
+
+
+def rel(p):
+    return os.path.relpath(p, ROOT)
+
+
+def play(path, seed=None):
+    cfg, items = load_project(path)
+    if seed is not None:
+        cfg.seed = seed
+    g = Game(cfg, items)
+    g.run()
+    return g
+
+
+def transcript(path):
+    g = play(path)
+    return "\n".join(g.out) + f"\n[stop={g.stop} ending={g.ending!r} scenes={g.scene_count}]\n"
+
+
+class Timeout(Exception):
+    pass
+
+
+def _alarm(_s, _f):
+    raise Timeout()
+
+
+def with_timeout(seconds, fn, *a):
+    signal.signal(signal.SIGALRM, _alarm)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        return fn(*a)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+
+
+# ------------------------------------------------------------------ suites
+def suite_golden():
+    bad = 0
+    n = 0
+    for d in projects("examples/reference/*/*", "tests/turing/*"):
+        n += 1
+        name = rel(d).replace(os.sep, "__") + ".txt"
+        gp = os.path.join(ROOT, "tests", "golden", name)
+        try:
+            got = transcript(d)
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {rel(d)}: {type(e).__name__}: {e}")
+            bad += 1
+            continue
+        if UPDATE:
+            with open(gp, "w", encoding="utf-8") as f:
+                f.write(got)
+            continue
+        if not os.path.exists(gp):
+            print(f"  FAIL {rel(d)}: no golden transcript yet (run with --update and review it)")
+            bad += 1
+            continue
+        want = open(gp, encoding="utf-8").read()
+        if want != got:
+            bad += 1
+            import difflib
+            diff = list(difflib.unified_diff(want.splitlines(), got.splitlines(), "saved", "now", lineterm="", n=1))
+            print(f"  FAIL {rel(d)}: output changed\n    " + "\n    ".join(diff[:14]))
+    return bad, f"{n} transcripts" + (" rewritten" if UPDATE else "")
+
+
+TURING_ANSWERS = {
+    "minsky": "result 42 steps 313",
+    "scene-machine": "result 42 steps 313",
+    "brainf": "output codes 72 101 108 108 111 32 87 111 114 108 100 33 10",
+    "turing-machine": "1011 + 1 = 1100_ in 8 steps",
+    "rule110": ".......................#",
+}
+
+
+def suite_turing():
+    bad = 0
+    for name, needle in TURING_ANSWERS.items():
+        out = "\n".join(play(os.path.join(ROOT, "tests", "turing", name)).out)
+        if needle not in out:
+            print(f"  FAIL {name}: expected a line `{needle}`")
+            bad += 1
+    # the scene machine must not use any loop word at all: the game loop alone is doing the computing
+    src = open(os.path.join(ROOT, "tests", "turing", "scene-machine", "main.ley")).read()
+    code = "\n".join(l for l in src.splitlines() if not l.lstrip().startswith("#"))
+    for w in ("while ", "repeat ", "for each", "after ", "fn "):
+        if w in code:
+            print(f"  FAIL scene-machine uses `{w.strip()}`; it must compute with the game loop alone")
+            bad += 1
+    return bad, f"{len(TURING_ANSWERS)} machines"
+
+
+def suite_determinism():
+    bad = 0
+    dirs = projects("examples/reference/*/complex", "tests/turing/*")
+    for d in dirs:
+        a, b = transcript(d), transcript(d)
+        outs = set()
+        for hs in ("0", "7", "random"):
+            r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "proto", "ley.py"), "run", d],
+                               capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=hs))
+            outs.add(r.stdout)
+        if a != b or len(outs) != 1:
+            print(f"  FAIL {rel(d)}: same seed gave different output (repeat-equal={a == b}, hash-seed-variants={len(outs)})")
+            bad += 1
+    # different seeds should be allowed to differ, but each one must be repeatable
+    for d in projects("examples/reference/32-random-curves/complex", "examples/reference/31-cooldown-chance/complex"):
+        for seed in (1, 2, 3, 99):
+            a = "\n".join(play(d, seed).out)
+            b = "\n".join(play(d, seed).out)
+            if a != b:
+                print(f"  FAIL {rel(d)} seed {seed}: not repeatable")
+                bad += 1
+    return bad, f"{len(dirs)} projects x 3 hash seeds"
+
+
+def suite_errors():
+    import error_cases
+    bad = 0
+    for name, src, want, line in error_cases.CASES:
+        try:
+            cfg = Config({})
+            items = []
+            for it in parse_source(src):
+                items.extend(it if isinstance(it, list) else [it])
+            g = Game(cfg, items)
+            g.run()
+            msg, ln = None, None
+        except LeyError as e:
+            msg, ln = str(e), e.line
+        if msg is None:
+            print(f"  FAIL {name}: no error was given")
+            bad += 1
+        elif want not in msg or (line is not None and ln != line):
+            print(f"  FAIL {name}: wanted `{want}` on line {line}, got `{msg}` on line {ln}")
+            bad += 1
+    return bad, f"{len(error_cases.CASES)} cases"
+
+
+# --- damaged copies of real programs
+def mutate(src, rng):
+    lines = src.split("\n")
+    kind = rng.randrange(10)
+    if not lines:
+        return src
+    i = rng.randrange(len(lines))
+    if kind == 0 and lines:
+        del lines[i]
+    elif kind == 1:
+        lines.insert(i, lines[rng.randrange(len(lines))])
+    elif kind == 2 and len(lines) > 1:
+        j = rng.randrange(len(lines))
+        lines[i], lines[j] = lines[j], lines[i]
+    elif kind == 3 and lines[i]:
+        k = rng.randrange(len(lines[i]))
+        lines[i] = lines[i][:k] + lines[i][k + 1:]
+    elif kind == 4:
+        k = rng.randrange(len(lines[i]) + 1)
+        lines[i] = lines[i][:k] + rng.choice(list("(){}[]\"':%#,.<>=!?@$\\|~;")) + lines[i][k:]
+    elif kind == 5:
+        lines[i] = "  " + lines[i]
+    elif kind == 6:
+        lines[i] = lines[i].lstrip(" ")
+    elif kind == 7:
+        words = ["if", "else", "unless", "while", "repeat", "hub", "when", "after", "gains", "lasting", "until", "fire", "every", "stop", "skip",
+                 "chance", "cooldown", "tag", "scene", "rule", "entity", "match", "for each", "where", "by", "??", "..", "100%", "0", "-1", "999999999999"]
+        lines[i] = lines[i] + " " + rng.choice(words)
+    elif kind == 8:
+        return "\n".join(lines)[:rng.randrange(len(src) + 1)]
+    else:
+        k = rng.randrange(len(lines[i]) + 1)
+        lines[i] = lines[i][:k] + "\t" + lines[i][k:]
+    return "\n".join(lines)
+
+
+def fuzz_sources():
+    out = []
+    for p in sorted(glob.glob(os.path.join(ROOT, "examples", "reference", "*", "*"))):
+        if os.path.isdir(p):
+            fs = sorted(glob.glob(os.path.join(p, "**", "*.ley"), recursive=True))
+            if len(fs) == 1:
+                out.append((rel(fs[0]), open(fs[0], encoding="utf-8").read()))
+    return out
+
+
+def run_text(src, limited=True):
+    cfg = Config({"limits": {"loop_rounds": 2000, "hub_rounds": 50, "settle_rounds": 30, "scenes": 200, "output_chars": 100000}} if limited else {})
+    items = []
+    for it in parse_source(src):
+        items.extend(it if isinstance(it, list) else [it])
+    g = Game(cfg, items)
+    g.run()
+
+
+def suite_fuzz(per_file=12):
+    rng = random.Random(20260101)
+    bad = n = 0
+    seen = set()
+    for name, src in fuzz_sources():
+        for _ in range(per_file):
+            m = src
+            for _k in range(rng.randrange(1, 4)):
+                m = mutate(m, rng)
+            if m in seen:
+                continue
+            seen.add(m)
+            n += 1
+            try:
+                with_timeout(10, run_text, m)
+            except LeyError as e:
+                if not str(e).strip():
+                    print(f"  FAIL {name}: an error with no message")
+                    bad += 1
+            except Timeout:
+                print(f"  FAIL {name}: hang (10 s) on a damaged copy")
+                bad += 1
+                open(f"/tmp/ley-fuzz-hang-{n}.ley", "w").write(m)
+            except Exception as e:  # noqa: BLE001
+                print(f"  FAIL {name}: crash {type(e).__name__}: {e}")
+                bad += 1
+                open(f"/tmp/ley-fuzz-crash-{n}.ley", "w").write(m)
+    return bad, f"{n} damaged programs"
+
+
+def suite_differential(per_file=12):
+    rng = random.Random(777)
+    bad = n = 0
+    for name, src in fuzz_sources():
+        variants = [src]
+        for _ in range(per_file):
+            m = src
+            for _k in range(rng.randrange(1, 3)):
+                m = mutate(m, rng)
+            variants.append(m)
+        for m in variants:
+            n += 1
+
+            def verdict(fn):
+                try:
+                    with_timeout(10, fn, m)
+                    return None
+                except LeyError as e:
+                    return str(e)
+                except Timeout:
+                    return "TIMEOUT"
+                except Exception as e:  # noqa: BLE001
+                    return f"CRASH {type(e).__name__}: {e}"
+            a = verdict(check_grammar.check)
+            b = verdict(parse_source)
+            if (a is None) != (b is None) or (a or "").startswith(("CRASH", "TIMEOUT")) or (b or "").startswith(("CRASH", "TIMEOUT")):
+                bad += 1
+                open(f"/tmp/ley-diff-{bad}.ley", "w").write(m)
+                print(f"  FAIL {name}: checker={a!r} parser={b!r}  (saved /tmp/ley-diff-{bad}.ley)")
+    return bad, f"{n} programs through both parsers"
+
+
+def _run_game(src):
+    cfg = Config({"limits": {"scenes": 200}})
+    items = []
+    for it in parse_source(src):
+        items.extend(it if isinstance(it, list) else [it])
+    g = Game(cfg, items)
+    g.run()
+    return g
+
+
+def suite_limits():
+    cases = {
+        "endless while": ('x: int = 0\nscene a\n  when true\n  while true\n    x += 1\n', "`while`"),
+        "endless hub": ('x: int = 0\nscene a\n  when true\n  hub\n    "again"\n      x = 1\n', "hub"),
+        "runaway recursion": ('fn f(n)\n  return f(n + 1)\nscene a\n  when true\n  y = f(1)\n', "too deeply"),
+        "trigger loop": ('a: int = 0\nb: int = 0\nscene p\n  whenever a > b\n  b = a + 1\nscene q\n  whenever b > a\n  a = b + 1\nscene s\n  when true\n  a = 1\n', "keep firing"),
+        "endless print": ('scene a\n  when true\n  while true\n    "spam spam spam spam spam spam"\n', None),
+    }
+    bad = 0
+    for name, (src, want) in cases.items():
+        try:
+            if name == "trigger loop":
+                g = with_timeout(20, lambda: _run_game(src))
+                if g.stop != "runaway":
+                    print(f"  FAIL {name}: expected a runaway stop, got {g.stop}")
+                    bad += 1
+                continue
+            with_timeout(20, run_text, "y: int = 0\n" + src if "y = f" in src else src)
+            print(f"  FAIL {name}: ran to the end instead of being stopped")
+            bad += 1
+        except LeyError as e:
+            if want and want not in str(e):
+                print(f"  FAIL {name}: message was `{e}`")
+                bad += 1
+        except Timeout:
+            print(f"  FAIL {name}: hung")
+            bad += 1
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {name}: crash {type(e).__name__}: {e}")
+            bad += 1
+    # raising a limit in ley.toml must really lift it
+    src = 'x: int = 0\nscene a\n  when true\n  while x < 5000\n    x += 1\n  finish_game "ok"\n'
+    items = []
+    for it in parse_source(src):
+        items.extend(it if isinstance(it, list) else [it])
+    low = Game(Config({"limits": {"loop_rounds": 100}}), list(items))
+    try:
+        low.run()
+        print("  FAIL low loop_rounds was not enforced")
+        bad += 1
+    except LeyError:
+        pass
+    high = Game(Config({"limits": {"loop_rounds": 100000}}), list(items))
+    high.run()
+    if high.ending != "ok":
+        print("  FAIL raised loop_rounds did not lift the limit")
+        bad += 1
+    return bad, f"{len(cases) + 2} cases"
+
+
+def suite_bench(budget=60.0):
+    n_chars, days = 300, 365
+    lines = ["entity Npc", "  mood: int = 50", "  gold: int = 10", ""]
+    for i in range(n_chars):
+        lines += [f"Npc c{i}", f"  mood = {i % 100}", ""]
+    lines += ["total: int = 0", "rule drift", "  every day", "    for each n in Npc where n.mood < 90", "      n.mood += 1",
+              "    total = sum(n.gold for n in Npc)", "", "scene sim", "  when day < %d" % days, "  takes 1 day", "  continue", "",
+              "scene end", "  priority 10", "  when day >= %d" % days,
+              '  "mood sum {sum(n.mood for n in Npc)}"', '  finish_game "Done"', ""]
+    src = "\n".join(lines)
+    t = time.time()
+    try:
+        cfg = Config({"limits": {"loop_rounds": 10_000_000, "scenes": 100000},
+                      "time": {"tick": "day", "units": {"week": 7}}})
+        items = []
+        for it in parse_source(src):
+            items.extend(it if isinstance(it, list) else [it])
+        g = Game(cfg, items)
+        with_timeout(budget + 30, g.run)
+        if g.ending != "Done":
+            print(f"  FAIL bench did not reach its ending (stop={g.stop})")
+            return 1, "no ending"
+    except LeyError as e:
+        print(f"  FAIL bench program: {e}")
+        return 1, "program error"
+    dt = time.time() - t
+    note = f"{n_chars} characters x {days} days in {dt:.1f}s (budget {budget:.0f}s)"
+    if dt > budget:
+        print(f"  FAIL too slow: {note}")
+        return 1, note
+    return 0, note
+
+
+SUITES = {"golden": suite_golden, "turing": suite_turing, "determinism": suite_determinism, "errors": suite_errors,
+          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "bench": suite_bench}
+
+
+def main():
+    want = [a for a in sys.argv[1:] if not a.startswith("--")] or list(SUITES)
+    total = 0
+    for name in want:
+        if name not in SUITES:
+            print(f"unknown suite `{name}`; the suites are {', '.join(SUITES)}")
+            return 2
+        t = time.time()
+        print(f"[{name}]")
+        bad, note = SUITES[name]()
+        total += bad
+        print(f"  {'ok' if not bad else str(bad) + ' FAILED'}: {note} ({time.time() - t:.1f}s)")
+    print("\nALL TESTS PASSED" if not total else f"\n{total} FAILURES")
+    return 1 if total else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

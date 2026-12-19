@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+[sword, shield, potion] has 3 things; first is sword
+took potion; left [sword, shield]
+[stop=finished ending='Done' scenes=1]

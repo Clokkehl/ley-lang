@@ -1,0 +1,12 @@
+--- flirt (day 1) ---
+You flirt at the market.
+--- dance (day 2) ---
+You dance.
+--- brawl (day 3) ---
+You fight in the alley.
+--- gossip (day 4) ---
+You trade gossip.
+--- romantic_ending (day 5) ---
+You have had 2 romantic scenes.
+Social scenes played: 3 of 3.
+[stop=finished ending='Romance' scenes=5]

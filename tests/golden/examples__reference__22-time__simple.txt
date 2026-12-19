@@ -1,0 +1,5 @@
+--- travel (day 1) ---
+You set out on day 1.
+--- arrive (day 4) ---
+You arrive on day 4.
+[stop=finished ending='Arrived' scenes=2]

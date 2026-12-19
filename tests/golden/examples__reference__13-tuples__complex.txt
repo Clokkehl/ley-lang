@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+x=3 y=4
+swapped (4, 3)
+treasure at (3, 4)  same? true
+[stop=finished ending='Done' scenes=1]

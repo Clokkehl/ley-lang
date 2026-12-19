@@ -1,0 +1,23 @@
+--- guard (day 1) ---
+Day 1: quiet. Raids so far 0, last on day 0, 0 days ago.
+--- guard (day 2) ---
+Day 2: quiet. Raids so far 0, last on day 0, 1 day ago.
+--- lookout (day 3) ---
+Day 3: the lookout shouts.
+--- raid_scene (day 3) [triggered] ---
+Day 3: raiders! (the 1st time)
+--- guard (day 4) ---
+Day 4: quiet. Raids so far 1, last on day 3, 1 day ago.
+--- guard (day 5) ---
+Day 5: quiet. Raids so far 1, last on day 3, 2 days ago.
+--- lookout (day 6) ---
+Day 6: the lookout shouts.
+--- raid_scene (day 6) [triggered] ---
+Day 6: raiders! (the 2nd time)
+--- wait_a_bit (day 7) ---
+Day 7: you rest. The guard has stood 4 times; the last was 2 days ago.
+--- guard (day 8) ---
+Day 8: quiet. Raids so far 2, last on day 6, 2 days ago.
+--- end (day 9) ---
+The tax rule ran 4 times. Gold 20.
+[stop=finished ending='Done' scenes=11]

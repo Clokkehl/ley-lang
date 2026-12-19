@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+union {1, 2, 3, 4}, shared {3}, only in a {1, 2}
+{3} inside a? true
+a is now {2, 3}; one at random: 2
+[stop=finished ending='Done' scenes=1]

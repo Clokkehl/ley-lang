@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+Bo is Ann's friend: true. Ann is Bo's friend: true.
+Ann trusts Bo: 80
+Ann trusts Cy: 10
+Bo is friends with Ann
+[stop=finished ending='Done' scenes=1]

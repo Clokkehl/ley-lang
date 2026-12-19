@@ -1,0 +1,7 @@
+--- fight (tick 1) ---
+Ann takes 2.
+Bo takes 9.
+(everyone looks at Bo)
+--- collapse (tick 1) [triggered] ---
+Bo collapses.
+[stop=finished ending='Down' scenes=2]

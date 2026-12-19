@@ -1,0 +1,4 @@
+--- s (day 1) ---
+Ann: gold 20, mood 45, damage 2.
+Bag [rope]. Tags {brave}. Goblins seen 2.
+[stop=finished ending='Done' scenes=1]

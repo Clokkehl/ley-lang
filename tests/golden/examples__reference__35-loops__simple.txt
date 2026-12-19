@@ -1,0 +1,5 @@
+--- s (day 1) ---
+After repeat: 6
+After the range: 21
+Tries: 3
+[stop=finished ending='Done' scenes=1]

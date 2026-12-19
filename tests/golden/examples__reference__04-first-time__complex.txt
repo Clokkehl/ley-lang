@@ -1,0 +1,10 @@
+--- cave (tick 1) ---
+Your first time in the cave. It is dark.
+(Something drips, somewhere.)
+--- cave (tick 2) ---
+You know this cave now.
+--- cave (tick 3) ---
+You know this cave now.
+--- daylight (tick 4) ---
+Daylight.
+[stop=finished ending='Out' scenes=4]

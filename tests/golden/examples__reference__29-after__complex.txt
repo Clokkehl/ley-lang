@@ -1,0 +1,23 @@
+--- brace (day 1) ---
+The scouts report trouble.
+--- watch (day 2) ---
+Day 2: food 11, walls 20.
+--- attack (day 3) [triggered] ---
+Day 3: raiders hit for 4. Walls 16.
+--- watch (day 3) ---
+Day 3: food 10, walls 16.
+--- after (day 4) ---
+A farmer sneaks in with a cart. Food 14.
+--- watch (day 4) ---
+Day 4: food 14, walls 16.
+--- watch (day 5) ---
+Day 5: food 13, walls 16.
+--- attack (day 6) [triggered] ---
+Day 6: raiders hit for 7. Walls 9.
+--- watch (day 6) ---
+Day 6: food 12, walls 9.
+--- watch (day 7) ---
+Day 7: food 11, walls 9.
+--- saved (day 8) [triggered] ---
+Day 8: the king's army arrives.
+[stop=finished ending='Relieved' scenes=10]

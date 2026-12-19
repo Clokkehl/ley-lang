@@ -1,0 +1,16 @@
+--- bless (day 1) ---
+Ann is blessed. Armor 8, hp 30.
+--- watch (day 2) ---
+Day 2: armor 8, hp 30.
+--- shield (day 3) ---
+Ann raises a shield. Armor 15.
+--- watch (day 4) ---
+Day 4: armor 15, hp 20.
+--- ward_breaks (day 5) ---
+The ward breaks.
+--- watch (day 6) ---
+Day 6: armor 5, hp 20.
+--- watch (day 7) ---
+Day 7: armor 5, hp 20.
+--- end (day 8) ---
+[stop=finished ending='Done' scenes=8]

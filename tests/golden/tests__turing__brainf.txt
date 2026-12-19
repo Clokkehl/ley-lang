@@ -1,0 +1,4 @@
+--- run_machine (step 1) ---
+output codes 72 101 108 108 111 32 87 111 114 108 100 33 10
+steps 906
+[stop=finished ending='Halted' scenes=1]

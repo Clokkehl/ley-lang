@@ -1,0 +1,6 @@
+--- s (day 1) ---
+You have 3 coins.
+You find an umbrella and a map.
+In the bag: apple, umbrella and map.
+That is three things, the 3rd of the day.
+[stop=finished ending='Done' scenes=1]

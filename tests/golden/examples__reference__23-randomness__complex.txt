@@ -1,0 +1,7 @@
+--- s (tick 1) ---
+A number from 5 to 9: 5
+The goblin is angry.
+Loot shuffled: [key, gem, boot, coin].  One at random: boot.
+A 25% chance, ten times: true false false false false
+Variants use their own stream, so adding one does not change the dice: b
+[stop=finished ending='Done' scenes=1]

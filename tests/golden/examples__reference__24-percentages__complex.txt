@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+gold 210  hp 60  tax 26.25
+gold 141
+always
+0.25 2 14.1
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,6 @@
+--- run_machine (step 1) ---
+1011 + 1 = 1100_ in 8 steps
+111 + 1 = 1000_ in 8 steps
+0 + 1 = 1_ in 3 steps
+1001111 + 1 = 1010000_ in 13 steps
+[stop=finished ending='Halted' scenes=1]

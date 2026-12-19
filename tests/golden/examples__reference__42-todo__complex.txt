@@ -1,0 +1,36 @@
+--- intro (day 1) ---
+The road forks.
+  > Go to the dragon
+[TODO: the dragon's cave: describe the heat, the smell]
+--- intro (day 2) ---
+The road forks.
+  > Go to the village
+[TODO: the village: needs a name]
+--- intro (day 3) ---
+The road forks.
+  > Go to the dragon
+[TODO: the dragon's cave: describe the heat, the smell]
+--- intro (day 4) ---
+The road forks.
+  > Go to the village
+[TODO: the village: needs a name]
+--- intro (day 5) ---
+The road forks.
+  > Go to the village
+[TODO: the village: needs a name]
+--- intro (day 6) ---
+The road forks.
+  > Go to the dragon
+[TODO: the dragon's cave: describe the heat, the smell]
+--- intro (day 7) ---
+The road forks.
+  > Go to the dragon
+[TODO: the dragon's cave: describe the heat, the smell]
+--- intro (day 8) ---
+The road forks.
+  > Go to the village
+[TODO: the village: needs a name]
+--- intro (day 9) ---
+The road forks.
+  > Give up
+[stop=finished ending='Done' scenes=9]

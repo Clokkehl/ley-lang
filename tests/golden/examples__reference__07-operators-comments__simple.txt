@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+9 5 14 3.5 1
+true false true
+A # inside quotes is just a character.
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,6 @@
+--- wake_up (tick 1) ---
+You wake to the smell of smoke.
+--- find_door (tick 2) ---
+The door is warm to the touch.
+--- escape (tick 3) ---
+[stop=finished ending='Out' scenes=3]

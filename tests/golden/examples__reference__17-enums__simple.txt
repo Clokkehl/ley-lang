@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Sun.
+Now it is rainy.
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,6 @@
+--- s (day 1) ---
+Ann is unhappy.
+Cy is unhappy.
+How many: 2
+Happiest: Bob
+[stop=finished ending='Done' scenes=1]

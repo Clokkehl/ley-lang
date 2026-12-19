@@ -1,0 +1,11 @@
+--- arrive (tick 1) ---
+The ferry leaves you at the dock.
+--- the_inn (tick 2) ---
+The inn is warm. Someone hands you a torch.
+  > Ask about the fire
+'Not tonight,' says the innkeeper.
+  > Go outside
+--- the_fire (tick 3) ---
+The warehouse is burning. You have a torch; you could light more.
+--- epilogue (tick 4) ---
+[stop=finished ending='Burned' scenes=4]

@@ -1,0 +1,8 @@
+--- wait (day 1) ---
+--- wait (day 2) ---
+--- wait (day 3) ---
+--- wait (day 4) ---
+--- done (day 5) ---
+first, first, second, first, fern is 2, moss is 2, first, second
+fern 4, moss 4
+[stop=finished ending='Done' scenes=5]

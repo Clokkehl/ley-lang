@@ -1,0 +1,7 @@
+--- s (tick 1) ---
+0 kiwis (get with a default)
+{apples: 10, pears: 0, plums: 7}
+keys [apples, pears, plums]  values [10, 0, 7]
+17 items in all; has plums: true
+2 kinds left
+[stop=finished ending='Done' scenes=1]

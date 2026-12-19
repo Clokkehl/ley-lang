@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+180
+170
+[stop=finished ending='Done' scenes=1]

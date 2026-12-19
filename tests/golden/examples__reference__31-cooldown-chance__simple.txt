@@ -1,0 +1,18 @@
+--- market (day 1) ---
+Day 1: the market is open (visit 1).
+--- quiet (day 2) ---
+Day 2: a quiet day.
+--- quiet (day 3) ---
+Day 3: a quiet day.
+--- market (day 4) ---
+Day 4: the market is open (visit 2).
+--- quiet (day 5) ---
+Day 5: a quiet day.
+--- quiet (day 6) ---
+Day 6: a quiet day.
+--- market (day 7) ---
+Day 7: the market is open (visit 3).
+--- quiet (day 8) ---
+Day 8: a quiet day.
+--- end (day 9) ---
+[stop=finished ending='Done' scenes=9]

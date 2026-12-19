@@ -1,0 +1,9 @@
+--- s (day 1) ---
+One coin and two mice.
+You carry a sword, an hourglass, a map and a unicorn horn.
+Guests: Ann, Bob and Cy. You may go north or east.
+Nobody: []. One name: Ann.
+That is the 1st, 2nd, 3rd, 11th, 12th, 21st, 112th time.
+Numbers: zero, thirteen, forty, ninety-nine, one hundred and one, one thousand two hundred and thirty-four.
+The king nods. The queen does not.
+[stop=finished ending='Done' scenes=1]

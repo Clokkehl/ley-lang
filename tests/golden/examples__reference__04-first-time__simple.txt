@@ -1,0 +1,5 @@
+--- shop (tick 1) ---
+  > Enter the shop
+The bell rings. You have never been here before.
+  > Leave
+[stop=finished ending='Left' scenes=1]

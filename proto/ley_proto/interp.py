@@ -288,6 +288,15 @@ class Config:
         self.units = dict(t.get("units", {}))
         self.start = int(t.get("start", 1))
         self.check_model = d.get("checks", {}).get("model", "linear")
+        lim = d.get("limits", {})
+        # Safety limits. Every one ends in a clear error (or a "runaway" stop), never a hang. Raise them in ley.toml
+        # under [limits] when a game really needs more; there is no built-in ceiling on what a program can compute.
+        self.loop_rounds = int(lim.get("loop_rounds", 100000))
+        self.hub_rounds = int(lim.get("hub_rounds", 500))
+        self.settle_rounds = int(lim.get("settle_rounds", 100))
+        self.call_depth = int(lim.get("call_depth", 200))
+        self.scenes = int(lim.get("scenes", 2000))
+        self.output_chars = int(lim.get("output_chars", 5_000_000))
         self.allow_force = bool(d.get("project", {}).get("allow_force", d.get("allow_force", False)))
 
 
@@ -337,6 +346,8 @@ class Game:
         self.cd = {}                        # cooldown bookkeeping for rules
         self.sched = []                     # things scheduled with `after` / `at`
         self.site_rngs = {}
+        self.depth = 0
+        self.out_chars = 0
         self.sched_seq = 0
         self.temp = []                      # temporary effects (`lasting`, `until`)
         self.rule_names = set()
@@ -490,6 +501,10 @@ class Game:
         self.warnings[(code, msg)] += 1
 
     def say(self, line):
+        self.out_chars += len(line) + 1
+        if self.out_chars > self.cfg.output_chars:
+            raise LeyError(f"the game has printed more than {self.cfg.output_chars} characters; is something repeating? "
+                           f"(raise `output_chars` under [limits] in ley.toml if this is intended)", 0)
         self.out.append(line)
         if self.echo:
             self.echo(line)
@@ -925,7 +940,7 @@ class Game:
                 raise LeyError(f"`{name}(...)` needs a value for `{f.name}`", line)
         return obj
 
-    def call_fn(self, fn, pos, named, fr, line, depth=[0]):
+    def call_fn(self, fn, pos, named, fr, line):
         names = [p.name for p in fn.params]
         if len(pos) > len(names):
             raise LeyError(f"`{fn.name}` takes {len(names)} values but was given {len(pos)}", line)
@@ -938,16 +953,17 @@ class Game:
         missing = [x for x in names if x not in fr.locals]
         if missing:
             raise LeyError(f"`{fn.name}` needs a value for `{missing[0]}`", line)
-        depth[0] += 1
-        if depth[0] > 200:
-            depth[0] = 0
-            raise LeyError(f"`{fn.name}` calls itself too deeply", line)
+        self.depth += 1
+        if self.depth > self.cfg.call_depth:
+            self.depth = 0
+            raise LeyError(f"`{fn.name}` calls itself too deeply ({self.cfg.call_depth} levels; "
+                           f"a game that really needs more can raise `call_depth` under [limits] in ley.toml)", line)
         try:
             self.exec_block(fn.body, fr)
         except ReturnSignal as r:
             return r.value
         finally:
-            depth[0] = max(0, depth[0] - 1)
+            self.depth = max(0, self.depth - 1)
         return None
 
     def method(self, o, name, pos, named, line):
@@ -1120,7 +1136,7 @@ class Game:
                 break
 
     def x_While(self, s, fr):
-        for _ in range(100000):
+        for _ in range(self.cfg.loop_rounds):
             if not self.eval(s.cond, fr):
                 return
             try:
@@ -1129,7 +1145,8 @@ class Game:
                 continue
             except StopSignal:
                 return
-        raise LeyError("this `while` has run 100000 times; does its condition ever become false?", s.line)
+        raise LeyError(f"this `while` has run {self.cfg.loop_rounds} times; does its condition ever become false? "
+                       f"(a game that really needs more can raise `loop_rounds` under [limits] in ley.toml)", s.line)
 
     def x_Stop(self, s, fr):
         raise StopSignal(s.line)
@@ -1266,7 +1283,7 @@ class Game:
             self.in_call = prev
 
     def x_Hub(self, s, fr):
-        for _ in range(500):
+        for _ in range(self.cfg.hub_rounds):
             avail = [o for o in s.options if o.guard is None or self.eval(o.guard, fr)]
             if not avail:
                 raise LeyError("every option of this hub is switched off by its `if`, so the player is stuck", s.line)
@@ -1275,7 +1292,8 @@ class Game:
             k = self.choose_option(texts)
             self.exec_block(avail[k].body, fr)
             self.settle()
-        raise LeyError("this hub has been shown 500 times in a row; is there an option that ends it with `return`?", s.line)
+        raise LeyError(f"this hub has been shown {self.cfg.hub_rounds} times in a row; is there an option that ends it with `return`? "
+                       f"(or raise `hub_rounds` under [limits] in ley.toml)", s.line)
 
     def choose_option(self, texts):
         if self.chooser is None:
@@ -1552,7 +1570,7 @@ class Game:
             return
         self.settling = True
         try:
-            for _ in range(100):
+            for _ in range(self.cfg.settle_rounds):
                 self.expire_untils()
                 fired = self.check_watchers()
                 if not fired:
@@ -1564,11 +1582,19 @@ class Game:
                     else:
                         self.pending.append((ref.priority, len(self.pending), ref, []))
                 self.process_events()
-            raise LeyError("`whenever` triggers keep firing each other (100 rounds); is there a loop?", 0)
+            raise LeyError(f"`whenever` triggers keep firing each other ({self.cfg.settle_rounds} rounds); is there a loop?", 0)
         finally:
             self.settling = False
 
-    def run(self, max_scenes=2000):
+    def run(self, max_scenes=None):
+        import sys
+        sys.setrecursionlimit(max(sys.getrecursionlimit(), 12000))
+        try:
+            return self._run(max_scenes or self.cfg.scenes)
+        except RecursionError:
+            raise LeyError("something is nested too deeply (functions calling each other, or text inside text inside text)", 0) from None
+
+    def _run(self, max_scenes):
         first = True
         self.baseline()
         self.process_events()

@@ -1,0 +1,38 @@
+# A Turing machine with an unbounded tape (a map from position to symbol; a missing cell is blank "_").
+# This one adds one to a binary number: scan to the right end, then carry back to the left.
+rules = {("scan", "0"): ("0", 1, "scan"), ("scan", "1"): ("1", 1, "scan"), ("scan", "_"): ("_", -1, "carry"),
+         ("carry", "1"): ("0", -1, "carry"), ("carry", "0"): ("1", -1, "done"), ("carry", "_"): ("1", -1, "done")}
+inputs = ["1011", "111", "0", "1001111"]
+tape = {}
+head: int = 0
+state = "scan"
+symbol = "_"
+move = ("_", 0, "scan")
+steps: int = 0
+low: int = 0
+high: int = 0
+shown = []
+
+scene run_machine
+  when true
+  for each word in inputs
+    tape = {}
+    shown = []
+    for each i in 0..length(word) - 1
+      tape[i] = word[i]
+    head = 0
+    state = "scan"
+    steps = 0
+    while state != "done"
+      symbol = tape[head] ?? "_"
+      move = rules[state, symbol]
+      tape[head] = move[0]
+      head += move[1]
+      state = move[2]
+      steps += 1
+    low = min(tape.keys())
+    high = max(tape.keys())
+    for each i in low..high
+      shown.append(tape[i] ?? "_")
+    "{word} + 1 = {join(shown, "")} in {steps} steps"
+  finish_game "Halted"

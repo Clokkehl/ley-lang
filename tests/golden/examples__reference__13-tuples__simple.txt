@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+x is 3, y is 4
+[stop=finished ending='Done' scenes=1]

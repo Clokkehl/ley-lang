@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+stack gave two, queue gave Ann; still waiting: 1 and 1
+next in each: one Bo
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Ann 12, Bo 24
+Stunned: Ann 3
+Ann 13
+[stop=finished ending='Done' scenes=1]

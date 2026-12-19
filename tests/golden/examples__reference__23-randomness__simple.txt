@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Two dice: 8.  A coin: true.
+A skill check fails.
+[stop=finished ending='Done' scenes=1]

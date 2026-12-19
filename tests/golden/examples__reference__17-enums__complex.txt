@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+It is locked.
+--- s (tick 2) ---
+It is closed.
+Ann is angry: she wanted it locked.
+[stop=finished ending='Open' scenes=2]

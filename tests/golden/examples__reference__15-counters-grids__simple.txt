@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+red 2, blue 1, green 0; 3 votes
+[stop=finished ending='Done' scenes=1]
