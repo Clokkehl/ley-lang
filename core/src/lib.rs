@@ -7,6 +7,7 @@ pub mod ast;
 pub mod parse;
 pub mod parser;
 pub mod rng;
+pub mod value;
 
 use std::fmt;
 
@@ -14,11 +15,16 @@ use std::fmt;
 pub struct LeyError {
     pub msg: String,
     pub line: usize,
+    /// True for a `MissingError`: something that is not there (`??` and `default=` catch these).
+    pub missing: bool,
 }
 
 impl LeyError {
     pub fn new(msg: impl Into<String>, line: usize) -> Self {
-        LeyError { msg: msg.into(), line }
+        LeyError { msg: msg.into(), line, missing: false }
+    }
+    pub fn missing(msg: impl Into<String>, line: usize) -> Self {
+        LeyError { msg: msg.into(), line, missing: true }
     }
 }
 
@@ -48,4 +54,16 @@ pub fn is_reserved(s: &str) -> bool {
 pub fn check(src: &str) -> R {
     let toks = lexer::tokenize(src)?;
     parser::Parser::new(toks).file()
+}
+
+/// Same verdict as `check`, but through the real parser that builds the syntax tree.
+pub fn check_ast(src: &str) -> R {
+    check(src)?;
+    parse::parse_source(src).map(|_| ())
+}
+
+/// Parse a source file: the strict checker gives the friendly errors first, then the tree is built.
+pub fn parse(src: &str) -> R<Vec<ast::Item>> {
+    check(src)?;
+    parse::parse_source(src)
 }

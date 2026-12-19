@@ -12,13 +12,16 @@ fn main() -> ExitCode {
             std::fs::read_to_string(&path)
         };
         match read {
-            Ok(src) => match ley_core::check(&src) {
+            Ok(src) => {
+            let res = if std::env::var("LEY_AST").is_ok() { ley_core::check_ast(&src) } else { ley_core::check(&src) };
+            match res {
                 Ok(()) => println!("ok    {}", path),
                 Err(e) => {
                     status = ExitCode::from(1);
                     println!("error {}: {}", path, e);
                 }
-            },
+            }
+            }
             Err(e) => {
                 status = ExitCode::from(2);
                 println!("error {}: cannot read: {}", path, e);
