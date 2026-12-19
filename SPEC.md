@@ -548,6 +548,6 @@ All the questions from earlier drafts are settled. The decisions made in the las
 
 - **Relations** keep the `relation` syntax in 6.3. A rule asks about someone's relations through the built-in `related(relation, thing)`, which returns a map of everyone related to that thing and their value, and a `for each` loop over it. No special query syntax.
 - **The `[stats]` format** stays as shown in 8.1. Patterns with `*` (such as `"Npc.*"`) are enough for version 1.
-- **Data structures:** the full set above. Open details are in [STDLIB.md](STDLIB.md) §10.
+- **Data structures:** the full set above. Open details are in [STDLIB.md](STDLIB.md) §14.
 
-Detail-level open items are tracked in [GRAMMAR.md](GRAMMAR.md) §12, [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §11 and [STDLIB.md](STDLIB.md) §10.
+Detail-level open items are tracked in [GRAMMAR.md](GRAMMAR.md) §12, [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §11 and [STDLIB.md](STDLIB.md) §14.

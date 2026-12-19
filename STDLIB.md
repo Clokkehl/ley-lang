@@ -1,6 +1,6 @@
 # Ley: Standard Library (Draft v0.1)
 
-Status: first draft. This version covers **data structures**. Text functions, maths and dice and randomness are still to be written (§9).
+Status: first draft. Covers data structures (§1 to §8), text, maths, dice and randomness, time and relations (§9 to §13).
 
 Everything here is part of the language: no import is needed.
 
@@ -141,15 +141,99 @@ p.y = 7
 
 Use an `entity` for things in the world that rules act on; use a `record` for plain bundles of data (a map coordinate, an inventory entry, a dialogue line).
 
-## 9. Not yet written
+## 9. Text
 
-- **Text functions:** `upper`, `lower`, `length`, `join`, `split`, `replace`, `starts_with`, `trim`, number formatting.
-- **Maths:** `min`, `max`, `clamp`, `abs`, `round`, `floor`, `sum`, and `random_int`.
-- **Dice and randomness:** `roll(2, 6)`, `chance(0.25)`, weighted picks, and which random stream each uses (SPEC §8).
-- **Time:** reading the current tick, day and unit values.
-- **Built-in `related(relation, thing)`** (SPEC §6.3), which returns a map of everyone related to a thing and their value.
+Text is a sequence of characters. Indexes and slices work like lists (`name[0]`, `name[1:4]`). Text cannot be changed in place; every function gives a new value.
 
-## 10. Open questions
+| Function | Does |
+|---|---|
+| `length(s)` | Number of characters. |
+| `upper(s)`, `lower(s)`, `capitalize(s)` | Change case. |
+| `trim(s)` | Remove spaces at both ends. |
+| `replace(s, old, new)` | Replace every occurrence. |
+| `starts_with(s, part)`, `ends_with(s, part)` | Test the beginning or end. |
+| `split(s, sep)` | A list of pieces. `split(s)` splits on spaces. |
+| `join(items, sep)` | Join a list of text with a separator. |
+| `text(x)` | Turn any value into text (`text(5)` is `"5"`). |
+| `int(s)`, `double(s)` | Read a number from text; an error that names the text if it is not a number. |
+| `a + b`, `s * 3` | Join; repeat. |
+| `part in s` | Is `part` somewhere in `s`? |
+
+Numbers shown inside `{ }` are formatted plainly: whole numbers without a point, decimals up to 6 significant digits, `true` and `false` in lower case.
+
+## 10. Maths
+
+| Function | Does |
+|---|---|
+| `min(a, b)`, `max(a, b)` | Smaller or larger. Also work on a list: `max(prices)`. |
+| `clamp(x, low, high)` | Keep `x` between `low` and `high`. |
+| `abs(x)` | Without the minus sign. |
+| `round(x)`, `floor(x)`, `ceil(x)` | Round to the nearest, down, or up. Give an `int`. |
+| `sum(items)` | Add up a list. |
+| `sqrt(x)`, `pow(x, y)` | Square root; power. |
+| `x % y` | Remainder after dividing. |
+
+`/` always gives a `double` (`7 / 2` is `3.5`). To divide and keep a whole number, write `floor(7 / 2)`. Mixing an `int` and a `double` gives a `double`. Dividing by zero is an error that names the line.
+
+## 11. Dice and randomness
+
+All randomness comes from the project seed, in three separate streams (SPEC §8): scene tie-breaks, text variants, and the dice below. Rolling a die never changes which scene is picked.
+
+| Function | Does |
+|---|---|
+| `roll(count, sides)` | Roll `count` dice with `sides` sides and add them: `roll(2, 6)` is 2 to 12. |
+| `random_int(low, high)` | A whole number from `low` to `high`, both included. |
+| `chance(p)` | `true` with probability `p` (`chance(0.25)` is true a quarter of the time). |
+| `weighted_pick(map)` | Pick a key, where each value is its weight: `weighted_pick({"flee": 1, "fight": 3})`. |
+| `xs.pick()`, `s.pick()` | One item from a list or set (STDLIB 3, 5). |
+| `xs.shuffle()` | Shuffle a list in place. |
+
+A skill check, written the plain way:
+
+```
+if roll(2, 6) + skill >= 10
+  "You pick the lock."
+else
+  "The lock holds."
+```
+
+The tester replays dice exactly, so a failed check can be reproduced from the seed.
+
+## 12. Time and relations
+
+**Time** (SPEC §6.1). The current time is read with functions, because it changes.
+
+| Function | Does |
+|---|---|
+| `tick()` | How many ticks have passed (0 at the start). |
+| `elapsed(unit)` | Whole units that have passed: with `week = 7` in `ley.toml`, `elapsed("week")` is `tick() / 7` rounded down. |
+| `every_nth(n)` | `true` on ticks that are a multiple of `n`; handy inside rules. |
+
+**Relations** (SPEC §6.3).
+
+| Function | Does |
+|---|---|
+| `related(relation, thing)` | A map from every other thing on the other side of the relation to its value, for `thing`. |
+| `relation[a, b]` | The value for one pair. |
+
+`related(regard, maren)` returns a map of everyone Maren has a value for, with that value, in a fixed order. Typical use:
+
+```
+for each other, value in related(trust, barkeep).items()
+  if value > 60
+    "{other.name} is someone {barkeep.name} trusts."
+```
+
+For a `symmetric` relation, `related(r, x)` includes everyone `x` is related to either way. For a relation between two different types, `related(r, x)` looks from the first type to the second.
+
+## 13. Conversion and checking
+
+| Function | Does |
+|---|---|
+| `type_of(x)` | The type name as text, for debugging. |
+| `assert(condition, message)` | Stops the game with `message` if the condition is false. Used in tests; the tester reports it. |
+
+## 14. Open questions
 
 1. Whether `sort(by=...)` takes a function or a field name (or both).
 2. Whether a `priority queue` should support changing an item's priority after adding it.
