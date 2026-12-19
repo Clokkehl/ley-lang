@@ -8,3 +8,16 @@ scene gate
       "He grunts."
     "Walk on"
       finish_game "Through the gate"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *label gate
+#   A guard blocks the road.
+#   *choice
+#     #Talk to the guard
+#       He grunts.
+#       *goto gate
+#     #Walk on
+#       *ending

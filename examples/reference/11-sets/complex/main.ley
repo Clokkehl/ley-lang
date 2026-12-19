@@ -15,3 +15,20 @@ scene s
   a.discard(99)                    # fine if missing
   "a is now {a}; one at random: {a.pick()}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment union, intersect, minus: compare variable by variable.
+#   *comment startup.txt: *create a1 true *create a2 true *create a3 true *create a4 false
+#   *comment            *create b1 false *create b2 false *create b3 true *create b4 true
+#   *if (a3 and b3)
+#     3 is in both
+#   *if (a1 and not(b1))
+#     1 is only in a
+#   *ending
+#
+# What differs from Ley:
+#  - A set needs every possible member named in advance. Ley's set can hold anything,
+#    grown while playing.

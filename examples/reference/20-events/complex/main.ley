@@ -39,3 +39,24 @@ scene wait
   when true
   priority 1
   continue
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment every place that 'fires hit' must call these routines by hand, and nothing finds them for you
+#   *comment startup.txt: *create ann_hp 5 *create bo_hp 5
+#   *set ann_hp -2
+#   Ann takes 2.
+#   *set bo_hp -9
+#   Bo takes 9.
+#   *if (bo_hp <= 0)
+#     (everyone looks at Bo)
+#     Bo collapses.
+#     *ending
+#   *ending
+#
+# What differs from Ley:
+#  - Reactions are glued to each call site. If a new rule should react to 'someone
+#    fainted', you hunt down every place it can happen. In Ley you add a rule and nothing
+#    else changes.

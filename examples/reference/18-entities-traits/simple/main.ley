@@ -16,3 +16,14 @@ scene s
   ann.mood += 10
   "{ann.name} now {ann.mood}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create ann_name "Ann" *create ann_mood 50 *create bo_name "Bo" *create bo_mood 20
+#   *comment no 'for each Npc': one line per character
+#   ${ann_name}: ${ann_mood}
+#   ${bo_name}: ${bo_mood}
+#   *set ann_mood +10
+#   *ending

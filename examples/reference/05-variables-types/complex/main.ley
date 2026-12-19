@@ -26,3 +26,37 @@ scene tour
   ann.hp -= 150                           # out of range: the game warns (T010) and keeps going
   "hp is now {ann.hp}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create gold 10  *create silver 10  *create price 2.5
+#   *comment            *create title "Captain"  *create ann_hp 80
+#   *temp total
+#   *temp message
+#   *set total gold + silver
+#   ${title} ${total} coins, price ${price}.
+#   *temp a
+#   *temp b
+#   *set a 3
+#   *set b 4
+#   a=${a} b=${b}
+#   *set gold gold * 2
+#   *set price price * 2
+#   *set message "Gold: " & gold
+#   ${message}
+#   *set ann_hp ann_hp - 150
+#   *comment nothing stops ann_hp going negative; you must clamp it yourself:
+#   *if (ann_hp < 0)
+#     *set ann_hp 0
+#   hp is now ${ann_hp}
+#   *ending
+#
+# What differs from Ley:
+#  - `${ }` prints a variable only, not a sum. So `{gold + silver}` has to become a
+#    `*set` first.
+#  - No ranges. Ley's `int[0..100]` warns you; in ChoiceScript you write the clamp
+#    yourself, every time.
+#  - No tuples or unpacking. `a, b = (3, 4)` is two `*set` lines. Text is joined with
+#    `&`.

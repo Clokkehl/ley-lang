@@ -8,3 +8,15 @@ scene s
   last = items.pop()
   "took {last}; left {items}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create item_1 "sword"  *create item_2 "shield"  *create count 2
+#   *set count +1
+#   *set item_3 "potion"
+#   ${item_1}, ${item_2}, ${item_3}; ${count} things
+#   *comment 'pop' = read the last one, then shrink the count by hand
+#   *set count -1
+#   *ending

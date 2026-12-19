@@ -24,3 +24,24 @@ scene end
   when day >= 16
   "Day {day}: {gold} gold."
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create day 1 *create gold 0
+#   *label wait
+#   *if (day < 16)
+#     Day ${day}, gold ${gold}.
+#     *if (day modulo 5 = 0)
+#       Market day!
+#     *if (day modulo 7 = 0)
+#       *set gold +10
+#     *set day +1
+#     *goto wait
+#   ${gold} gold.
+#   *ending
+#
+# What differs from Ley:
+#  - Weekly and 'every 5 days' events are `modulo` tests you must place yourself; there
+#    is no `every week`.

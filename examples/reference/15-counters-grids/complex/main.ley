@@ -18,3 +18,18 @@ scene s
     board[x, y] += 10
   "corner's neighbours now: {board[1, 0]} {board[0, 1]}; the corner itself: {board[0, 0]}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create cell_0_0 0 *create cell_1_1 0 ... (nine variables for a 3x3 grid)
+#   *set cell_1_1 5
+#   *set cell_0_0 +2
+#   centre ${cell_1_1}, corner ${cell_0_0}
+#   *comment neighbours(), width(), in_bounds(): you work them out with *if on the numbers.
+#   *ending
+#
+# What differs from Ley:
+#  - Every cell is a separate variable you must create ahead of time. A 20 by 20 map
+#    would be 400 `*create` lines.

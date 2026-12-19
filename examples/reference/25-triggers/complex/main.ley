@@ -38,3 +38,32 @@ scene brawl
   "Ann takes a heavy blow."
   ann.hp -= 5
   continue
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment every line that can change hp must be followed by *gosub check. Miss one and the trigger never fires.
+#   *comment startup.txt: *create ann_hp 5 *create bo_hp 5 *create ann_down false *create bo_down false
+#   *set ann_hp -5
+#   *gosub check
+#   *ending
+#   *label check
+#   *if (ann_hp <= 0 and not(ann_down))
+#     *set ann_down true
+#     Ann collapses.
+#     *set bo_hp -5
+#     *gosub check
+#   *if (bo_hp <= 0 and not(bo_down))
+#     *set bo_down true
+#     Bo collapses.
+#     *if (ann_down and bo_down)
+#       Everyone is down.
+#       *ending
+#   *return
+#
+# What differs from Ley:
+#  - The edge ('just became true') is your own flag (`alarmed`), and the 'check again
+#    until calm' loop is you calling `check` from inside `check`.
+#  - This is the biggest gap. In Ley you write the condition once; in ChoiceScript you
+#    thread a check through the whole story.

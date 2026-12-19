@@ -4,3 +4,12 @@ scene s
   when true
   "Hello, {name}. It is {a nice|a grim|a quiet} day."    # {a|b|c} picks one
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create name "Ann"
+#   *rand mood 1 3
+#   Hello, ${name}. It is @{mood a nice|a grim|a quiet} day.
+#   *ending

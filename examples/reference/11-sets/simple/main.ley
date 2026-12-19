@@ -6,3 +6,13 @@ scene s
   seen.add("east")                 # adding twice changes nothing
   "{seen} has {length(seen)}; visited north: {"north" in seen}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create seen_north true  *create seen_south true  *create seen_east false
+#   *set seen_east true
+#   *if (seen_north)
+#     visited north
+#   *ending

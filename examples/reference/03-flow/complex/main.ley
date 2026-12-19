@@ -29,3 +29,38 @@ scene peace
   priority 1
   "The road is quiet."
   finish_game "Peace"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create gold 3
+#   *goto ambush
+#
+#   *label demand
+#   *if (gold < 5)
+#     'That's all?' they sneer, and take it.
+#     *set gold 0
+#     *return
+#   You hand over the gold.
+#   *set gold -5
+#   *return
+#
+#   *label fight
+#   You fight for 3 rounds.
+#   *ending
+#
+#   *label ambush
+#   Bandits leap out of the trees!
+#   *gosub demand
+#   *if (gold = 0)
+#     *goto fight
+#   They let you go.
+#   *finish
+#
+# What differs from Ley:
+#  - `call`/`return` become `*gosub`/`*return`. `force next` is just `*goto` (there
+#    is no 'the game chooses' to override), so it needs no setting.
+#  - `continue` has no meaning (there is no director). `*finish` moves to the next scene
+#    file.
+#  - `finish_game` is `*ending`.

@@ -13,3 +13,34 @@ scene s
       mood += 1
     "Leave"
       finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create mood 3  *create lamp 0  *create bird 0  *create apples 4
+#   *label look
+#   *choice
+#     #Look around
+#       *set lamp (lamp modulo 3) + 1
+#       The lamp @{lamp flickers|dims|goes out}.
+#       *if (bird = 0)
+#         *rand bird 1 2
+#       A bird sings @{bird loudly|softly}.
+#       *if (mood > 5)
+#         Cheerful.
+#       *elseif (mood > 2)
+#         Fine.
+#       *else
+#         Gloomy.
+#       There are ${apples} apples.
+#       *set mood +1
+#       *goto look
+#     #Leave
+#       *ending
+#
+# What differs from Ley:
+#  - Random words need a `*rand` into a number first. `{cycle:...}` is a counter you
+#    update by hand; `{stick:...}` is a number you set once.
+#  - Conditional text chains are `*if/*elseif/*else` blocks, not inline.
+#  - No map lookups or expressions inside text: you copy the value into a variable first.

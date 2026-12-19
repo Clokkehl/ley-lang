@@ -7,3 +7,14 @@ scene s
   gold -= 10               # take away a flat 10
   "{gold}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create gold 200
+#   *set gold %-10
+#   ${gold}
+#   *set gold -10
+#   ${gold}
+#   *ending

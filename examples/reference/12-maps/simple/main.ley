@@ -6,3 +6,13 @@ scene s
   stock["plums"] = 2                              # a new key
   "{stock}   apples: {stock["apples"]}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create stock_apples 3  *create stock_pears 0  *create stock_plums 0
+#   *set stock_pears 5
+#   *set stock_plums 2
+#   apples: ${stock_apples}
+#   *ending

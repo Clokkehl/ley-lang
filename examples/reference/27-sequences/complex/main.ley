@@ -20,3 +20,27 @@ sequence chapter_one
 scene epilogue                          # normal scenes work alongside sequences
   when fire_out
   finish_game "Burned"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment chapter_one.txt
+#   The ferry leaves you at the dock.
+#   *page_break
+#   The inn is warm. Someone hands you a torch.
+#   *label inn
+#   *choice
+#     #Ask about the fire
+#       'Not tonight,' says the innkeeper.
+#       *goto inn
+#     #Go outside
+#       *page_break
+#       The warehouse is burning.
+#       *ending
+#
+# What differs from Ley:
+#  - Linear stories are where ChoiceScript is strongest and simplest. Ley's `sequence` is
+#    for the same job.
+#  - Mixing a fixed chain with scenes that become available by state is where Ley's director
+#    does the work that, in ChoiceScript, is `*goto` logic.

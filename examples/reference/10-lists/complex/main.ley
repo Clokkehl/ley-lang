@@ -24,3 +24,29 @@ scene s
   xs.clear()
   "empty now: {length(xs)}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create x_1 5  *create x_2 3  *create x_3 8  *create n 3
+#   *comment sort, insert, remove, shuffle, pick, slices: each one is a loop you write yourself with *goto.
+#   *comment For example, to find the biggest:
+#   *temp best
+#   *temp i
+#   *set best x_1
+#   *set i 2
+#   *label scan
+#   *if (i <= n)
+#     *if (x_{i} > best)
+#       *set best x_{i}
+#     *set i +1
+#     *goto scan
+#   The biggest is ${best}.
+#   *ending
+#
+# What differs from Ley:
+#  - Every list operation is hand-written. Ley gives you `append`, `sort`, `shuffle`,
+#    `pick`, and so on.
+#  - A fixed set of variables must be created in `startup.txt`: you cannot create more at
+#    run time, so the 'list' has a maximum size.

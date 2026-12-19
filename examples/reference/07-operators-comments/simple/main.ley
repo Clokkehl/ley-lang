@@ -8,3 +8,13 @@ scene s
   "{a > b} {a == b} {a != b}"
   "A # inside quotes is just a character."
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create a 7   *create b 2
+#   *temp sum
+#   *set sum a + b
+#   ${sum}
+#   *comment (${a - b} would NOT be allowed: ${ } holds one variable, so every sum is set first)

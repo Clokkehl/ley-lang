@@ -13,3 +13,12 @@ scene s
   trust[ann, bo] += 20
   "Ann trusts Bo: {trust[ann, bo]}. Bo trusts Ann: {trust[bo, ann]}."     # not the same
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create trust_ann_bo 50  *create trust_bo_ann 50
+#   *set trust_ann_bo +20
+#   Ann trusts Bo: ${trust_ann_bo}. Bo trusts Ann: ${trust_bo_ann}.
+#   *ending

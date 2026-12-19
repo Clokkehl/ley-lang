@@ -10,3 +10,13 @@ scene arrive
   when day >= 4
   "You arrive on day {day}."
   finish_game "Arrived"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create day 1
+#   You set out on day ${day}.
+#   *set day +3
+#   You arrive on day ${day}.
+#   *ending

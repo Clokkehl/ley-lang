@@ -13,3 +13,15 @@ scene s
   "swapped {swap(spot)}"
   "{labels[spot]} at {spot}  same? {spot == (3, 4)}"   # tuples compare by value
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create spot_x 3  *create spot_y 4
+#   *if (spot_x = 3 and spot_y = 4)
+#     treasure at (${spot_x}, ${spot_y})
+#   *ending
+#
+# What differs from Ley:
+#  - No grouping, no unpacking, no tuple keys. Every pair is two names.

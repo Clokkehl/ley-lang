@@ -7,3 +7,13 @@ scene s
   votes.add("blue")
   "red {votes.count("red")}, blue {votes.count("blue")}, green {votes.count("green")}; {votes.total()} votes"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create votes_red 0 *create votes_blue 0
+#   *set votes_red +2
+#   *set votes_blue +1
+#   red ${votes_red}, blue ${votes_blue}
+#   *ending

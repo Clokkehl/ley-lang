@@ -18,3 +18,20 @@ scene s
     "never"
   "{25%} {25% of 8} {gold * 10%}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment %- takes a share of what you have (like Ley's -=10%).
+#   *comment %+ moves you that share of the way to 100 (NOT 'add 10% of the current value'), so it is for 0-100 stats only.
+#   *comment startup.txt: *create gold 200 *create hp 80 *create base 40
+#   *set gold %-33
+#   *set hp hp - (base * 50 / 100)
+#   ${gold} ${hp}
+#   *ending
+#
+# What differs from Ley:
+#  - `%-` matches Ley's `-= 10%`; `%+` does not match `+= 10%`. Fairmath adds a share of
+#    the *remaining distance to 100*, so it only makes sense on 0-100 stats.
+#  - `50% of base` and `chance(25%)` are written out with arithmetic and `*rand`.

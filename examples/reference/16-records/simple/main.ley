@@ -9,3 +9,12 @@ scene s
   p.y = 7
   "p is ({p.x}, {p.y})"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create p_x 3  *create p_y 0
+#   *set p_y 7
+#   p is (${p_x}, ${p_y})
+#   *ending

@@ -16,3 +16,15 @@ scene bye
   when true
   priority 1
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *label ring
+#   Someone pulls the lever.
+#   *gosub siren
+#   *ending
+#   *label siren
+#   (the siren wails)
+#   *return

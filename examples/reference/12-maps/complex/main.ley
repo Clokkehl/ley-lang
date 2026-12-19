@@ -15,3 +15,18 @@ scene s
   stock.discard("grapes")                         # fine if missing
   "{length(stock)} kinds left"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create stock_apples 3 *create stock_pears 0 *create stock_plums 7
+#   *temp total
+#   *set total stock_apples + stock_pears + stock_plums
+#   ${total} items in all.
+#   *comment no keys(), no merge, no 'has this key': you must know the keys when you write the game.
+#   *ending
+#
+# What differs from Ley:
+#  - Keys must be known when you write the game. In Ley a key can be anything, created at
+#    run time (an NPC name, an item the player found).

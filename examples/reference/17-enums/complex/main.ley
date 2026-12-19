@@ -28,3 +28,23 @@ scene s
     "{ann.name} is {ann.mood}: she wanted it locked."
     finish_game "Open"
   continue
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create door "locked"  *create mood "calm"
+#   *if (door = "locked")
+#     It is locked.
+#     *set door "closed"
+#   *elseif (door = "closed")
+#     It is closed.
+#     *set door "open"
+#   *if (door = "open")
+#     *set mood "angry"
+#     Ann is ${mood}: she wanted it locked.
+#   *ending
+#
+# What differs from Ley:
+#  - A typo (`"lockd"`) is not caught. Ley's enum names are checked, and 'did you mean'
+#    helps.

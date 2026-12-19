@@ -35,3 +35,29 @@ scene done
   "{join(log, ", ")}"
   "fern {fern.height}, moss {moss.height}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create fern 0 *create moss 0 *create day 1
+#   *label wait
+#   *if (day < 5)
+#     *gosub tick
+#     *goto wait
+#   fern ${fern}, moss ${moss}
+#   *ending
+#   *label tick
+#   *set day +1
+#   *comment 'priority' is the order you write these in; 'every 2 days' is a modulo test:
+#   *set fern +1
+#   *set moss +1
+#   *if (day modulo 2 = 0)
+#     second
+#   *return
+#
+# What differs from Ley:
+#  - You must remember to call `tick` at every place time passes. Miss one and the world
+#    quietly stops. In Ley the game calls every rule for you, and every `takes` advances
+#    time.
+#  - Per-character rules are repeated for each character.

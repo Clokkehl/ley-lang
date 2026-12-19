@@ -20,3 +20,33 @@ scene market
 scene haggle                                   # a scene a choice can call
   "The seller sighs and drops the price."
   gold += 1
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create gold 5
+#   *label market
+#   The market is loud.
+#   *choice
+#     *if (gold >= 2) #Buy bread (2 gold)
+#       *set gold -2
+#       You eat. ${gold} gold left.
+#       *goto market
+#     #Haggle
+#       *comment no hint text and no time cost; just do it
+#       The seller sighs and drops the price.
+#       *set gold +1
+#       *goto market
+#     *if (gold < 2) #Leave with empty pockets
+#       *ending
+#     #Leave
+#       *ending
+#
+# What differs from Ley:
+#  - Coming back to the menu is a manual `*goto`. Forget it and the story falls into the
+#    next option's text; this is the classic ChoiceScript bug that Ley's hub avoids.
+#  - Hiding an option with `*if (...) #Option` works the same way. `*selectable_if` shows
+#    it greyed out instead (Ley can do that later).
+#  - `hint` and per-choice time cost have no equivalent. Flavour text has to go into the
+#    option's own text.

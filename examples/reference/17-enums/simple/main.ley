@@ -8,3 +8,14 @@ scene s
   today = rainy
   "Now it is {today}."
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create today "sunny"
+#   *if (today = "sunny")
+#     Sun.
+#   *set today "rainy"
+#   Now it is ${today}.
+#   *ending

@@ -11,3 +11,13 @@ done: bool = false
 scene escape
   when done
   finish_game "Out"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   You wake to the smell of smoke.
+#   *page_break
+#   The door is warm to the touch.
+#   *page_break
+#   *ending

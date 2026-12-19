@@ -13,3 +13,21 @@ scene done
   when day >= 4
   "Finally: hunger {hunger}."
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create hunger 0  *create day 1
+#   *label wait
+#   *if (day < 4)
+#     Day ${day}, hunger ${hunger}.
+#     *gosub tick
+#     *goto wait
+#   Finally: hunger ${hunger}.
+#   *ending
+#
+#   *label tick
+#   *set day +1
+#   *set hunger +1
+#   *return

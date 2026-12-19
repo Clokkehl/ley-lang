@@ -2,3 +2,17 @@ scene s
   when true
   "You have {gold} gold. (`gold` is declared in world.ley.)"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt
+#   *create gold 10
+#   *scene_list
+#     startup
+#     story
+#
+#   *comment story.txt
+#   You have ${gold} gold.
+#   *ending

@@ -18,3 +18,17 @@ scene the_end
   when true
   priority 1
   finish_game "Flow"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *goto start
+#   *label greet
+#   Hello from a called routine.
+#   *return
+#   *label start
+#   Before the call.
+#   *gosub greet
+#   After the call.
+#   *finish

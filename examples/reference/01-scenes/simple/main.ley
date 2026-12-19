@@ -3,3 +3,10 @@ scene hello
   when true
   "Hello, traveller."
   finish_game "The End"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   Hello, traveller.
+#   *ending

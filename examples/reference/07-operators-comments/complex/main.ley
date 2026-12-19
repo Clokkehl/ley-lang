@@ -13,3 +13,26 @@ scene s
   "percent: {50% of 80}  {10%}"                   # 10% is the number 0.1
   "maths: {min(a, b)} {max(a, b)} {abs(0 - a)} {floor(a / b)} {round(2.5)}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create a 7  *create b 2
+#   *temp line
+#   *temp r
+#   *set line "ab" & "ab" & "!"
+#   ${line}
+#   *if (length(line) > 2 and not(b > 5))
+#     logic: yes
+#   *set r a modulo b
+#   remainder ${r}
+#   *comment no 'in' operator, no slices, no min/max/abs: write the comparison out, or use *if
+#   *ending
+#
+# What differs from Ley:
+#  - Maths inside text isn't allowed; everything goes through a variable.
+#  - No `in`, slices, or `min`/`max`/`abs`/`floor`. You write the `*if`. ChoiceScript
+#    does have `round`, `length`, and `modulo`.
+#  - Comments can't follow code on the same line. Ley allows `# like this` after any
+#    line.

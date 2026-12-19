@@ -15,3 +15,27 @@ scene daylight
   when visits >= 3
   "Daylight."
   finish_game "Out"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create visits 0   *create seen_cave false   *create seen_drip false
+#   *label cave
+#   *if (visits < 3)
+#     *if (seen_cave)
+#       You know this cave now.
+#     *else
+#       Your first time in the cave. It is dark.
+#       *set seen_cave true
+#     *set visits +1
+#     *if (not(seen_drip))
+#       (Something drips, somewhere.)
+#       *set seen_drip true
+#     *goto cave
+#   Daylight.
+#   *ending
+#
+# What differs from Ley:
+#  - Every 'only once' spot needs its own named flag, created in `startup.txt`. Ley keeps the
+#    hidden flag for you (and saves it).

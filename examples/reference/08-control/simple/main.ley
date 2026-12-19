@@ -18,3 +18,26 @@ scene s
     else
       "other"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create n 5  *create total 0  *create i 1
+#   *if (n > 3)
+#     big
+#   *else
+#     small
+#   *label sum
+#   *if (i <= 3)
+#     *set total +i
+#     *set i +1
+#     *goto sum
+#   total ${total}
+#   *if (n = 1)
+#     tiny
+#   *elseif (n = 5)
+#     five
+#   *else
+#     other
+#   *ending

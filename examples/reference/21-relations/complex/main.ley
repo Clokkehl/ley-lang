@@ -23,3 +23,20 @@ scene s
     if value
       "Bo is friends with {other.name}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment Three people = 6 trust variables and 3 friendship variables, each set twice if mutual.
+#   *comment startup.txt: *create trust_ann_bo 80 *create trust_ann_cy 10 *create friends_ann_bo true *create friends_bo_ann true
+#   *if (friends_bo_ann)
+#     Ann is Bo's friend.
+#   Ann trusts Bo: ${trust_ann_bo}
+#   Ann trusts Cy: ${trust_ann_cy}
+#   *comment 'everyone Ann has a value for' (related) needs one line per person.
+#   *ending
+#
+# What differs from Ley:
+#  - Pairs grow with the square of the cast. Ten characters is 90 variables. Ley's
+#    relation is one line.

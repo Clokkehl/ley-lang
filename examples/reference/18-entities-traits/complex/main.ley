@@ -31,3 +31,24 @@ scene s
   for each n in Npc                        # a Guard and a Captain are still Npcs
     "{n.name} has strength {n.strength}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment A Guard 'is a' Npc and 'has' Armed: copy the same variables and the same code for every character.
+#   *comment startup.txt: *create rex_strength 4 *create rex_damage 3 *create mara_strength 4 *create mara_damage 6
+#   *gosub attack_rex
+#   *gosub attack_mara
+#   *ending
+#   *label attack_rex
+#   Rex hits for ${rex_strength + rex_damage}.
+#   *return
+#   *label attack_mara
+#   Mara hits for ${mara_strength + mara_damage}.
+#   *return
+#
+# What differs from Ley:
+#  - No reuse. Ley's `trait Armed` is written once and applies to every kind that has it.
+#    In ChoiceScript the same logic is copied for each character (and `${a + b}` still isn't
+#    allowed in text; use a `*set`).

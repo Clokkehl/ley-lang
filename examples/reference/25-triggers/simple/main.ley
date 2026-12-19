@@ -13,3 +13,21 @@ scene hit
 scene end
   when hp <= 0
   finish_game "Down"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create hp 3  *create alarmed false
+#   *label hit
+#   *if (hp > 0)
+#     You take a hit.
+#     *set hp -2
+#     *gosub check
+#     *goto hit
+#   *ending
+#   *label check
+#   *if (hp <= 0 and not(alarmed))
+#     (alarm) hp has hit zero!
+#     *set alarmed true
+#   *return

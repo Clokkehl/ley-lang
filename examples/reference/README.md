@@ -8,6 +8,8 @@ python3 proto/ley.py run examples/reference/25-triggers/complex
 python3 tools/run_reference.py            # checks all of them: parse, play to an ending, replay identically
 ```
 
+Every example file ends with a comment block showing the same thing in ChoiceScript (untested, from its documented syntax; where ChoiceScript has no equivalent, it says so).
+
 Each folder is a whole project (every `.ley` file in it belongs together). The comments in the files explain each line. Read the **simple** one first.
 
 | # | Feature | What it shows |

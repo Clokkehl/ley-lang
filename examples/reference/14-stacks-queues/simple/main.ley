@@ -14,3 +14,19 @@ scene s
   "stack gave {a}, queue gave {b}; still waiting: {length(undo)} and {length(line)}"
   "next in each: {undo.peek()} {line.peek()}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment A stack: push = count+1 then store; pop = read then count-1.
+#   *comment startup.txt: *create undo_1 "" *create undo_2 "" *create undo_n 0
+#   *set undo_n +1
+#   *set undo_1 "one"
+#   *set undo_n +1
+#   *set undo_2 "two"
+#   *temp top
+#   *set top undo_{undo_n}
+#   *set undo_n -1
+#   stack gave ${top}
+#   *ending

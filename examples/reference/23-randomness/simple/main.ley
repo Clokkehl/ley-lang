@@ -6,3 +6,13 @@ scene s
   else
     "A skill check fails."
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *temp total
+#   *rand a 1 6
+#   *rand b 1 6
+#   *set total a + b
+#   Two dice: ${total}

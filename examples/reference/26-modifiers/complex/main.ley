@@ -35,3 +35,29 @@ scene s
   stunned = false
   "Ann {ann.speed}"                       # 13: (11 + 2)
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create ann_speed 10 *create bo_speed 10 *create stunned false *create blessed true *create hasted true
+#   *gosub refresh
+#   Ann ${ann_now}, Bo ${bo_now}
+#   *ending
+#   *label refresh
+#   *set ann_now ann_speed
+#   *set bo_now bo_speed
+#   *if (blessed)
+#     *set ann_now +2
+#     *set bo_now +2
+#   *if (hasted)
+#     *set bo_now bo_now * 2
+#   *if (stunned)
+#     *set ann_now 1
+#   *return
+#
+# What differs from Ley:
+#  - Two variables per stat (base and effective) and a `refresh` routine you must call
+#    after every change, and the order of effects is the order you wrote the `*if`s.
+#  - In Ley everything that reads `speed` sees the modified value, and there is nothing to
+#    refresh.

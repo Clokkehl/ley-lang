@@ -27,3 +27,35 @@ scene idle
   priority 1            # lowest: only plays when nothing better is possible
   "Nothing much happens."
   continue
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt has: *create day 0
+#   *goto morning
+#
+#   *label weather
+#   *params sky degrees
+#   The sky is ${sky} and it is ${degrees} degrees.
+#   *return
+#
+#   *label morning
+#   A bright morning.
+#   *gosub weather "sunny" 20
+#   *gosub weather "snowy" 4
+#   *set day 1
+#   *goto evening
+#
+#   *label evening
+#   Evening falls.
+#   *ending
+#
+# What differs from Ley:
+#  - No scene picking. Ley chooses the best scene whose `when` is true. ChoiceScript runs
+#    exactly what is written, top to bottom, and jumps with `*goto`. A `priority` or an
+#    `idle` fallback has to be written out as `*if` chains.
+#  - `once` and `takes` do not exist; use a flag variable and a counter you update
+#    yourself.
+#  - Scenes with values are `*label` + `*params` + `*gosub` (above). They live in the
+#    same file or in another with `*gosub_scene`.

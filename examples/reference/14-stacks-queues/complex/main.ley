@@ -22,3 +22,15 @@ scene s
     "then: {job}"
   "stack empty? {empty.is_empty()}  popping it with a default: {empty.pop_or(0)}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment A queue or a priority queue is the same idea with shifting or searching, written by hand.
+#   *comment There is no practical way to do a priority queue in ChoiceScript.
+#   *ending
+#
+# What differs from Ley:
+#  - A fixed maximum size (the number of variables you created).
+#  - Priority queues are out of reach in practice.

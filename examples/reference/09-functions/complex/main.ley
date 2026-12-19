@@ -15,3 +15,27 @@ scene s
   when true
   "5! = {fact(5)}   {describe(fact(5))}   {add_all([1, 2, 3], bonus=10)}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create result 0  *create word ""
+#   *gosub fact 5
+#   5! = ${result}
+#   *ending
+#
+#   *label fact
+#   *params n
+#   *comment recursion is allowed, but there is no return value, so this takes care:
+#   *if (n <= 1)
+#     *set result 1
+#     *return
+#   *gosub fact (n - 1)
+#   *set result n * result
+#   *return
+#
+# What differs from Ley:
+#  - No return values. `describe(x)` returning text has to set a global and read it
+#    afterwards.
+#  - Parameters are untyped, as in Ley's optional typing, but nothing checks them.

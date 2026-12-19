@@ -16,3 +16,17 @@ scene s
   lines[0].mood = 5
   "{lines[0].speaker}'s mood is now {lines[0].mood}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment A list of three lines of dialogue = 3 x (speaker, words, mood) variables, written out by hand:
+#   *comment startup.txt: *create line1_speaker "Ann" *create line1_words "Hello" *create line1_mood 0
+#   *comment            *create line2_speaker "Bo"  *create line2_words "Hi there" *create line2_mood 2
+#   ${line1_speaker}: ${line1_words}
+#   ${line2_speaker}: ${line2_words}
+#   *ending
+#
+# What differs from Ley:
+#  - No grouping. The more things you track, the longer `startup.txt` gets.

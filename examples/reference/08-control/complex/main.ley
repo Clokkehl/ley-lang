@@ -20,3 +20,34 @@ scene s
     else
       "not ten"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment No maps or lists, so 'for each item' means writing each one out:
+#   *comment startup.txt: *create bread 2  *create ale 3  *create pie 5  *create bill 0
+#   *gosub rate "bread" bread
+#   *gosub rate "ale" ale
+#   *gosub rate "pie" pie
+#   *set bill bread + ale + pie
+#   *if (bill = 10)
+#     exactly ten
+#   *else
+#     not ten
+#   *ending
+#
+#   *label rate
+#   *params item cost
+#   *if (cost >= 5)
+#     ${item}: expensive
+#   *elseif (cost >= 3)
+#     ${item}: fair
+#   *else
+#     ${item}: cheap
+#   *return
+#
+# What differs from Ley:
+#  - `for each` does not exist. Loops over several things are repeated lines, or a
+#    counter plus `*goto`. Ley's `for each` over a kind of thing has no equivalent at all.
+#  - `match` is `*elseif` chains.

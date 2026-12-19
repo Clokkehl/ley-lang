@@ -5,3 +5,17 @@ scene s
   when true
   "{double_it(21)}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create result 0
+#   *gosub double_it 21
+#   ${result}
+#   *ending
+#
+#   *label double_it
+#   *params n
+#   *set result n * 2
+#   *return

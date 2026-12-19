@@ -13,3 +13,23 @@ scene s
   cold = false
   "speed {speed}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create speed 10  *create cold false  *create speed_now 10
+#   *gosub refresh
+#   speed ${speed_now}
+#   *set cold true
+#   *gosub refresh
+#   speed ${speed_now}
+#   *set cold false
+#   *gosub refresh
+#   speed ${speed_now}
+#   *ending
+#   *label refresh
+#   *set speed_now speed
+#   *if (cold)
+#     *set speed_now speed / 2
+#   *return

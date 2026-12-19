@@ -13,3 +13,26 @@ scene s
   "A 25% chance, ten times: {chance(25%)} {chance(25%)} {chance(25%)} {chance(25%)} {chance(25%)}"
   "Variants use their own stream, so adding one does not change the dice: {a|b|c}"
   finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment startup.txt: *create roll 0
+#   *rand roll 1 100
+#   *if (roll <= 25)
+#     The 25% chance came up.
+#   *comment weighted picks: roll 1-10, then <=6 calm, <=9 angry, else silly.
+#   *rand roll 1 10
+#   *if (roll <= 6)
+#     The goblin is calm.
+#   *elseif (roll <= 9)
+#     The goblin is angry.
+#   *else
+#     The goblin is silly.
+#   *ending
+#
+# What differs from Ley:
+#  - No seed. Ley's `seed` makes a game reproducible, which is what makes testing and bug
+#    reports possible.
+#  - No shuffle, pick, or weighted pick: done by hand with number ranges.
