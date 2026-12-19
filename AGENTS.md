@@ -43,7 +43,7 @@ There are two parsers on purpose (`tools/check_grammar.py` and `proto/ley_proto/
 
 ## The checklist for adding a language feature
 
-1. Add the syntax to `tools/check_grammar.py` (validator) and `proto/ley_proto/parser.py` + `ast.py` (real parser).
+1. Add the syntax to `tools/check_grammar.py` (validator), `core/src/parser.rs` (its Rust port, kept identical) and `proto/ley_proto/parser.py` + `ast.py` (real parser).
 2. Add the behaviour to `proto/ley_proto/interp.py`; update `analysis.py` (`walk`, `exprs_in`, `stmt_exprs`, `write_keys`) so the graph and the lints see it.
 3. Add GOOD and BAD cases to `selftest()` in `tools/check_grammar.py`.
 4. Add a **simple and a complex** example under `examples/reference/NN-name/`, each ending with a `# THE SAME THING IN ChoiceScript (...)` comment block (the complex one also has a "What differs from Ley" list). Add the row to `examples/reference/README.md`.
@@ -70,7 +70,7 @@ python3 proto/ley.py test PROJECT --goal ending:NAME   # search the player's cho
 - There is no automatic number-to-text conversion; use `{x}` in text or `text(x)`.
 - Entities are declared `entity Name`, instances `Name inst` with indented values. Rules: `rule name` then `every day` then an indented body.
 - A hub repeats until an option ends the scene (`return`), `continue`s, or finishes the game.
-- Python prototype now; Rust core, bytecode VM and WASM later.
+- Python prototype is the reference; the Rust core (`core/`, see `core/README.md`) has stage 1 done (lexer and checking parser, proven identical to `tools/check_grammar.py` by `run_tests.py rust`). Any grammar change must be made in BOTH checkers (Python and Rust) or the `rust` suite fails.
 
 ## Determinism rules (the language must be deterministic first)
 

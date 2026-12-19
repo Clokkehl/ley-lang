@@ -13,6 +13,7 @@ Suites:
   fuzz       damaged copies of every example must give a clean error or finish, never crash or hang
   differential the plain grammar checker and the interpreter's parser must agree on every damaged copy too
   limits     the safety limits must stop runaway programs with a clear message
+  rust       the Rust parser (core/) gives the same verdict and message as the Python checker on every input
   tools      `ley format` is stable and meaning-preserving, `ley fix` keeps behaviour, `import` is safe
   bench      a big simulation must finish inside a time budget
 """
@@ -477,8 +478,70 @@ def suite_tools():
     return bad, f"{n} checks"
 
 
+def rust_binary():
+    exe = os.path.join(ROOT, "core", "target", "release", "ley-check")
+    if os.path.exists(exe):
+        return exe
+    try:
+        r = subprocess.run(["cargo", "build", "--release", "--quiet"], cwd=os.path.join(ROOT, "core"), capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+    return exe if r.returncode == 0 and os.path.exists(exe) else None
+
+
+def suite_rust(per_file=40):
+    """The Rust parser (core/) must give the same verdict AND the same message as tools/check_grammar.py on every input."""
+    import tempfile
+    exe = rust_binary()
+    if exe is None:
+        print("  SKIPPED: cargo is not available or the Rust core did not build")
+        return 0, "skipped"
+    rng = random.Random(4242)
+    corpus = []
+    for p in glob.glob(os.path.join(ROOT, "examples", "**", "*.ley"), recursive=True) + glob.glob(os.path.join(ROOT, "tests", "**", "*.ley"), recursive=True):
+        corpus.append(open(p, encoding="utf-8").read())
+    corpus += list(check_grammar.GOOD.values()) + [v[0] for v in check_grammar.BAD.values()]
+    base = list(corpus)
+    for src in base:
+        for _ in range(per_file // 8 if len(src) < 400 else per_file // 4):
+            m = src
+            for _k in range(rng.randrange(1, 4)):
+                m = mutate(m, rng)
+            corpus.append(m)
+    tmp = tempfile.mkdtemp()
+    paths = []
+    for n, src in enumerate(corpus):
+        fp = os.path.join(tmp, f"c{n}.ley")
+        with open(fp, "w", encoding="utf-8", newline="") as f:
+            f.write(src)
+        paths.append(fp)
+    bad = 0
+    for a in range(0, len(paths), 400):
+        chunk = paths[a:a + 400]
+        r = subprocess.run([exe] + chunk, capture_output=True, text=True)
+        lines = r.stdout.splitlines()
+        if len(lines) != len(chunk):
+            print(f"  FAIL the Rust checker printed {len(lines)} lines for {len(chunk)} files")
+            bad += 1
+            continue
+        for fp, line in zip(chunk, lines):
+            try:
+                check_grammar.check(open(fp, encoding="utf-8", newline="").read())
+                want = f"ok    {fp}"
+            except LeyError as e:
+                want = f"error {fp}: {e}"
+            if want != line:
+                bad += 1
+                if bad <= 8:
+                    keep = f"/tmp/ley-rust-diff-{bad}.ley"
+                    open(keep, "w", encoding="utf-8", newline="").write(open(fp, encoding="utf-8", newline="").read())
+                    print(f"  FAIL python says `{want[len(fp) + 7:] if want.startswith('error') else 'ok'}`, rust says "
+                          f"`{line[len(fp) + 7:] if line.startswith('error') else 'ok'}` (saved {keep})")
+    return bad, f"{len(corpus)} inputs agree between Python and Rust"
+
+
 SUITES = {"golden": suite_golden, "turing": suite_turing, "determinism": suite_determinism, "errors": suite_errors,
-          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "tools": suite_tools, "bench": suite_bench}
+          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "tools": suite_tools, "rust": suite_rust, "bench": suite_bench}
 
 
 def main():

@@ -1,0 +1,23 @@
+//! `ley-check FILE...`: check Ley files against the grammar. Output matches `tools/check_grammar.py`:
+//! `ok    PATH` or `error PATH: line N: message`. Exit status 1 if any file is invalid.
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let mut status = ExitCode::SUCCESS;
+    for path in std::env::args().skip(1) {
+        match std::fs::read_to_string(&path) {
+            Ok(src) => match ley_core::check(&src) {
+                Ok(()) => println!("ok    {}", path),
+                Err(e) => {
+                    status = ExitCode::from(1);
+                    println!("error {}: {}", path, e);
+                }
+            },
+            Err(e) => {
+                status = ExitCode::from(2);
+                println!("error {}: cannot read: {}", path, e);
+            }
+        }
+    }
+    status
+}

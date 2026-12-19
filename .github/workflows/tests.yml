@@ -12,6 +12,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Rust core (build and unit tests)
+        run: cargo test --release --manifest-path core/Cargo.toml
       - name: Grammar checker self-test
         run: python3 -I tools/check_grammar.py --selftest
       - name: Reference examples (parse, run, replay, hash-seed stability)

@@ -1,0 +1,16 @@
+[package]
+name = "ley-core"
+version = "0.0.1"
+edition = "2021"
+license = "Apache-2.0"
+description = "The Ley compiler core (work in progress): lexer and parser, validated against the Python reference."
+
+[lib]
+name = "ley_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ley-check"
+path = "src/main.rs"
+
+[dependencies]
