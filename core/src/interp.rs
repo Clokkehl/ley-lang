@@ -170,11 +170,26 @@ pub struct Game {
 }
 
 pub fn pyrepr_str(s: &str) -> String {
-    if s.contains('\'') && !s.contains('"') {
-        format!("\"{}\"", s)
-    } else {
-        format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
+    let dq = s.contains('\'') && !s.contains('"');
+    let q = if dq { '"' } else { '\'' };
+    let mut out = String::new();
+    out.push(q);
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == q => {
+                out.push('\\');
+                out.push(c);
+            }
+            c if (c as u32) < 0x20 || c as u32 == 0x7f => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c => out.push(c),
+        }
     }
+    out.push(q);
+    out
 }
 
 fn num_f(n: &Num) -> f64 {
@@ -577,12 +592,12 @@ impl Game {
         }
         if let Some(o) = &fr.self_obj {
             if let Some(v) = o.get(name) {
-                return Ok(self.modded((o.id(), name.to_string()), v));
+                return self.modded((o.id(), name.to_string()), v);
             }
         }
         if let Some(v) = self.globals.get(name) {
             let v = v.clone();
-            return Ok(self.modded((0, name.to_string()), v));
+            return self.modded((0, name.to_string()), v);
         }
         if let Some(v) = self.enum_vals.get(name) {
             return Ok(v.clone());
@@ -759,22 +774,19 @@ impl Game {
     }
 
     // ---------------------------------------------------------- modifiers
-    pub fn modded(&mut self, key: (usize, String), base: Value) -> Value {
+    pub fn modded(&mut self, key: (usize, String), base: Value) -> X<Value> {
         if (self.modifiers.is_empty() && self.temp.is_empty()) || self.raw > 0 {
-            return base;
+            return Ok(base);
         }
         if self.eff_dirty {
-            if self.recompute_effects().is_err() {
-                // an error inside a modifier is reported when it is next evaluated on its own
-                self.eff_dirty = false;
-            }
+            self.recompute_effects()?;
         }
         let ops = match self.eff.get(&key) {
             Some(o) if !o.is_empty() => o.clone(),
-            _ => return base,
+            _ => return Ok(base),
         };
         if !matches!(base, Value::Int(_) | Value::Float(_) | Value::Pct(_)) {
-            return base;
+            return Ok(base);
         }
         let mut v = base.clone();
         for (op, val, pct) in ops {
@@ -794,7 +806,7 @@ impl Game {
         if let (Value::Int(_), Value::Float(f)) = (&base, &v) {
             v = Value::Int(round_half_away(*f));
         }
-        v
+        Ok(v)
     }
 
     pub fn recompute_effects(&mut self) -> X<()> {
@@ -1045,7 +1057,7 @@ impl Game {
             Value::Happening(k, n) => self.happening_attr(k, n, name, line),
             Value::Obj(ob) => {
                 if let Some(v) = ob.get(name) {
-                    return Ok(self.modded((ob.id(), name.to_string()), v));
+                    return self.modded((ob.id(), name.to_string()), v);
                 }
                 if PRONOUN_ATTRS.contains(&name.to_lowercase().as_str()) {
                     return self.pronoun(ob, name, line);

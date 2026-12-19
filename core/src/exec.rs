@@ -209,7 +209,17 @@ impl Game {
     pub fn exec_block(&mut self, stmts: &Block, fr: &mut Frame) -> X<()> {
         for s in stmts.iter() {
             self.eff_dirty = true;
-            self.exec(s, fr)?;
+            match self.exec(s, fr) {
+                Ok(()) => {}
+                Err(Sig::Err(mut e)) => {
+                    let ln = stmt_line(s);
+                    if e.line == 0 && ln != 0 {
+                        e.line = ln; // an error raised without a position points at this statement
+                    }
+                    return Err(Sig::Err(e));
+                }
+                Err(other) => return Err(other),
+            }
         }
         Ok(())
     }
@@ -1203,3 +1213,23 @@ pub fn set_index(o: &Value, k: Value, v: Value, line: usize) -> X<()> {
 
 #[allow(dead_code)]
 fn unused(_: HashMap<u8, u8>) {}
+
+fn expr_line(e: &Expr) -> usize {
+    match e {
+        Expr::Name(_, l) | Expr::Attr(_, _, l) | Expr::Index(_, _, l) | Expr::Slice(_, _, _, l) | Expr::Call(_, _, l) => *l,
+        Expr::Bin(_, _, _, l) | Expr::Neg(_, l) | Expr::Not(_, l) | Expr::Compare(_, _, _, l) | Expr::Range(_, _, l) | Expr::PctOf(_, _, l) => *l,
+        _ => 0,
+    }
+}
+
+fn stmt_line(s: &Stmt) -> usize {
+    match s {
+        Stmt::Narrate(t) | Stmt::Todo(t) => t.line,
+        Stmt::Assign(a) => a.line,
+        Stmt::ExprStmt(e) => expr_line(e),
+        Stmt::CallScene { line, .. } | Stmt::Fire { line, .. } | Stmt::Force { line, .. } | Stmt::Takes { line, .. } => *line,
+        Stmt::ForEach { line, .. } | Stmt::Hub { line, .. } | Stmt::After { line, .. } | Stmt::GainItem { line, .. } => *line,
+        Stmt::Repeat { line, .. } | Stmt::While { line, .. } => *line,
+        _ => 0,
+    }
+}

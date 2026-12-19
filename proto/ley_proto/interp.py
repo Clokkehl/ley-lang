@@ -976,7 +976,13 @@ class Game:
     def method(self, o, name, pos, named, line):
         fn = METHODS.get((type(o).__name__, name))
         if fn is not None:
-            return fn(self, o, pos, named, line)
+            try:
+                return fn(self, o, pos, named, line)
+            except LeyError as e:
+                if not e.line:                  # errors raised deep inside a collection operation point at the call
+                    e.line = line
+                    e.args = (f"line {line}: {e.args[0].split(': ', 1)[1]}",)
+                raise
         kinds = sorted(n for (t, n) in METHODS if t == type(o).__name__)
         raise LeyError(f"{type(o).__name__} has no operation `{name}`; {self._hint(name, kinds)}", line)
 
@@ -1017,7 +1023,14 @@ class Game:
     def exec_block(self, stmts, fr):
         for s in stmts:
             self.eff_dirty = True
-            getattr(self, "x_" + type(s).__name__)(s, fr)
+            try:
+                getattr(self, "x_" + type(s).__name__)(s, fr)
+            except LeyError as e:
+                ln = getattr(s, "line", 0) or getattr(getattr(s, "expr", None), "line", 0) or getattr(getattr(s, "text", None), "line", 0)
+                if not e.line and ln:                         # an error raised without a position points at this statement
+                    e.line = ln
+                    e.args = (f"line {e.line}: {e.args[0].split(': ', 1)[1]}",)
+                raise
 
     def x_Narrate(self, s, fr):
         self.say(self.render(s.text, fr))

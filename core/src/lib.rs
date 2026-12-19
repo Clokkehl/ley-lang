@@ -65,12 +65,11 @@ pub fn check(src: &str) -> R {
 
 /// Same verdict as `check`, but through the real parser that builds the syntax tree.
 pub fn check_ast(src: &str) -> R {
-    check(src)?;
     parse::parse_source(src).map(|_| ())
 }
 
-/// Parse a source file: the strict checker gives the friendly errors first, then the tree is built.
+/// Parse a source file into a syntax tree. Like the Python reference's `parse_source`, this is a little more
+/// forgiving than the strict grammar checker (`check`), which is what editors and `ley check` use.
 pub fn parse(src: &str) -> R<Vec<ast::Item>> {
-    check(src)?;
     parse::parse_source(src)
 }

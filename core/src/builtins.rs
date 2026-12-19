@@ -740,6 +740,16 @@ fn pq_best(p: &PQ) -> Option<usize> {
 }
 
 pub fn call_method(g: &mut Game, o: &Value, name: &str, a: &[Value], k: &Kw, line: usize) -> X<Value> {
+    match call_method_inner(g, o, name, a, k, line) {
+        Err(Sig::Err(mut e)) if e.line == 0 => {
+            e.line = line;
+            Err(Sig::Err(e))
+        }
+        r => r,
+    }
+}
+
+fn call_method_inner(g: &mut Game, o: &Value, name: &str, a: &[Value], k: &Kw, line: usize) -> X<Value> {
     let tn = type_name(o);
     let known = METHOD_NAMES.iter().find(|(t, _)| *t == tn).map(|(_, m)| m.contains(&name)).unwrap_or(false);
     if !known {

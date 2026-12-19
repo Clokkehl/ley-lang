@@ -588,8 +588,117 @@ def suite_saves():
     return bad, f"{n} save/load checks"
 
 
+def rust_cli():
+    exe = os.path.join(ROOT, "core", "target", "release", "ley")
+    if not os.path.exists(exe):
+        try:
+            subprocess.run(["cargo", "build", "--release", "--quiet"], cwd=os.path.join(ROOT, "core"), capture_output=True, text=True)
+        except FileNotFoundError:
+            return None
+    return exe if os.path.exists(exe) else None
+
+
+def _rust_play(exe, path, timeout=30):
+    """Returns (transcript or None, error text or None) from the Rust `ley run --transcript`."""
+    r = subprocess.run([exe, "run", path, "--transcript"], capture_output=True, text=True, timeout=timeout)
+    if r.returncode == 0:
+        return r.stdout, None
+    return None, r.stderr.strip().removeprefix("error: ")
+
+
+def suite_rustrun(per_file=12):
+    """The Rust runtime must play every program exactly as the Python reference does: same transcript, same errors."""
+    import tempfile
+    import shutil
+    exe = rust_cli()
+    if exe is None:
+        print("  SKIPPED: cargo is not available or the Rust core did not build")
+        return 0, "skipped"
+    bad = n = 0
+    # 1. every example and Turing program against its saved transcript
+    for d in projects("examples/reference/*/*", "tests/turing/*"):
+        n += 1
+        name = rel(d).replace(os.sep, "__") + ".txt"
+        want = open(os.path.join(ROOT, "tests", "golden", name), encoding="utf-8").read()
+        got, e = _rust_play(exe, d, 120)
+        if got != want:
+            bad += 1
+            print(f"  FAIL {rel(d)}: Rust transcript differs ({e or 'see tests/golden'})")
+    # 2. the friendly-error cases
+    import error_cases
+    tmp = tempfile.mkdtemp()
+    for name, src, want, line in error_cases.CASES:
+        n += 1
+        fp = os.path.join(tmp, "case.ley")
+        with open(fp, "w", encoding="utf-8", newline="") as f:
+            f.write(src)
+        got, e = _rust_play(exe, fp)
+        if e is None:
+            bad += 1
+            print(f"  FAIL {name}: Rust gave no error")
+        elif want not in e or (line is not None and not e.startswith(f"line {line}:")):
+            bad += 1
+            print(f"  FAIL {name}: wanted `{want}` on line {line}, Rust says `{e}`")
+    # 3. damaged copies of real programs: Python and Rust must agree on the output or on the error
+    rng = random.Random(31337)
+    toml = '[limits]\nloop_rounds = 2000\nhub_rounds = 50\nsettle_rounds = 30\nscenes = 200\noutput_chars = 100000\n'
+    with open(os.path.join(tmp, "ley.toml"), "w") as f:
+        f.write(toml)
+    seen = set()
+    for name, src in fuzz_sources():
+        for k in range(per_file + 1):
+            m = src
+            if k:
+                for _k in range(rng.randrange(1, 3)):
+                    m = mutate(m, rng)
+            if m in seen:
+                continue
+            seen.add(m)
+            try:
+                items = []
+                for it in parse_source(m):
+                    items.extend(it if isinstance(it, list) else [it])
+            except LeyError as e:
+                items = None
+                perr = str(e)
+            n += 1
+            try:
+                if items is None:
+                    want, werr = None, perr
+                    raise StopIteration
+                g = Game(Config({"limits": {"loop_rounds": 2000, "hub_rounds": 50, "settle_rounds": 30, "scenes": 200, "output_chars": 100000}}), items)
+                with_timeout(10, g.run)
+                want, werr = "\n".join(g.out) + f"\n[stop={g.stop} ending={g.ending!r} scenes={g.scene_count}]\n", None
+            except LeyError as e:
+                want, werr = None, str(e)
+            except StopIteration:
+                pass
+            except Timeout:
+                continue
+            except Exception:  # noqa: BLE001
+                continue                      # a crash in the Python reference is its own bug, reported by `fuzz`
+            fp = os.path.join(tmp, "fuzz.ley")
+            with open(fp, "w", encoding="utf-8", newline="") as f:
+                f.write(m)
+            try:
+                got, gerr = _rust_play(exe, fp)
+            except subprocess.TimeoutExpired:
+                got, gerr = None, "TIMEOUT"
+            if gerr and "too large for the Rust core" in gerr:
+                continue                      # known difference: Rust whole numbers are 64-bit, Python's are unbounded
+            if got != want or gerr != werr:
+                bad += 1
+                keep = f"/tmp/ley-rustrun-{bad}.ley"
+                with open(keep, "w", encoding="utf-8", newline="") as f:
+                    f.write(m)
+                if bad <= 10:
+                    print(f"  FAIL {name}: python says `{werr or 'ok'}`, rust says `{gerr or 'ok'}` (saved {keep})")
+    shutil.rmtree(tmp)
+    return bad, f"{n} programs"
+
+
 SUITES = {"golden": suite_golden, "turing": suite_turing, "determinism": suite_determinism, "errors": suite_errors,
-          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "tools": suite_tools, "rust": suite_rust, "saves": suite_saves, "bench": suite_bench}
+          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "tools": suite_tools, "rust": suite_rust, "rustrun": suite_rustrun, "saves": suite_saves, "bench": suite_bench}
 
 
 def main():

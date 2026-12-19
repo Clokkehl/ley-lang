@@ -18,5 +18,5 @@ jobs:
         run: python3 -I tools/check_grammar.py --selftest
       - name: Reference examples (parse, run, replay, hash-seed stability)
         run: python3 -I tools/run_reference.py
-      - name: Robustness suites (golden, Turing, determinism, errors, fuzz, differential, limits, bench)
+      - name: Robustness suites (golden, Turing, determinism, errors, fuzz, differential, limits, Rust-vs-Python, bench)
         run: python3 -I tools/run_tests.py
