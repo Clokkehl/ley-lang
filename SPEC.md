@@ -52,6 +52,7 @@ Licence: Apache 2.0.
 | 23 | Ending a game | The reserved word `finish_game` ends the game. |
 | 24 | Time | The base unit is the `tick`. Each project can name its tick and define bigger units in `ley.toml` (see 6.1). |
 | 25 | What the player sees | Story text and a list of choices, like Twine or ChoiceScript (see 8.1). |
+| 26 | What makes time pass | Every scene takes 1 tick by default. A scene or a choice can say `takes N ticks` (or `takes 2 days`) to override it (see 6.1). |
 
 ## 3. The game loop
 
@@ -59,7 +60,9 @@ Every Ley game runs the same loop. This is the heart of the language: it is why 
 
 ```
 loop until the game ends:
-  1. TICK       Advance time. Run tick rules (hunger grows, trust fades...).
+  1. TICK        Advance time by what the last scene cost (default 1 tick;
+                 see 6.1). Run tick rules once per tick. (Skipped on the
+                 very first pass.)
   2. EVENTS     Handle events that rules fired. These may queue scenes.
   3. DIRECTOR   Collect every scene whose `when` is true.
                 Pick the highest priority. Seeded random breaks ties.
@@ -228,7 +231,28 @@ Then `every day`, `every week` and `every 3 days` all work in rules. If you set 
 
 The word **event** is kept for things that happen (`on event faction_attacked`), not for steps of time.
 
-What makes time pass is not decided yet. The proposal is that time advances only when a scene says so (`advance 1 day`, `advance 3 ticks`), with an optional project-wide default, and that the compiler warns when a hub can loop forever without advancing time (see §15).
+**What makes time pass.** Every scene takes one tick by default. After a scene finishes, the game advances time by its ticks and runs the tick rules. You can override this:
+
+```
+scene check_inventory
+  takes 0 ticks            # costs no time (menus, cutscenes)
+
+scene long_journey
+  takes 3 ticks            # this whole scene takes 3 ticks
+
+  hub
+    "Rest until morning"
+      takes 8 ticks        # this choice takes 8 ticks
+    "Search the cellar"
+      takes 2 days         # named units work too
+    "Look around"          # no `takes`: costs nothing extra
+```
+
+Three details:
+
+- **A scene costs time when the game picks it, not when it is `call`ed.** A menu option that calls a small scene does not add a tick for each call. Time is charged to the scene the game chose, plus any `takes` on choices.
+- **Staying in a hub costs nothing** unless a choice says `takes`.
+- **Several ticks at once** run the tick rules once per tick, in order, so an 8-tick rest changes the world exactly as 8 single ticks would. This keeps the game deterministic.
 
 ### 6.2 Inheritance and traits (*Advanced*)
 
@@ -301,7 +325,7 @@ Lists and maps are built in. Sets and queues are planned. Exact syntax is settle
 
 ### 7.5 Reserved words
 
-`scene`, `once`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `if`, `else`, `for`, `each`, `in`, `match`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+`scene`, `once`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `if`, `else`, `for`, `each`, `in`, `match`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
 
@@ -446,15 +470,14 @@ Failures use the same codes as the linter (for example `F011: reached by 0 of 10
 
 ## 15. Open questions
 
-1. What makes time pass: the proposal in 6.1 (scenes say `advance`, with an optional project default) needs confirming, along with the warning for hubs that never advance time.
-2. An optional stats screen in the player (as ChoiceScript has), and how authors choose which values it shows.
-3. Randomness: scene tie-breaking and `{a|b|c}` variants use the same seeded source, but variants should be documented separately from tie-breaking.
-4. Relationship data model (per-pair values such as `trust[a][b]`).
-5. Module and namespace rules across files.
-6. Event payload typing.
-7. Localisation: where text strings live.
-8. Exact grammar for inline conditionals and variants.
-9. Whether to include `is` inheritance in v1 or traits only (currently: included, first to cut if scope grows).
-10. Sets, queues, and other data structures.
-11. Accessibility: screen-reader-friendly output for the player and the editor.
-12. Pronunciation note in the README ("lay").
+1. An optional stats screen in the player (as ChoiceScript has), and how authors choose which values it shows.
+2. Randomness: scene tie-breaking and `{a|b|c}` variants use the same seeded source, but variants should be documented separately from tie-breaking.
+3. Relationship data model (per-pair values such as `trust[a][b]`).
+4. Module and namespace rules across files.
+5. Event payload typing.
+6. Localisation: where text strings live.
+7. Exact grammar for inline conditionals and variants.
+8. Whether to include `is` inheritance in v1 or traits only (currently: included, first to cut if scope grows).
+9. Sets, queues, and other data structures.
+10. Accessibility: screen-reader-friendly output for the player and the editor.
+11. Pronunciation note in the README ("lay").
