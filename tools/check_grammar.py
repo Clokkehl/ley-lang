@@ -18,7 +18,7 @@ RESERVED = {
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
     "true", "false", "import", "as", "first_time", "relation", "record",
     "whenever", "modifier", "while", "after", "unless", "repeat", "stop", "skip", "todo",
-    "gain", "gains", "lose", "loses",
+    "gain", "gains", "lose", "loses", "lasting", "until", "cooldown", "where", "by",
 }
 
 
@@ -86,7 +86,7 @@ def lex_line(s, lineno, depth):
                     j += 1
                 kind = "DOUBLE"
             # `25%` is a percentage when the % is glued to the number and no operand follows it
-            if j < n and s[j] == "%" and (j + 1 >= n or not (s[j + 1].isalnum() or s[j + 1] in "_(")):
+            if j < n and s[j] == "%" and (j + 1 >= n or not (s[j + 1].isalnum() or s[j + 1] in "_(-.")):
                 toks.append(("PERCENT", s[i:j], lineno))
                 i = j + 1
             else:
@@ -497,6 +497,11 @@ class Parser:
                 self.next()
                 self.ident()
                 self.newline()
+            elif self.is_kw("takes") and self.kind(1) == "INT":
+                self.next()
+                self.next()
+                self.ident()
+                self.newline()
             elif self.is_kw("chance") and self.kind(1) == "PERCENT":
                 self.next()
                 self.next()
@@ -669,6 +674,8 @@ class Parser:
             return self.newline()
         if v in ("gain", "lose"):
             self.next()
+            if self.kind() not in ("INT", "DOUBLE", "PERCENT"):
+                self.fail(f"`{v}` needs an amount, for example `{v} 10 gold`")
             self.gain_tail()
             return self.newline()
         if v == "return":
@@ -1005,8 +1012,11 @@ class Parser:
             if self.kind() == "NAME" and self.is_op("=", 1):
                 self.next()
                 self.next()
+            is_query_shape = self.kind() == "NAME" and self.is_kw("in", 1)
             self.expr()
             if self.is_kw("where") or self.is_kw("by"):
+                if not is_query_shape:
+                    self.fail("a query reads like `n in Npc where n.mood < 20` or `n in Npc by n.mood`")
                 if self.is_kw("where"):
                     self.next()
                     self.expr()
@@ -1203,7 +1213,7 @@ BAD = {
 "after is reserved": ('after = 3\n', "reserved"),
 "stop is reserved": ('scene s\n  stop = 3\n', "reserved"),
 "ternary needs else": ('scene s\n  x = a if b\n', "else"),
-"cooldown needs number": ('scene s\n  when true\n  cooldown days\n  "x"\n', "not a statement"),
+"cooldown needs number": ('scene s\n  when true\n  cooldown days\n  "x"\n', "cannot start a statement"),
 "tab indent": ('entity Npc\n\tname: text\n', "tabs"),
 "odd indent": ('scene s\n   "x"\n', "multiple of 2"),
 "deep indent": ('scene s\n      "x"\n', "exactly 2"),

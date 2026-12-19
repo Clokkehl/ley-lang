@@ -166,7 +166,7 @@ Numbers shown inside `{ }` are formatted plainly: whole numbers without a point,
 | Call | Gives |
 |---|---|
 | `plural(n, "coin")` | `coin` for 1, else `coins` (`ies` after a consonant + `y`, `es` after `s x z ch sh`). `plural(n, "mouse", "mice")` for irregular ones |
-| `a("apple")`, `the("king")` | `an apple`, `the king` (`an` before vowel sounds; `a user`, `an hour`) |
+| `article("apple")`, `the("king")` | `an apple`, `the king` (`an` before vowel sounds; `a user`, `an hour`) |
 | `join_and(list)`, `join_or(list)` | `a, b and c`; `a, b or c`; one item alone; nothing for an empty list |
 | `words(n)`, `ordinal(n)` | `forty-two`; `22nd` |
 | `capitalize(text)` | first letter capital |
@@ -235,7 +235,7 @@ All use only the seeded `dice` stream, so a seed always replays the same way.
 | `poisson(average)` | how many events in a period (0, 1, 2, ...) | raids per week |
 | `exponential(average)` | how long until the next event (a double) | waiting times |
 | `triangle(low, high, likeliest)` | mostly near `likeliest` | rough estimates |
-| `low(low, high)`, `high(low, high)` | the lower / higher of two flat rolls | leaning results |
+| `rand_low(low, high)`, `rand_high(low, high)` | the lower / higher of two flat rolls | leaning results |
 
 ## 11. Dice and randomness
 

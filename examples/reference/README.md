@@ -45,12 +45,12 @@ Each folder is a whole project (every `.ley` file in it belongs together). The c
 | 29 | [after](29-after) | `fire event after 3 days`, `fire event at day 10`, an `after 3 days` block |
 | 30 | [lasting](30-lasting) | temporary effects: `lasting 3 days`, `until <condition>` |
 | 31 | [cooldown and chance](31-cooldown-chance) | `cooldown 3 days` and `chance 40%` on scenes and rules |
-| 32 | [random curves](32-random-curves) | `rand`, `bell`, `normal`, `poisson`, `exponential`, `triangle`, `low`, `high` |
+| 32 | [random curves](32-random-curves) | `rand`, `bell`, `normal`, `poisson`, `exponential`, `triangle`, `rand_low`, `rand_high` |
 | 33 | [queries](33-queries) | `where`, `by`, `count`, `any`, `all`, `none`, `max`, `min`, `sum`, `average`, `median`, `sorted`, list comprehensions |
 | 34 | [gains and loses](34-gains-loses) | `ann gains 10 gold`, `loses 10% mood`, lists, sets, counters, traits |
 | 35 | [loops](35-loops) | `repeat`, `while`, ranges `1..5`, `stop`, `skip` |
 | 36 | [unless and shorthand](36-unless-shorthand) | `unless`, `a if cond else b`, `a ?? b` |
-| 37 | [text helpers](37-text-helpers) | `plural`, `a`, `the`, `join_and`, `join_or`, `words`, `ordinal`, `capitalize` |
+| 37 | [text helpers](37-text-helpers) | `plural`, `article`, `the`, `join_and`, `join_or`, `words`, `ordinal`, `capitalize` |
 | 38 | [pronouns](38-pronouns) | `{n.they}`, `{n.them}`, `{n.their}`, `{n.They}`, `{n.are}`, `{n.s}` |
 | 39 | [tags](39-tags) | `tag "romance"`, `scenes("romance")` |
 | 40 | [skill checks](40-skill-checks) | `check`, `check_chance`, `bonus=`, best-of lists, the `[checks]` model |

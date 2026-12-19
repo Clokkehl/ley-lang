@@ -30,9 +30,9 @@ scene s
   prices = [triangle(10, 100, 20) for i in 1..1000]
   "triangle(10, 100, 20): average {round(average(prices))}"
 
-  lows = [low(1, 100) for i in 1..1000]
-  highs = [high(1, 100) for i in 1..1000]
-  "low(1, 100) averages {round(average(lows))}; high(1, 100) averages {round(average(highs))}"
+  lows = [rand_low(1, 100) for i in 1..1000]
+  highs = [rand_high(1, 100) for i in 1..1000]
+  "rand_low(1, 100) averages {round(average(lows))}; rand_high(1, 100) averages {round(average(highs))}"
   finish_game "Done"
 
 
@@ -54,4 +54,4 @@ scene s
 #   What differs from Ley:
 #   - Ley's curves all use the same seeded stream as `roll`, so a seed always plays back the same.
 #   - `bell(1, 100)` stays inside 1..100; `normal(170, 10)` does not (it can wander outside, rarely).
-#   - Use `rand` for "anything goes", `bell` for natural spread, `poisson` for "how many events this week", `exponential` for "how long until the next", `triangle` for "mostly about here", `low`/`high` to lean results down or up.
+#   - Use `rand` for "anything goes", `bell` for natural spread, `poisson` for "how many events this week", `exponential` for "how long until the next", `triangle` for "mostly about here", `rand_low`/`rand_high` to lean results down or up.

@@ -4,7 +4,7 @@ bag: list[text] = ["apple", "umbrella", "map"]
 scene s
   when true
   "You have {coins} {plural(coins, "coin")}."          # coin or coins
-  "You find {a("umbrella")} and {a("map")}."           # an umbrella, a map
+  "You find {article("umbrella")} and {article("map")}."           # an umbrella, a map
   "In the bag: {join_and(bag)}."                       # a, b and c
   "That is {words(coins)} things, the {ordinal(coins)} of the day."
   finish_game "Done"

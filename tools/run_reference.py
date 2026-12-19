@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check every example in examples/reference: it must parse, run to an ending, and replay identically."""
+"""Check every example in examples/reference: it must parse, run to an ending, replay identically, and
+print the same bytes under different Python hash seeds."""
 import glob, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -13,6 +14,20 @@ def play(path):
     g.run()
     return g
 
+HASH_SEEDS = ("0", "1", "2", "random")
+
+
+def hash_seed_check(path):
+    """The same project must print the same bytes whatever Python's hash seed is (no hidden dictionary or set order)."""
+    outs = []
+    for hs in HASH_SEEDS:
+        env = dict(os.environ, PYTHONHASHSEED=hs)
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "proto", "ley.py"), "run", path],
+                           capture_output=True, text=True, env=env)
+        outs.append(r.stdout)
+    return all(o == outs[0] for o in outs)
+
+
 def main(only=None):
     bad = 0
     dirs = sorted(d for d in glob.glob(os.path.join(ROOT, "examples", "reference", "*", "*")) if os.path.isdir(d))
@@ -22,8 +37,9 @@ def main(only=None):
             continue
         try:
             a, b = play(d), play(d)
-            ok = a.stop == "finished" and a.out == b.out
-            note = "" if ok else f"stop={a.stop} same={a.out == b.out}"
+            stable = hash_seed_check(d)
+            ok = a.stop == "finished" and a.out == b.out and stable
+            note = "" if ok else f"stop={a.stop} same={a.out == b.out} hash-seed-stable={stable}"
             warns = sorted({c for (c, _m) in a.warnings})
             print(f"{'ok  ' if ok else 'FAIL'} {rel:34s} ending={a.ending!r:24s} scenes={a.scene_count:3d} {('warn ' + ','.join(warns)) if warns else ''} {note}")
             bad += not ok

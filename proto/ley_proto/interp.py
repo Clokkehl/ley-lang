@@ -175,6 +175,82 @@ class Grid:
         return self.w * self.h
 
 
+class Percent(float):
+    """A percentage such as 25% (stored as 0.25). Kept as its own kind of value so that `x -= p` means the same
+    whether you write `x -= 10%` or keep the percentage in a variable first."""
+
+
+class OSet:
+    """A set that remembers insertion order, so printing and looping are the same on every machine."""
+
+    def __init__(self, items=()):
+        self.d = {}
+        for x in items:
+            self.d[x] = None
+
+    def add(self, x):
+        self.d[x] = None
+
+    def discard(self, x):
+        self.d.pop(x, None)
+
+    def remove(self, x):
+        if x not in self.d:
+            raise MissingError(f"{fmt(x)} is not in this set", 0)
+        del self.d[x]
+
+    def __contains__(self, x):
+        return x in self.d
+
+    def __iter__(self):
+        return iter(list(self.d))
+
+    def __len__(self):
+        return len(self.d)
+
+    def __or__(self, o):
+        return OSet(list(self.d) + [x for x in o if x not in self.d])
+
+    def __and__(self, o):
+        return OSet(x for x in self.d if x in o)
+
+    def __sub__(self, o):
+        return OSet(x for x in self.d if x not in o)
+
+    def __le__(self, o):
+        return all(x in o for x in self.d)
+
+    def __eq__(self, o):
+        return isinstance(o, OSet) and self.d.keys() == o.d.keys()
+
+    __hash__ = None
+
+
+OSet.__name__ = "set"
+
+
+def round_half_away(x):
+    """The one rounding rule: halves go away from zero (2.5 -> 3, -2.5 -> -3)."""
+    return int(math.floor(x + 0.5)) if x >= 0 else -int(math.floor(-x + 0.5))
+
+
+def fmt_float(v):
+    """Up to six significant digits, never exponent form, the same on every machine."""
+    from decimal import Decimal, ROUND_HALF_EVEN
+    if v != v:
+        return "nan"
+    if v in (float("inf"), float("-inf")):
+        return "inf" if v > 0 else "-inf"
+    if v == int(v) and abs(v) < 1e15:
+        return str(int(v))
+    d = Decimal(repr(v))
+    d = d.quantize(Decimal(1).scaleb(d.adjusted() - 5), rounding=ROUND_HALF_EVEN)
+    text = format(d, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text
+
+
 def fmt(v):
     if isinstance(v, (Stack, Queue, Deque, PQueue)):
         return type(v).__name__.lower() + "(" + ", ".join(fmt(x) for x in v) + ")"
@@ -185,7 +261,7 @@ def fmt(v):
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, float):
-        return f"{v:.6g}"
+        return fmt_float(v)
     if isinstance(v, (EnumVal,)):
         return v.name
     if isinstance(v, Obj):
@@ -194,8 +270,10 @@ def fmt(v):
         return "[" + ", ".join(fmt(x) for x in v) + "]"
     if isinstance(v, tuple):
         return "(" + ", ".join(fmt(x) for x in v) + ")"
-    if isinstance(v, set):
+    if isinstance(v, OSet):
         return "{" + ", ".join(fmt(x) for x in v) + "}"
+    if isinstance(v, range):
+        return f"{v.start}..{v.stop - 1}"
     if isinstance(v, dict):
         return "{" + ", ".join(f"{fmt(k)}: {fmt(x)}" for k, x in v.items()) + "}"
     return str(v)
@@ -258,6 +336,7 @@ class Game:
         self.last = {}                      # (kind, name) -> tick it last happened
         self.cd = {}                        # cooldown bookkeeping for rules
         self.sched = []                     # things scheduled with `after` / `at`
+        self.site_rngs = {}
         self.sched_seq = 0
         self.temp = []                      # temporary effects (`lasting`, `until`)
         self.rule_names = set()
@@ -302,6 +381,7 @@ class Game:
         by = defaultdict(list)
         for it in items:
             by[type(it).__name__].append(it)
+        self.check_names(items)
         for e in by["EnumDecl"]:
             self.enums[e.name] = e
             for v in e.values:
@@ -327,8 +407,12 @@ class Game:
             self.fns[fn.name] = fn
         for inst in by["InstanceDecl"]:
             self._make_instance(inst)
+        self.gtypes = {}
         for v in by["VarDecl"]:
-            self.globals[v.name] = self.eval(v.value, Frame())
+            kind = v.type.name if v.type is not None and v.type.name in ("int", "double") else None
+            if kind:
+                self.gtypes[v.name] = kind
+            self.globals[v.name] = self.coerce_num(kind, self.eval(v.value, Frame()), v.name, v.line)
         for r in by["RuleDecl"]:
             self.rule_names.add(r.name)
             for tr in r.triggers:
@@ -466,7 +550,7 @@ class Game:
         elif fr.self_obj is not None and name in fr.self_obj.fields:
             self.set_field(fr.self_obj, name, value, line)
         elif name in self.globals:
-            self.globals[name] = value
+            self.globals[name] = self.coerce_num(self.gtypes.get(name), value, name, line)
         elif name == self.cfg.tick_name:
             raise LeyError(f"`{name}` is the game clock and moves by itself; use `takes` to make time pass", line)
         else:
@@ -474,9 +558,58 @@ class Game:
             raise LeyError(f"`{name}` has not been created yet, so it cannot be changed here; {self._hint(name, pool)} "
                            f"If it is a new value, create it at the top of a file first, for example `{name} = 0`", line)
 
+    def check_names(self, items):
+        """One name, one meaning. A name cannot be a builtin, the game clock, or declared twice, even as a different kind of thing."""
+        kinds = {"SceneDecl": "scene", "EventDecl": "event", "RuleDecl": "rule", "EntityDecl": "kind", "TraitDecl": "trait",
+                 "RecordDecl": "record", "EnumDecl": "enum", "FnDecl": "function", "VarDecl": "variable",
+                 "InstanceDecl": "character or thing", "RelationDecl": "relation"}
+        seen = {}
+        reserved_names = {self.cfg.tick_name: "the game clock", "tick": "the game clock"}
+        for b in BUILTINS:
+            reserved_names.setdefault(b, "a built-in function")
+
+        def claim(name, kind, line):
+            if name in reserved_names:
+                raise LeyError(f"`{name}` is already {reserved_names[name]}, so it cannot also be a {kind}. Pick another name", line)
+            if name in seen:
+                prev_kind, prev_line = seen[name]
+                raise LeyError(f"`{name}` is already a {prev_kind} (line {prev_line}), so it cannot also be a {kind}. Pick another name", line)
+            seen[name] = (kind, line)
+        for it in items:
+            k = kinds.get(type(it).__name__)
+            if k is None:
+                continue
+            claim(it.name, k, getattr(it, "line", 0))
+            if k == "enum":
+                for v in it.values:
+                    claim(v, "value of enum " + it.name, getattr(it, "line", 0))
+
+    def check_loop_name(self, name, fr, line):
+        if name in self.globals or name in self.instances or name in self.enum_vals or name == self.cfg.tick_name \
+                or name in BUILTINS or name in self.scenes or name in self.events or name in self.rule_names \
+                or name in self.types or name in self.fns:
+            raise LeyError(f"`{name}` is already used for something else, so a loop cannot use it as its own name. Pick another name", line)
+
+    @staticmethod
+    def coerce_num(kind, value, name, line):
+        """A whole number (`int`) never quietly holds 3.5, and a `double` always holds a double."""
+        if isinstance(value, bool) or kind is None:
+            return value
+        if kind == "int" and isinstance(value, float):
+            if value == int(value):
+                return int(value)
+            raise LeyError(f"`{name}` is a whole number (int) and cannot hold {fmt(value)}. "
+                           f"Use `round(...)`, `floor(...)` or `ceil(...)`, or declare it as `double`", line)
+        if kind == "double" and isinstance(value, int):
+            return float(value)
+        return value
+
     def set_field(self, obj, name, value, line):
         if name not in obj.fields:
             raise LeyError(f"`{obj}` has no field `{name}`; {self._hint(name, obj.fields)}", line)
+        decl = self.types[obj.type].get("fields", {}).get(name)
+        if decl is not None and decl.type is not None and decl.type.name in ("int", "double"):
+            value = self.coerce_num(decl.type.name, value, name, line)
         rng = self.types[obj.type]["ranges"].get(name)
         if rng and isinstance(value, (int, float)) and not (rng[0] <= value <= rng[1]):
             self.warn("T010", f"{obj.type}.{name} went out of its range {rng[0]}..{rng[1]} (value {fmt(value)})")
@@ -514,11 +647,12 @@ class Game:
     def source_items(self, v):
         if isinstance(v, dict):
             return list(v.items())
-        if isinstance(v, set):
-            return sorted(v, key=fmt)
+        if isinstance(v, OSet):
+            return list(v)
         return list(v)
 
     def e_Query(self, n, fr):
+        self.check_loop_name(n.var, fr, n.line)
         items = self.source_items(self.eval(n.src, fr))
         out = QList()
         out.total = len(items)
@@ -533,6 +667,7 @@ class Game:
         return out
 
     def e_ListComp(self, n, fr):
+        self.check_loop_name(n.var, fr, n.line)
         out = []
         for it in self.source_items(self.eval(n.src, fr)):
             f2 = Frame(dict(fr.locals), fr.self_obj)
@@ -542,7 +677,7 @@ class Game:
         return out
 
     def e_Pct(self, n, fr):
-        return n.v / 100
+        return Percent(n.v / 100)
 
     def e_PctOf(self, n, fr):
         return self.eval(n.x, fr) * n.v / 100
@@ -612,7 +747,7 @@ class Game:
             elif op == "/=":
                 v = v / val if val else v
         if isinstance(base, int) and isinstance(v, float):
-            v = int(math.floor(v + 0.5)) if v >= 0 else -int(math.floor(-v + 0.5))
+            v = round_half_away(v)
         return v
 
     def recompute_effects(self):
@@ -638,13 +773,13 @@ class Game:
                                 key = (id(o), t.name)
                             else:
                                 raise LeyError(f"modifier `{m.name}` can only change a variable or a field", st.line)
-                            pct = isinstance(st.value, A.Pct)
-                            self.eff.setdefault(key, []).append((st.op, self.eval(st.value, fr), pct))
+                            val = self.eval(st.value, fr)
+                            self.eff.setdefault(key, []).append((st.op, val, isinstance(val, Percent)))
             keep = []
             for t in self.temp:
                 if t["exp"] is not None and self.tick_no >= t["exp"]:
                     continue
-                if t["until"] is not None and self.eval(t["until"][0], t["until"][1]):
+                if t["done"]:
                     continue
                 keep.append(t)
                 self.eff.setdefault(t["key"], []).append((t["op"], t["val"], t["pct"]))
@@ -685,7 +820,7 @@ class Game:
         return {self.eval(k, fr): self.eval(v, fr) for k, v in n.pairs}
 
     def e_SetLit(self, n, fr):
-        return set(self.eval(x, fr) for x in n.items)
+        return OSet(self.eval(x, fr) for x in n.items)
 
     def e_Unary(self, n, fr):
         v = self.eval(n.x, fr)
@@ -816,10 +951,9 @@ class Game:
         return None
 
     def method(self, o, name, pos, named, line):
-        try:
-            return METHODS[(type(o).__name__, name)](self, o, pos, named, line)
-        except KeyError:
-            pass
+        fn = METHODS.get((type(o).__name__, name))
+        if fn is not None:
+            return fn(self, o, pos, named, line)
         kinds = sorted(n for (t, n) in METHODS if t == type(o).__name__)
         raise LeyError(f"{type(o).__name__} has no operation `{name}`; {self._hint(name, kinds)}", line)
 
@@ -889,12 +1023,20 @@ class Game:
         raise LeyError("a temporary change needs a variable or a field", line)
 
     def x_Assign(self, s, fr):
+        if getattr(s, "gain", False):
+            self.raw += 1
+            try:
+                cur = self.eval(s.targets[0], fr)
+            finally:
+                self.raw -= 1
+            if isinstance(cur, (list, OSet, Counter)):       # `bag gains 5` on a collection adds the item 5
+                return self.x_GainItem(A.GainItem(s.targets[0], s.value, 1 if s.op == "+=" else -1, s.line), fr)
         if s.lasting or s.until is not None:
             key = self.target_key(s.targets[0], fr, s.line)
             val = self.eval(s.value, fr)
             exp = self.tick_no + s.lasting[0] * self.unit_ticks_line(s.lasting[1], s.line) if s.lasting else None
             until = (s.until, Frame(dict(fr.locals), fr.self_obj)) if s.until is not None else None
-            self.temp.append({"key": key, "op": s.op, "val": val, "pct": isinstance(s.value, A.Pct), "exp": exp, "until": until})
+            self.temp.append({"key": key, "op": s.op, "val": val, "pct": isinstance(val, Percent), "exp": exp, "until": until, "done": False})
             return
         if len(s.targets) > 1:
             vals = self.eval(s.value, fr)
@@ -911,13 +1053,13 @@ class Game:
                 cur = self.eval(t, fr)
             finally:
                 self.raw -= 1
-            if isinstance(s.value, A.Pct) and s.op in ("+=", "-="):
+            if isinstance(v, Percent) and s.op in ("+=", "-="):
                 # `x -= 10%` means 10% of the current value; `x -= 10` is a flat amount
                 v = cur * (1 + v if s.op == "+=" else 1 - v)
             else:
                 v = self.binop(s.op[0], cur, v, s.line)
             if isinstance(cur, int) and not isinstance(cur, bool) and isinstance(v, float):
-                v = int(math.floor(v + 0.5)) if v >= 0 else -int(math.floor(-v + 0.5))
+                v = round_half_away(v)
         self.store(t, v, fr, s.line)
 
     def store(self, t, v, fr, line):
@@ -945,6 +1087,8 @@ class Game:
         self.exec_block(s.body if self.eval(s.cond, fr) else s.orelse, fr)
 
     def x_ForEach(self, s, fr):
+        for nm in s.names:
+            self.check_loop_name(nm, fr, s.line)
         it = self.source_items(self.eval(s.iter, fr))
         for item in it:
             if len(s.names) == 1:
@@ -1024,7 +1168,7 @@ class Game:
                 subj.remove(v)
             else:
                 raise LeyError(f"{fmt(v)} is not in the list, so it cannot be lost", s.line)
-        elif isinstance(subj, set):
+        elif isinstance(subj, OSet):
             subj.add(v) if s.sign > 0 else subj.discard(v)
         elif isinstance(subj, Counter):
             subj.d[v] = max(0, subj.d.get(v, 0) + s.sign)
@@ -1045,9 +1189,16 @@ class Game:
     def x_Match(self, s, fr):
         v = self.eval(s.subject, fr)
         for exprs, body in s.arms:
-            if any(self.eval(e, fr) == v for e in exprs):
+            if any(self.match_one(self.eval(e, fr), v) for e in exprs):
                 return self.exec_block(body, fr)
         self.exec_block(s.orelse, fr)
+
+    @staticmethod
+    def match_one(pattern, v):
+        """An arm that is a range (`1..5`) matches any number inside it; any other arm matches an equal value."""
+        if isinstance(pattern, range):
+            return isinstance(v, (int, float)) and not isinstance(v, bool) and pattern.start <= v <= pattern.stop - 1
+        return pattern == v
 
     def x_FirstTime(self, s, fr):
         key = (s.site, self.cur_scene)
@@ -1182,6 +1333,8 @@ class Game:
             if tr.kind != "every":
                 continue
             period = tr.count * self.unit_ticks_line(tr.unit, tr.line)
+            if period <= 0:
+                raise LeyError("`every` needs a time of at least 1", tr.line)
             if self.tick_no % period:
                 continue
             if not self.may_run(tr, obj):
@@ -1207,7 +1360,7 @@ class Game:
             last = self.cd.get(key)
             if last is not None and self.tick_no - last < ticks:
                 return False
-        if tr.chance is not None and self.rngs["world"].random() >= tr.chance:
+        if tr.chance is not None and self.site_rng(("rule", tr.rule, tr.line, obj.ident if obj is not None else "")).random() >= tr.chance:
             return False
         self.cd[key] = self.tick_no
         if tr.rule:
@@ -1258,8 +1411,15 @@ class Game:
                 if sc.on_event == name:
                     self.pending.append((sc.priority, len(self.pending), sc, list(args)))
 
+    def site_rng(self, site):
+        """Each `chance` has its own random stream, so adding or removing one never changes another's results."""
+        r = self.site_rngs.get(site)
+        if r is None:
+            r = self.site_rngs[site] = random.Random(f"{self.cfg.seed}:chance:{site}")
+        return r
+
     def candidates(self):
-        best, out = None, []
+        eligible = []
         fr = Frame()
         for name in self.scene_order:
             sc = self.scenes[name]
@@ -1270,25 +1430,21 @@ class Game:
                 if any(x not in self.played for x in order[:order.index(name)]):
                     continue
                 if sc.when is None or self.eval(sc.when, fr):
-                    if best is None or sc.priority > best:
-                        best, out = sc.priority, [sc]
-                    elif sc.priority == best:
-                        out.append(sc)
+                    eligible.append(sc)
                 continue
             if sc.when is None or (sc.once and name in self.played):
                 continue
             if sc.params:
                 continue
-            if self.eval(sc.when, fr):
-                if self.scene_cooling(sc):
-                    continue
-                if sc.chance is not None and self.rngs["director"].random() >= sc.chance:
-                    continue
-                if best is None or sc.priority > best:
-                    best, out = sc.priority, [sc]
-                elif sc.priority == best:
-                    out.append(sc)
-        return out
+            if self.eval(sc.when, fr) and not self.scene_cooling(sc):
+                eligible.append(sc)
+        # Best priority first. `chance` is rolled only for scenes in the group being looked at, each on its own stream.
+        for pr in sorted({sc.priority for sc in eligible}, reverse=True):
+            group = [sc for sc in eligible if sc.priority == pr]
+            passed = [sc for sc in group if sc.chance is None or self.site_rng(("scene", sc.name)).random() < sc.chance]
+            if passed:
+                return sorted(passed, key=lambda sc: sc.name)     # ties never depend on file names or order
+        return []
 
     def choose_scene(self):
         if self.forced:
@@ -1377,6 +1533,19 @@ class Game:
     def baseline(self):
         self.check_watchers(record_only=True)
 
+    def expire_untils(self):
+        """`until` effects end at a settle point (never in the middle of a line), judged on base values."""
+        if not self.temp:
+            return
+        self.raw += 1
+        try:
+            for t in self.temp:
+                if t["until"] is not None and not t["done"] and self.eval(t["until"][0], t["until"][1]):
+                    t["done"] = True
+        finally:
+            self.raw -= 1
+        self.eff_dirty = True
+
     def settle(self):
         """Like Magic's state-based actions: check every `whenever`, run what fired, and repeat until calm."""
         if self.settling:
@@ -1384,6 +1553,7 @@ class Game:
         self.settling = True
         try:
             for _ in range(100):
+                self.expire_untils()
                 fired = self.check_watchers()
                 if not fired:
                     return
@@ -1456,11 +1626,35 @@ def b_random_int(g, a, k, line):
     return g.rngs["dice"].randint(a[0], a[1])
 
 
+def b_sum(g, a, k, line):
+    total = 0
+    for x in _items(a, line, "sum"):       # one fixed order, one number at a time: the same on every Python version
+        total = total + x
+    return total
+
+
 def b_chance(g, a, k, line):
+    if len(a) != 1 or isinstance(a[0], bool) or not isinstance(a[0], (int, float)) or not 0 <= a[0] <= 1:
+        raise LeyError("`chance(...)` needs a percentage from 0% to 100%, for example `chance(30%)`", line)
     return g.rngs["dice"].random() < a[0]
 
 
+def _to_number(kind, a, line):
+    if kind is int and isinstance(a[0], float) and a[0] != int(a[0]):
+        raise LeyError(f"`int({fmt(a[0])})` would have to throw away the part after the point. Say which way: "
+                       f"`round(...)`, `floor(...)` or `ceil(...)`", line)
+    try:
+        if kind is int and isinstance(a[0], str) and a[0].strip().lstrip("-").replace(".", "", 1).isdigit() and "." in a[0]:
+            raise ValueError
+        return kind(a[0])
+    except (ValueError, TypeError):
+        what = "a whole number" if kind is int else "a number"
+        raise LeyError(f"cannot turn {fmt(a[0])} into {what}" + ("; for a number with a point use `double(...)`, then `round(...)`" if kind is int else ""), line) from None
+
+
 def b_weighted_pick(g, a, k, line):
+    if not a[0]:
+        raise MissingError("`weighted_pick` needs at least one item", line)
     keys = list(a[0])
     return g.rngs["dice"].choices(keys, weights=[a[0][x] for x in keys])[0]
 
@@ -1533,14 +1727,14 @@ def b_average(g, a, k, line):
     if not items:
         if "default" in k:
             return k["default"]
-        raise LeyError("`average` of nothing: the list is empty. Give a fallback with `average(..., default=0)`", line)
+        raise MissingError("`average` of nothing: the list is empty. Give a fallback with `average(..., default=0)`", line)
     return sum(items) / len(items)
 
 
 def b_median(g, a, k, line):
     items = sorted(_items(a, line, "median"))
     if not items:
-        raise LeyError("`median` of nothing: the list is empty", line)
+        raise MissingError("`median` of nothing: the list is empty", line)
     m = len(items) // 2
     return items[m] if len(items) % 2 else (items[m - 1] + items[m]) / 2
 
@@ -1588,7 +1782,7 @@ def b_bell(g, a, k, line):
     else:
         v = (lo + hi) / 2
     if isinstance(lo, int) and isinstance(hi, int):
-        return max(lo, min(hi, int(math.floor(v + 0.5))))
+        return max(lo, min(hi, round_half_away(v)))
     return max(lo, min(hi, v))
 
 
@@ -1596,7 +1790,7 @@ def b_normal(g, a, k, line):
     if len(a) != 2 or a[1] < 0:
         raise LeyError("`normal(mean, spread)` needs an average and a spread of 0 or more", line)
     v = _normal(g, a[0], a[1])
-    return int(math.floor(v + 0.5)) if isinstance(a[0], int) and isinstance(a[1], int) else v
+    return round_half_away(v) if isinstance(a[0], int) and isinstance(a[1], int) else v
 
 
 def b_poisson(g, a, k, line):
@@ -1624,7 +1818,7 @@ def b_triangle(g, a, k, line):
     u = g.rngs["dice"].random()
     c = (mode - lo) / (hi - lo) if hi > lo else 0
     v = lo + math.sqrt(u * (hi - lo) * (mode - lo)) if u < c else hi - math.sqrt((1 - u) * (hi - lo) * (hi - mode))
-    return int(math.floor(v + 0.5)) if all(isinstance(x, int) for x in a) else v
+    return round_half_away(v) if all(isinstance(x, int) for x in a) else v
 
 
 def b_low(g, a, k, line):
@@ -1748,8 +1942,7 @@ def b_clamp(g, a, k, line):
 
 
 def b_round(g, a, k, line):
-    import math
-    return int(math.floor(a[0] + 0.5))
+    return round_half_away(a[0])
 
 
 def b_related(g, a, k, line):
@@ -1785,22 +1978,22 @@ BUILTINS = {
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,
     "count": b_count, "any": b_any, "all": b_all, "none": b_none, "average": b_average, "median": b_median,
     "sorted": b_sorted, "rand": b_rand, "bell": b_bell, "normal": b_normal, "poisson": b_poisson,
-    "exponential": b_exponential, "triangle": b_triangle, "low": b_low, "high": b_high,
-    "plural": b_plural, "a": b_a, "the": b_the, "join_and": b_join_and, "join_or": b_join_or,
+    "exponential": b_exponential, "triangle": b_triangle, "rand_low": b_low, "rand_high": b_high,
+    "plural": b_plural, "article": b_a, "the": b_the, "join_and": b_join_and, "join_or": b_join_or,
     "words": b_words, "ordinal": b_ordinal, "check": b_check, "check_chance": b_check_chance, "scenes": b_scenes,
     "roll": b_roll, "random_int": b_random_int, "chance": b_chance, "weighted_pick": b_weighted_pick,
     "length": b_length, "min": b_min, "max": b_max, "clamp": b_clamp, "round": b_round,
     "abs": _simple(abs), "floor": _simple(math.floor), "ceil": _simple(math.ceil),
-    "sum": lambda g, a, k, line: sum(_items(a, line, "sum")), "sqrt": _simple(math.sqrt), "pow": _simple(pow),
+    "sum": b_sum, "sqrt": _simple(math.sqrt), "pow": _simple(pow),
     "upper": _simple(str.upper), "lower": _simple(str.lower), "capitalize": _simple(lambda s: s[:1].upper() + s[1:]),
     "trim": _simple(str.strip), "replace": _simple(lambda s, o, n: s.replace(o, n)),
     "starts_with": _simple(str.startswith), "ends_with": _simple(str.endswith),
     "split": _simple(lambda s, sep=None: s.split(sep)), "join": _simple(lambda xs, sep="": sep.join(xs)),
     "text": lambda g, a, k, line: fmt(a[0]),
-    "int": lambda g, a, k, line: int(a[0]), "double": lambda g, a, k, line: float(a[0]),
+    "int": lambda g, a, k, line: _to_number(int, a, line), "double": lambda g, a, k, line: _to_number(float, a, line),
     "related": b_related, "assert": b_assert,
     "type_of": lambda g, a, k, line: type(a[0]).__name__,
-    "set": lambda g, a, k, line: set(a[0]) if a else set(),
+    "set": lambda g, a, k, line: OSet(a[0]) if a else OSet(),
     "stack": lambda g, a, k, line: Stack(), "queue": lambda g, a, k, line: Queue(),
     "deque": lambda g, a, k, line: Deque(), "pqueue": lambda g, a, k, line: PQueue(),
     "counter": lambda g, a, k, line: Counter(),
@@ -1809,7 +2002,7 @@ BUILTINS = {
 
 
 def _empty(what):
-    raise LeyError(f"cannot take from an empty {what}; check `is_empty()` first, or use the `_or(default)` form", 0)
+    raise MissingError(f"cannot take from an empty {what}; check `is_empty()` first, or use the `_or(default)` form", 0)
 
 
 def _take(items, idx, what, default=None, has_default=False):
@@ -1855,17 +2048,32 @@ def _grid_fill(o, v):
     o.cells = [[v] * o.w for _ in range(o.h)]
 
 
+def _list_remove(o, v, line):
+    if v not in o:
+        raise MissingError(f"{fmt(v)} is not in this list, so it cannot be removed", line)
+    o.remove(v)
+
+
+def _index_of(o, v, line):
+    if v not in o:
+        raise MissingError(f"{fmt(v)} is not in this list", line)
+    return o.index(v)
+
+
 def _pick(g, o, a, k, line):
-    items = o if isinstance(o, list) else sorted(o, key=fmt)
+    items = list(o)
     if not items:
-        raise LeyError("cannot pick from an empty collection", line)
+        raise MissingError("cannot pick from an empty collection", line)
     return g.rngs["dice"].choice(items)
 
 
 def _pop(g, o, a, k, line):
     if not o:
-        raise LeyError("cannot take an item from an empty list", line)
-    return o.pop(a[0] if a else -1)
+        raise MissingError("cannot take an item from an empty list", line)
+    i = a[0] if a else -1
+    if not -len(o) <= i < len(o):
+        raise MissingError(f"position {fmt(i)} is outside this list (it has {len(o)} items)", line)
+    return o.pop(i)
 
 
 def _dict_get(g, o, a, k, line):
@@ -1881,10 +2089,10 @@ METHODS = {
     ("list", "insert"): lambda g, o, a, k, l: o.insert(a[0], a[1]),
     ("list", "extend"): lambda g, o, a, k, l: o.extend(a[0]),
     ("list", "pop"): _pop,
-    ("list", "remove"): lambda g, o, a, k, l: o.remove(a[0]),
+    ("list", "remove"): lambda g, o, a, k, l: _list_remove(o, a[0], l),
     ("list", "clear"): lambda g, o, a, k, l: o.clear(),
     ("list", "count"): lambda g, o, a, k, l: o.count(a[0]),
-    ("list", "index_of"): lambda g, o, a, k, l: o.index(a[0]),
+    ("list", "index_of"): lambda g, o, a, k, l: _index_of(o, a[0], l),
     ("list", "sort"): lambda g, o, a, k, l: o.sort(),
     ("list", "reverse"): lambda g, o, a, k, l: o.reverse(),
     ("list", "shuffle"): lambda g, o, a, k, l: g.rngs["dice"].shuffle(o),

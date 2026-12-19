@@ -1,4 +1,4 @@
-# The helpers: plural(n, word), plural(n, word, irregular), a(word), the(word), join_and(list), join_or(list),
+# The helpers: plural(n, word), plural(n, word, irregular), article(word), the(word), join_and(list), join_or(list),
 # words(n), ordinal(n), capitalize(text). They return text, so use them inside { }.
 items: list[text] = ["sword", "hourglass", "map", "unicorn horn"]
 coins: int = 1
@@ -10,7 +10,7 @@ none_left: list[text] = []
 scene s
   when true
   "{capitalize(words(coins))} {plural(coins, "coin")} and {words(mice)} {plural(mice, "mouse", "mice")}."
-  "You carry {join_and([a(i) for i in items])}."
+  "You carry {join_and([article(i) for i in items])}."
   "Guests: {join_and(guests)}. You may go {join_or(exits)}."
   "Nobody: [{join_and(none_left)}]. One name: {join_and(["Ann"])}."
   "That is the {ordinal(1)}, {ordinal(2)}, {ordinal(3)}, {ordinal(11)}, {ordinal(12)}, {ordinal(21)}, {ordinal(112)} time."

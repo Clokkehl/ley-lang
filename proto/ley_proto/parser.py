@@ -71,6 +71,8 @@ def parse_parts(s, line):
 def _cond_part(p, line, first):
     body = p[3:] if first else p[8:]
     head = split_top(body, ":")
+    if len(head) < 2:
+        raise LeyError("`{if ...}` needs a `:` after the condition", line)
     return parse_expr_str(head[0], line), parse_parts(":".join(head[1:]), line)
 
 
@@ -83,8 +85,10 @@ def interpolation_node(body, line):
         for k, p in enumerate(pieces[1:], 1):
             if p.startswith("else if "):
                 branches.append(_cond_part(p, line, False))
-            else:
+            elif k == len(pieces) - 1:
                 otherwise = parse_parts(p, line)
+            else:
+                raise LeyError("in `{if ...}`, only the last alternative may be a plain text", line)
         return A.CondText(branches, otherwise)
     for mode in ("cycle", "stick"):
         if b.startswith(mode + ":"):
@@ -810,9 +814,13 @@ class Parser:
             targets.append(self.postfix())
         if self.kind() == "OP" and self.val() in ("=", "+=", "-=", "*=", "/="):
             op = self.next()[1]
+            if len(targets) > 1 and op != "=":
+                self.fail("setting several names at once only works with `=`, for example `a, b = (1, 2)`")
             value = self.expr()
             node = A.Assign(targets, op, value, line)
             self.duration(node)
+            if (node.lasting or node.until is not None) and len(targets) > 1:
+                self.fail("a temporary change (`lasting`, `until`) works on one variable at a time")
             self.newline()
             return node
         if len(targets) == 1 and isinstance(first, A.Call):
@@ -858,6 +866,7 @@ class Parser:
             else:
                 self.fail("`gain` needs to say what you gain, for example `gain 10 gold`")
             node = A.Assign([target], "+=" if sign > 0 else "-=", amount, line)
+            node.gain = True
             self.duration(node)
             self.newline()
             return node
