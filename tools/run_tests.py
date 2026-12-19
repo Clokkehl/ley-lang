@@ -633,6 +633,24 @@ def suite_rustrun(per_file=12):
         if a != b:
             bad += 1
             print(f"  FAIL {rel(d)}: `ley test` report differs between Python and Rust")
+    # 1c. save files: same bytes from both tools, and each loads the other's
+    import tempfile
+    sv = tempfile.mkdtemp()
+    for d in projects("examples/reference/*/*"):
+        n += 1
+        fr, fp_ = os.path.join(sv, "r.save"), os.path.join(sv, "p.save")
+        for f in (fr, fp_):
+            if os.path.exists(f):
+                os.remove(f)
+        subprocess.run([exe, "run", d, "--seed", "5", "--save", fr], capture_output=True, text=True)
+        subprocess.run([sys.executable, "-I", ley_py, "run", d, "--seed", "5", "--save", fp_], capture_output=True, text=True)
+        same = os.path.exists(fr) and os.path.exists(fp_) and open(fr, "rb").read() == open(fp_, "rb").read()
+        a = subprocess.run([exe, "run", d, "--load", fp_], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout if same else ""
+        b = subprocess.run([sys.executable, "-I", ley_py, "run", d, "--load", fr], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout if same else ""
+        if not same or a != b:
+            bad += 1
+            print(f"  FAIL {rel(d)}: save files differ between Python and Rust, or one cannot load the other's")
+    shutil.rmtree(sv)
     # 2. the friendly-error cases
     import error_cases
     tmp = tempfile.mkdtemp()

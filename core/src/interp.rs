@@ -108,6 +108,8 @@ pub enum Chooser {
     Random,
     /// choices to play first (1-based), then the random player
     Scripted(Vec<usize>, usize),
+    /// a person at the keyboard: choices to replay first (a loaded save), then numbers typed; `save FILE` writes a save
+    Interactive { project: String, seed: i64, replay: Vec<usize>, idx: usize, recap: bool },
 }
 
 pub struct Game {

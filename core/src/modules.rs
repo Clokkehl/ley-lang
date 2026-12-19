@@ -1,7 +1,9 @@
 //! `import`: bring a library file into a project under an alias. Port of proto/ley_proto/modules.py.
 //!
-//!     import combat as fight        # reads libs/combat.ley
-//!     fight.attack(guard)           # a function from that file
+//! ```text
+//! import combat as fight        # reads libs/combat.ley
+//! fight.attack(guard)           # a function from that file
+//! ```
 //!
 //! Every top-level name a library declares is renamed to `alias.name`, in the library and in the code that uses it.
 use crate::ast::*;

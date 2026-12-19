@@ -19,12 +19,17 @@ fn real_main() -> i32 {
     }
     let project = &args[1];
     let (mut seed, mut choices, mut transcript) = (None, None, false);
+    let (mut play, mut save_to, mut load_from, mut force_load): (bool, Option<String>, Option<String>, bool) = (false, None, None, false);
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
             "--seed" => { seed = args.get(i + 1).and_then(|s| s.parse::<i64>().ok()); i += 1; }
             "--choices" => { choices = args.get(i + 1).cloned(); i += 1; }
             "--transcript" => transcript = true,
+            "--play" => play = true,
+            "--force-load" => force_load = true,
+            "--save" => { save_to = args.get(i + 1).cloned(); i += 1; }
+            "--load" => { load_from = args.get(i + 1).cloned(); i += 1; }
             other => { eprintln!("unknown option {}", other); return 2; }
         }
         i += 1;
@@ -33,18 +38,49 @@ fn real_main() -> i32 {
         Ok(x) => x,
         Err(e) => { eprintln!("error: {}", e); return 2; }
     };
+    let mut replay: Vec<usize> = vec![];
+    if let Some(path) = &load_from {
+        let data = match ley_core::save::read_save(path) {
+            Ok(d) => d,
+            Err(e) => { eprintln!("error: {}", e); return 2; }
+        };
+        if data.program != ley_core::save::program_fingerprint(project) && !force_load {
+            eprintln!("error: the game has changed since this save was made, so replaying it could go somewhere else. Use --force-load to try anyway.");
+            return 2;
+        }
+        seed = Some(data.seed);
+        replay = data.choices;
+        play = true;
+    }
     if let Some(s) = seed {
         cfg.seed = s;
     }
+    let seed_used = cfg.seed;
     let mut g = match Game::new(cfg, items) {
         Ok(g) => g,
         Err(e) => { eprintln!("error: {}", e); return 2; }
     };
-    if let Some(c) = choices {
+    if play {
+        g.chooser = Chooser::Interactive { project: project.clone(), seed: seed_used, replay: replay.clone(), idx: 0, recap: false };
+    } else if let Some(c) = choices {
         g.chooser = Chooser::Scripted(c.split(',').filter_map(|x| x.trim().parse().ok()).collect(), 0);
     }
-    g.echo = !transcript;
+    g.echo = !transcript && replay.is_empty();
     let r = g.run();
+    if let Some(path) = &save_to {
+        match ley_core::save::write_save(path, project, seed_used, &g.choice_log, g.tick_no, g.scene_count, &g.ending) {
+            Ok(()) => println!("[save written to {}]", path),
+            Err(e) => eprintln!("error: {}", e),
+        }
+    }
+    if !replay.is_empty() && !g.echo && r.is_ok() && !transcript {
+        // the game ended while the save was still replaying: show where it ended
+        let start = g.out.iter().rposition(|l| l.starts_with("--- ")).unwrap_or(0);
+        println!("[resumed at {} {}, after {} choices]", g.cfg.tick_name, g.tick_no, replay.len());
+        for l in &g.out[start..] {
+            println!("{}", l);
+        }
+    }
     if transcript {
         if let Err(e) = &r {
             eprintln!("error: {}", e);

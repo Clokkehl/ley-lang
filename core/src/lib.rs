@@ -14,6 +14,7 @@ pub mod parser;
 pub mod modules;
 pub mod project;
 pub mod rng;
+pub mod save;
 pub mod value;
 
 use std::fmt;

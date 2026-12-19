@@ -647,17 +647,80 @@ impl Game {
 
     pub fn choose_option(&mut self, texts: &[String]) -> X<usize> {
         let n = texts.len();
-        let k = match &mut self.chooser {
+        let mut ch = std::mem::replace(&mut self.chooser, Chooser::Random);
+        let k = match &mut ch {
             Chooser::Scripted(list, idx) if *idx < list.len() => {
                 let k = list[*idx];
                 *idx += 1;
                 k.saturating_sub(1).min(n - 1)
             }
+            Chooser::Interactive { project, seed, replay, idx, recap } => {
+                if *idx < replay.len() {
+                    let k = replay[*idx];
+                    *idx += 1;
+                    *recap = *idx == replay.len();
+                    k.saturating_sub(1).min(n - 1)
+                } else {
+                    if *recap {
+                        *recap = false;
+                        self.print_recap(replay.len());
+                    }
+                    self.ask(texts, project, *seed)
+                }
+            }
             _ => self.rngs.get_mut("player").unwrap().below(n as u64) as usize,
         };
+        self.chooser = ch;
         self.choice_log.push(k + 1);
         self.say(format!("  > {}", texts[k]))?;
         Ok(k)
+    }
+
+    fn print_recap(&mut self, n_choices: usize) {
+        self.echo = true;
+        let start = self.out.iter().rposition(|l| l.starts_with("--- ")).unwrap_or(0);
+        println!("[resumed at {} {}, after {} choices]", self.cfg.tick_name, self.tick_no, n_choices);
+        for l in &self.out[start..] {
+            println!("{}", l);
+        }
+    }
+
+    /// The prompt: type a number to choose, `save FILE` to save at this exact moment, `quit` to stop.
+    fn ask(&mut self, texts: &[String], project: &str, seed: i64) -> usize {
+        use std::io::{BufRead, Write};
+        for (i, t) in texts.iter().enumerate() {
+            println!("  {}. {}", i + 1, t);
+            if let Some(Some(h)) = self.hints.get(i) {
+                println!("       {}", h);
+            }
+        }
+        loop {
+            print!("> ");
+            let _ = std::io::stdout().flush();
+            let mut line = String::new();
+            if std::io::stdin().lock().read_line(&mut line).unwrap_or(0) == 0 {
+                std::process::exit(0);
+            }
+            let line = line.trim();
+            if line.starts_with("save") {
+                let t = line[4..].trim();
+                let target = if t.is_empty() { "game.leysave" } else { t };
+                match crate::save::write_save(target, project, seed, &self.choice_log, self.tick_no, self.scene_count, &self.ending) {
+                    Ok(()) => println!("  (saved to {}; load it with --load {})", target, target),
+                    Err(e) => println!("  ({})", e),
+                }
+                continue;
+            }
+            if line == "quit" {
+                std::process::exit(0);
+            }
+            if let Ok(k) = line.parse::<usize>() {
+                if k >= 1 && k <= texts.len() {
+                    return k - 1;
+                }
+            }
+            println!("  Please type one of the numbers (or `save FILE`, or `quit`).");
+        }
     }
 
     // ------------------------------------------------------- scenes
