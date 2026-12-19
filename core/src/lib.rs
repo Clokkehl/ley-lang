@@ -3,6 +3,8 @@
 //! This is a line-for-line port of `tools/check_grammar.py`. The two must give the same verdict and the same
 //! message for every input; `tools/run_tests.py rust` checks that on every example and on thousands of damaged copies.
 pub mod lexer;
+pub mod ast;
+pub mod parse;
 pub mod parser;
 pub mod rng;
 

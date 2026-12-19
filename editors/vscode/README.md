@@ -24,3 +24,21 @@ What it shows today: every syntax error, with the same friendly message the comm
 errors that need the whole project (a name that clashes, a scene that is never reached, the `ley graph` lints). Those come when
 the Rust core can load a whole project; the extension will then switch to a proper language server (hover, go to definition,
 rename, format with `ley format`, quick-fix with `ley fix`).
+
+## Control panel and branch map
+
+Run **Ley: Open control panel** (or click `Ley` in the status bar). It has a button for every `ley` command:
+check, run (with a seed), play in a terminal, test (N playthroughs), find a goal, format, fix, and the check-only
+versions of format and fix. Output shows in the panel.
+
+**Branch map** (button, or **Ley: Show branch map**) draws your scenes and rules as boxes with arrows, like Twine's
+story map. It comes from `ley graph`.
+
+- Blue arrows are `call`, red are `force next`, purple are `fire`, green are `unlock` (hover for the variable).
+  Dashed arrows are "possible" (inside an `if`). Tick the boxes top left to hide a kind.
+- Green boxes end the game, grey ones are call-only scenes, purple hexagons are rules, dashed borders are triggered scenes.
+- Drag boxes to move them (positions are remembered), scroll to zoom, drag the background to pan, click a box to open that scene.
+- Warnings from the checker are listed bottom right; click one to jump to its line.
+
+Settings: `ley.cli` (command to run, default `python3 -I proto/ley.py`) and `ley.project` (default: the project of the open file).
+Not yet tested inside a real VS Code window, only syntax-checked and smoke-tested with a stand-in page.

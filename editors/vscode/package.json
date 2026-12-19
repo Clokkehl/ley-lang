@@ -1,14 +1,14 @@
 {
   "name": "ley-lang",
   "displayName": "Ley",
-  "description": "Syntax highlighting and error checking for the Ley interactive fiction language",
+  "description": "Syntax highlighting, error checking, a control panel for every ley command, and a branch map for the Ley interactive fiction language",
   "version": "0.0.1",
   "publisher": "clokkehl",
   "license": "Apache-2.0",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Programming Languages", "Linters"],
   "main": "./extension.js",
-  "activationEvents": ["onLanguage:ley"],
+  "activationEvents": ["onLanguage:ley", "onCommand:ley.openPanel", "onCommand:ley.branchMap"],
   "contributes": {
     "languages": [
       {
@@ -38,6 +38,16 @@
           "default": "python3",
           "description": "Python used for the fallback checker."
         },
+        "ley.cli": {
+          "type": "string",
+          "default": "",
+          "description": "Command that runs the ley tool, for example `ley` or `/path/to/ley`. Leave empty to use `python3 -I proto/ley.py` from the workspace."
+        },
+        "ley.project": {
+          "type": "string",
+          "default": "",
+          "description": "Project folder (the one with ley.toml) the panel works on. Leave empty to use the folder of the open .ley file."
+        },
         "ley.checkOnType": {
           "type": "boolean",
           "default": true,
@@ -46,7 +56,10 @@
       }
     },
     "commands": [
-      { "command": "ley.checkNow", "title": "Ley: Check this file" }
+      { "command": "ley.checkNow", "title": "Ley: Check this file" },
+      { "command": "ley.openPanel", "title": "Ley: Open control panel" },
+      { "command": "ley.branchMap", "title": "Ley: Show branch map" },
+      { "command": "ley.playTerminal", "title": "Ley: Play this project in a terminal" }
     ]
   }
 }

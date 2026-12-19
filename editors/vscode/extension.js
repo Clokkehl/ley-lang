@@ -5,6 +5,7 @@ const vscode = require("vscode");
 const cp = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const panel = require("./panel");
 
 let diagnostics;
 const timers = new Map();
@@ -72,6 +73,7 @@ function activate(context) {
       if (ed) check(ed.document);
     })
   );
+  panel.register(context);
   vscode.workspace.textDocuments.forEach(check);
 }
 
