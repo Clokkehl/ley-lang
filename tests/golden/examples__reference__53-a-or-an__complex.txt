@@ -1,0 +1,14 @@
+--- sounds (day 1) ---
+an hour
+a university
+an FBI
+an SUV
+a UK
+an x-ray
+an 8
+an 11th
+an unimportant
+a unicorn
+an honest
+Left as it was: a owl
+[stop=finished ending='Done' scenes=1]

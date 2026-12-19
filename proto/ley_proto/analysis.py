@@ -301,7 +301,7 @@ def _same_target(a, b):
 
 def lint_scene(g, name, sc):
     """Suggestions: S001 loop-with-if -> where, S002 counting loop -> count, S003 if/else assign -> `a if c else b`,
-    S004 `if not` with no else -> unless. T020 unknown tag in scenes()."""
+    S004 `if not` with no else -> unless, S005 hard-coded a/an before an inserted value. T020 unknown tag in scenes()."""
     out = []
     known_tags = {t for s_ in g.scenes.values() for t in s_.tags}
 
@@ -309,6 +309,13 @@ def lint_scene(g, name, sc):
         out.append({"code": code, "scene": name, "line": line, "message": msg})
 
     for st in walk(sc.body):
+        if isinstance(st, A.Narrate):
+            for p, nxt in zip(st.text.parts, st.text.parts[1:]):
+                if isinstance(p, A.Lit) and isinstance(nxt, A.Interp) and p.s.endswith(" "):
+                    w = p.s.rstrip(" ").split(" ")[-1]
+                    if w.lower() in ("a", "an"):
+                        warn("S005", st.text.line or sc.line, f"this text writes \"{w}\" in front of a {{...}} value, but the right one depends on "
+                             f"the word that gets inserted. Write `{{article(...)}}` instead, which picks a or an for you")
         counting = False
         if isinstance(st, A.ForEach) and len(st.body) == 1:
             inner_body = st.body[0].body if isinstance(st.body[0], A.If) and not st.body[0].orelse else st.body

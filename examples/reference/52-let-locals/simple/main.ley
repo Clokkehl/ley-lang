@@ -11,7 +11,6 @@ scene market
   "You pay and the price rises to {price}. Gold left: {gold}."
   finish_game "Done"
 
-
 # ----------------------------------------------------------------------
 # THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
 # ----------------------------------------------------------------------

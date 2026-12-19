@@ -1,0 +1,4 @@
+--- shop (day 1) ---
+You find an umbrella.
+Then an hour glass.
+[stop=finished ending='Done' scenes=1]

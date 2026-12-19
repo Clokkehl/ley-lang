@@ -386,6 +386,37 @@ fn new_builtins(g: &mut Game, name: &str, a: &[Value], line: usize) -> X<Value> 
     }
 }
 
+/// Does `w` take "an" in front of it? Goes by how the word sounds. Mirror of `uses_an` in interp.py.
+pub fn uses_an(w: &str) -> bool {
+    let s = w.trim_start_matches(|c: char| !c.is_alphanumeric());
+    let Some(first) = s.chars().next() else { return false };
+    if first.is_ascii_digit() {
+        let d: String = s.chars().take_while(|c| c.is_ascii_digit()).collect();
+        return d.starts_with('8') || d == "11" || d == "18";
+    }
+    let t: String = s.chars().take_while(|c| c.is_alphabetic()).collect();
+    let rest = &s[t.len()..];
+    let tn = t.chars().count();
+    if tn == 1 && (rest.is_empty() || "-'.)".contains(rest.chars().next().unwrap())) {
+        return "aefhilmnorsx".contains(t.to_lowercase().as_str());
+    }
+    if (2..=3).contains(&tn) && t.chars().all(|c| c.is_uppercase()) {
+        return "AEFHILMNORSX".contains(t.chars().next().unwrap());
+    }
+    let low = t.to_lowercase();
+    let starts = |ps: &[&str]| ps.iter().any(|p| low.starts_with(p));
+    if starts(&["hour", "honest", "honor", "honour", "heir"]) {
+        return true;
+    }
+    if low.starts_with("uni") && !matches!(low.chars().nth(3), Some('m') | Some('n') | Some('d')) {
+        return false;
+    }
+    if starts(&["eu", "ew", "one", "once", "ubiq", "use", "usu", "uten", "utop", "util", "uku", "ura", "uri", "uro"]) {
+        return false;
+    }
+    matches!(low.chars().next(), Some('a' | 'e' | 'i' | 'o' | 'u'))
+}
+
 pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) -> X<Value> {
     match name {
         "who_knows" | "tell" | "scores" | "best_action" | "act" | "achieve" | "achieved" | "achievements" => new_builtins(g, name, a, line),
@@ -564,12 +595,7 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
         }
         "article" => {
             let w = string(arg(a, 0, line, name)?, line, name)?;
-            let low = w.to_lowercase();
-            let first_ok = match low.chars().next() { None => true, Some(c) => "aeiou".contains(c) };
-            let exc_a = ["uni", "use", "user", "euro", "one", "once", "ubiq"];
-            let exc_an = ["hour", "honest", "heir", "honour", "honor"];
-            let an = (first_ok && !exc_a.iter().any(|e| low.starts_with(e))) || exc_an.iter().any(|e| low.starts_with(e));
-            Ok(str_v(format!("{}{}", if an { "an " } else { "a " }, w)))
+            Ok(str_v(format!("{}{}", if uses_an(&w) { "an " } else { "a " }, w)))
         }
         "the" => Ok(str_v(format!("the {}", string(arg(a, 0, line, name)?, line, name)?))),
         "join_and" | "join_or" => {

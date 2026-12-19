@@ -593,6 +593,19 @@ pub fn lint_scene(g: &Game, name: &str, sc: &SceneDecl) -> Vec<Warning> {
     let all = walk_all(&sc.body);
     for (st, _) in &all {
         let ln = if stmt_line(st) != 0 { stmt_line(st) } else { sc.line };
+        if let Stmt::Narrate(t) = st {
+            for w in t.parts.windows(2) {
+                if let (Part::Lit(s), Part::Interp(_)) = (&w[0], &w[1]) {
+                    if s.ends_with(' ') {
+                        let word = s.trim_end_matches(' ').rsplit(' ').next().unwrap_or("");
+                        if word.eq_ignore_ascii_case("a") || word.eq_ignore_ascii_case("an") {
+                            let l = if t.line != 0 { t.line } else { sc.line };
+                            out.push(mk("S005", l, format!("this text writes \"{}\" in front of a {{...}} value, but the right one depends on the word that gets inserted. Write `{{article(...)}}` instead, which picks a or an for you", word)));
+                        }
+                    }
+                }
+            }
+        }
         let mut counting = false;
         if let Stmt::ForEach { body, .. } = st {
             if body.len() == 1 {

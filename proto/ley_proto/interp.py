@@ -1934,14 +1934,45 @@ def b_plural(g, a, k, line):
     return word + "s"
 
 
+def uses_an(w):
+    """Does `w` take "an" in front of it? Goes by how the word sounds, not just its first letter:
+    an hour, a university, an FBI agent, a UK team, an 8, an 11th, an x-ray, a unicorn, an unimportant thing."""
+    n = 0
+    while n < len(w) and not w[n].isalnum():
+        n += 1
+    s = w[n:]
+    if not s:
+        return False
+    if s[0].isdigit():
+        d = ""
+        for c in s:
+            if not c.isdigit():
+                break
+            d += c
+        return d[0] == "8" or d in ("11", "18")
+    t = ""
+    for c in s:
+        if not c.isalpha():
+            break
+        t += c
+    rest = s[len(t):]
+    if len(t) == 1 and (rest == "" or rest[0] in "-'.)"):
+        return t.lower() in "aefhilmnorsx"
+    if 2 <= len(t) <= 3 and t.isupper():
+        return t[0] in "AEFHILMNORSX"
+    low = t.lower()
+    if low.startswith(("hour", "honest", "honor", "honour", "heir")):
+        return True
+    if low.startswith("uni") and low[3:4] not in ("m", "n", "d"):
+        return False
+    if low.startswith(("eu", "ew", "one", "once", "ubiq", "use", "usu", "uten", "utop", "util", "uku", "ura", "uri", "uro")):
+        return False
+    return low[:1] in "aeiou" and low != ""
+
+
 def b_a(g, a, k, line):
     w = a[0]
-    low = w.lower()
-    exc_an = ("hour", "honest", "heir", "honour", "honor")
-    exc_a = ("uni", "use", "user", "euro", "one", "once", "ubiq")
-    an = low[:1] in "aeiou" and not low.startswith(exc_a)
-    an = an or low.startswith(exc_an)
-    return ("an " if an else "a ") + w
+    return ("an " if uses_an(w) else "a ") + w
 
 
 def b_the(g, a, k, line):

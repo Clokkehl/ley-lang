@@ -1,0 +1,17 @@
+# It goes by sound, so it copes with many cases a first-letter rule gets wrong.
+# `ley graph` warns (S005) when a text writes "a" or "an" straight in front of a {value}, such as the first line below.
+# (Run `ley graph` on this example to see it; the line is left in on purpose.)
+# Not covered: words whose sound depends on a local accent, or odd acronyms. Write those out by hand.
+scene sounds
+  when true
+  once
+  for each w in ["hour", "university", "FBI", "SUV", "UK", "x-ray", "8", "11th", "unimportant", "unicorn", "honest"]
+    "{article(w)}"
+  let creature = "owl"
+  "Left as it was: a {creature}"
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   (no equivalent)
