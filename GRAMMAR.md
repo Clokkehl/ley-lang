@@ -61,7 +61,7 @@ text_part = character | escape | interpolation
 escape   = "\" ( '"' | "\" | "n" | "{" | "}" | "|" )
 ```
 
-Text cannot contain a raw line break; use `\n`. Text may contain `{ }` interpolations (§9).
+Text cannot contain a raw line break; use `\n`. Text may contain `{ }` interpolations (§9). Inside `{ }`, a quoted text may appear without escaping, as in Python f-strings: `"She said {"hi" + name}."`.
 
 ### 2.6 Symbols
 
@@ -151,7 +151,7 @@ on_block      = "on" "event" NAME ("(" (NAME ("," NAME)* ","?)? ")")? block
 block         = NEWLINE INDENT statement+ DEDENT
 statement     = narration | assignment | call_stmt | fire_stmt | return_stmt
               | continue_stmt | finish_stmt | force_stmt | takes | if_stmt
-              | for_stmt | match_stmt | hub_stmt | expr_stmt
+              | for_stmt | match_stmt | hub_stmt | first_time_stmt | expr_stmt
 
 narration     = TEXT NEWLINE
 assignment    = target assign_op expr NEWLINE
@@ -173,6 +173,7 @@ match_stmt    = "match" expr NEWLINE INDENT match_arm+ else_arm? DEDENT
 match_arm     = expr ("," expr)* block
 else_arm      = "else" block
 
+first_time_stmt = "first_time" block ("else" block)?
 hub_stmt      = "hub" NEWLINE INDENT hub_option+ DEDENT
 hub_option    = TEXT ("if" expr)? block
 ```
@@ -183,6 +184,7 @@ Notes:
 - Every hub option needs at least one line of body. An option that should do nothing visible can show a line of text or use `continue`.
 - `return` inside a scene ends the scene and takes no value. Inside a `fn` it may carry a value. This is checked after parsing.
 - `takes` may appear as the first line of a hub option's block, to give that choice a time cost.
+- `first_time` runs its block only the first time the game reaches that exact spot, and the optional `else` runs every other time. The game keeps the hidden flag for you and saves it. `once` (whole scene, §4) and `first_time` (part of a scene) are different words on purpose.
 - `fire name(args)` raises an event that `on event` rules react to.
 - `force next` is only allowed when `allow force` is set in `ley.toml` (checked after parsing).
 
@@ -208,6 +210,7 @@ list          = "[" (expr ("," expr)* ","?)? "]"
 map           = "{" (expr ":" expr ("," expr ":" expr)* ","?)? "}"
 ```
 
+- **Text works like Python text.** `+` joins text (`"a" + name`), `*` repeats it (`"ab" * 3`), `in` and `not in` test for a piece inside text, and `==`, `<` and the others compare it. There is no automatic conversion: `"Gold: " + gold` is an error when `gold` is a number; write `"Gold: {gold}"` instead. Text functions (`upper`, `lower`, `length`, `join`, `split`, ...) are part of the standard library, not the grammar.
 - **Comparisons do not chain.** `1 < x < 5` is an error; write `1 < x and x < 5`.
 - `and`, `or`, `not` are words, not symbols. There is no `&&`, `||` or `!`.
 - List items and map keys are ordinary expressions, so words must be quoted: `["sword", "torch"]`, `{"sword": 10}`.
@@ -232,17 +235,19 @@ Inside `TEXT`, braces insert things:
 ```
 interpolation = "{" interp_body "}"
 interp_body   = conditional | variants | expr
-conditional   = "if" expr ":" text_part* ("|" text_part*)?
+conditional   = "if" expr ":" text_part*
+                ("|" "else" "if" expr ":" text_part*)*
+                ("|" text_part*)?
 variants      = (("cycle" | "stick") ":")? text_part* ("|" text_part*)+
 ```
 
 The parser decides which form it has by looking at the contents:
 
-1. Starts with `if` followed by a space: a **conditional**. The condition ends at the first `:`; there are one or two alternatives.
+1. Starts with `if` followed by a space: a **conditional**. The condition ends at the first `:`. Further alternatives follow `|`: any number of `else if cond: text`, then optionally one plain text for "otherwise" (which must be last). Example: `{if hungry: She frowns.|else if tired: She yawns.|She smiles.}`. An alternative that starts exactly with `else if ` is always read as a chain link; to write those words literally, escape the first space or reword.
 2. Starts with `cycle:` or `stick:`, or contains a `|` outside nested braces: **variants** (two or more alternatives).
 3. Otherwise: an **expression**, whose value is inserted. `{name}` and `{gold + 1}` are expressions.
 
-Alternatives are themselves text and may contain nested `{ }`. A literal brace or bar is written `\{`, `\}`, `\|`. A raw `"` cannot appear inside an interpolation in v1 (see §12).
+Alternatives are themselves text and may contain nested `{ }`. A literal brace or bar is written `\{`, `\}`, `\|`. A quoted text inside `{ }` is allowed and may itself contain `{ }`.
 
 ## 10. Rule files (provisional)
 
@@ -266,7 +271,7 @@ The `query` phrases (`scene`, `hub`, `rule`, `entity`, `variable`, `group of boo
 ## 11. Reserved words
 
 ```
-scene once takes finish_game rule entity trait is has requires hub call
+scene once first_time takes finish_game rule entity trait is has requires hub call
 return continue when priority fn enum force sequence every on event fire
 if else for each in match and or not true false import as
 ```
@@ -291,13 +296,16 @@ These are new or tightened rules the grammar needed. All nine were confirmed on 
 8. **Comparisons do not chain.**
 9. **`match` arms** are `value, value` followed by a block, with an optional `else`.
 
+**Settled on 2026-12-19**
+
+10. Quoted text inside `{ }` is allowed, as in Python.
+11. `{if ...}` takes `else if` chains.
+12. Text operators follow Python: `+`, `*`, `in`, comparisons. No automatic number-to-text conversion.
+13. Part-of-a-scene once-only blocks use `first_time` (with optional `else`), kept separate from the whole-scene `once`. *Proposed by me and not yet explicitly confirmed; say if you'd prefer a different word.*
+
 **Still open**
 
-1. A raw `"` inside `{ }` in text (for example `{if x: "a"}`): not supported in v1; use a variable.
-2. Whether `{if ...}` should allow `else if` chains, or only two alternatives.
-3. Operator names for text: `+` joins text; are there others?
-4. The query vocabulary for rule files (§10).
-5. Statement-level `once` (for "do this part only once inside a scene"). Not in v1.
+1. The query vocabulary for rule files (§10) is now defined in [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §8, and needs your review.
 
 ## 13. Checking the grammar
 
@@ -308,4 +316,4 @@ python3 tools/check_grammar.py examples/tavern/world.ley examples/tavern/tavern.
 python3 tools/check_grammar.py --selftest
 ```
 
-The self-test holds 23 snippets that must parse (every construct above) and 19 that must be rejected with the right message (tabs, odd indents, reserved names, chained comparisons, unclosed text and braces, and so on). When this grammar changes, the prototype and its tests change with it. The Rust compiler will replace the prototype and keep the same test list.
+The self-test holds 27 snippets that must parse (every construct above) and 21 that must be rejected with the right message (tabs, odd indents, reserved names, chained comparisons, unclosed text and braces, and so on). When this grammar changes, the prototype and its tests change with it. The Rust compiler will replace the prototype and keep the same test list.

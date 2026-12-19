@@ -55,6 +55,8 @@ Licence: Apache 2.0.
 | 26 | What makes time pass | Every scene takes 1 tick by default. A scene or a choice can say `takes N ticks` (or `takes 2 days`) to override it (see 6.1). |
 | 27 | Formal grammar | Written in [GRAMMAR.md](GRAMMAR.md) and checked by a reference parser. Its §12 lists the choices that need your confirmation. |
 | 28 | Grammar rules | Confirmed: `fire` and `event` declarations; scenes with parameters; assigning to an unknown name is an error; quoted words in lists and maps; one shared namespace per project; two-space indentation with tabs rejected; `takes N unit` with a number and a unit; comparisons do not chain; `match` arms as `value, value` plus a block with optional `else`. Details in GRAMMAR.md §12. |
+| 29 | Program model | Defined in [PROGRAM-MODEL.md](PROGRAM-MODEL.md): the items, relations and derived facts the compiler tracks; the graph JSON; the closed vocabulary for custom rules. Every derived fact is marked definite or possible. |
+| 30 | Text | Python-style text rules: nested quotes allowed inside `{ }`, `{if ...}` takes `else if` chains, `+` joins text and `*` repeats it, `in` tests for a piece of text, no automatic number-to-text conversion. `first_time` marks a part of a scene that runs once (proposed). |
 
 ## 3. The game loop
 
@@ -332,7 +334,7 @@ Lists and maps are built in. Sets and queues are planned. Exact syntax is settle
 
 ### 7.5 Reserved words
 
-`scene`, `once`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+`scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
 
@@ -435,6 +437,8 @@ Then run `ley build-rules`:
 - The original inbox is backed up to `.ley/history/` first.
 - `--dry-run` shows what would change. `--keep` leaves the inbox untouched.
 
+The words a rule can use to ask about the game (scenes, variables, rules, groups of similar variables, and so on) are listed in [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §8.
+
 Custom rules are **pure queries**: they can read the program, but cannot run scenes, touch files or use the network. They are deterministic and time-limited. Fixes are declarative edits that are previewed as a diff.
 
 ## 11. The scene graph
@@ -450,7 +454,7 @@ The compiler writes a graph of the whole game. The IDE draws it; the CLI can pri
 
 **Overlays:** unreachable scenes greyed; dead ends in red; scenes coloured by how often the tester reaches them; a time scrubber that replays a real playthrough and explains each director choice.
 
-**Output format:** plain JSON (`nodes`, `edges`, `warnings`), independent of any editor, so anyone can build another viewer.
+**Output format:** plain JSON (`nodes`, `edges`, `warnings`), independent of any editor, so anyone can build another viewer. The exact shape, and the facts the compiler tracks, are in [PROGRAM-MODEL.md](PROGRAM-MODEL.md).
 
 ## 12. Saves
 

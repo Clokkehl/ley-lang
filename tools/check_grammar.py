@@ -16,7 +16,7 @@ RESERVED = {
     "has", "requires", "hub", "call", "return", "continue", "when",
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
-    "true", "false", "import", "as",
+    "true", "false", "import", "as", "first_time",
 }
 
 
@@ -32,6 +32,28 @@ OPS2 = ["==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "->", ".."]
 OPS1 = "+-*/%<>=()[]{},.:|"
 
 
+def scan_string(s, j, lineno):
+    """s[j-1] is an opening quote. Return the index of its closing quote.
+    Inside { } a nested quoted text may appear, as in Python f-strings."""
+    depth = 0
+    n = len(s)
+    while j < n:
+        c = s[j]
+        if c == "\\":
+            j += 2
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth = max(depth - 1, 0)
+        elif c == '"':
+            if depth == 0:
+                return j
+            j = scan_string(s, j + 1, lineno)
+        j += 1
+    raise LeyError("this text is missing its closing quote (or a `{` in it is never closed)", lineno)
+
+
 def lex_line(s, lineno, depth):
     """Lex one physical line (without indentation). Returns (tokens, depth)."""
     toks = []
@@ -44,11 +66,7 @@ def lex_line(s, lineno, depth):
         elif c == "#":
             break
         elif c == '"':
-            j = i + 1
-            while j < n and s[j] != '"':
-                j += 2 if s[j] == "\\" else 1
-            if j >= n:
-                raise LeyError("this text is missing its closing quote", lineno)
+            j = scan_string(s, i + 1, lineno)
             toks.append(("TEXT", s[i + 1:j], lineno))
             i = j + 1
         elif c.isdigit():
@@ -507,6 +525,13 @@ class Parser:
             self.expect_kind("INT")
             self.ident()
             return self.newline()
+        if v == "first_time":
+            self.next()
+            self.block()
+            if self.is_kw("else"):
+                self.next()
+                self.block()
+            return
         if v == "if":
             return self.if_()
         if v == "for":
@@ -713,13 +738,19 @@ class Parser:
 
 
 def split_top(s, ch):
-    """Split s on ch at brace-depth 0, honouring backslash escapes."""
+    """Split s on ch at brace depth 0, honouring backslash escapes and
+    skipping over nested quoted text."""
     parts, depth, cur, i = [], 0, [], 0
     while i < len(s):
         c = s[i]
         if c == "\\":
             cur.append(s[i:i + 2])
             i += 2
+            continue
+        if c == '"':
+            k = scan_string(s, i + 1, 0)
+            cur.append(s[i:k + 1])
+            i = k + 1
             continue
         if c == "{":
             depth += 1
@@ -758,6 +789,9 @@ def sub_parse_text(s, line):
                 if s[j] == "\\":
                     j += 2
                     continue
+                if s[j] == '"':
+                    j = scan_string(s, j + 1, line) + 1
+                    continue
                 depth += (s[j] == "{") - (s[j] == "}")
                 j += 1
             if depth:
@@ -770,19 +804,28 @@ def sub_parse_text(s, line):
             i += 1
 
 
+def cond_part(p, line, first):
+    """`if cond: text` (first) or `else if cond: text` (later)."""
+    body = p[3:] if first else p[8:]
+    head = split_top(body, ":")
+    if len(head) < 2:
+        raise LeyError("`{if ...}` needs a `:` after the condition", line)
+    parse_expr_string(head[0], line)
+    sub_parse_text(":".join(head[1:]), line)
+
+
 def interpolation(body, line):
     b = body.strip()
     if b.startswith("if "):
-        head = split_top(b[3:], ":")
-        if len(head) < 2:
-            raise LeyError("`{if ...}` needs a `:` after the condition", line)
-        cond, rest = head[0], ":".join(head[1:])
-        parse_expr_string(cond, line)
-        alts = split_top(rest, "|")
-        if len(alts) > 2:
-            raise LeyError("`{if cond: a|b}` takes at most two alternatives", line)
-        for a in alts:
-            sub_parse_text(a, line)
+        parts = split_top(b, "|")
+        cond_part(parts[0], line, True)
+        for k, p in enumerate(parts[1:], 1):
+            if p.startswith("else if "):
+                cond_part(p, line, False)
+            elif k == len(parts) - 1:
+                sub_parse_text(p, line)
+            else:
+                raise LeyError("in `{if ...}`, only the last alternative may be a plain text", line)
         return
     for mode in ("cycle", "stick"):
         if b.startswith(mode + ":"):
@@ -826,6 +869,10 @@ GOOD = {
 "match": 'scene s\n  match mood\n    "angry", "furious"\n      "No."\n    "calm"\n      "Yes."\n    else\n      "Maybe."\n',
 "force fire finish": 'scene s\n  force next secret_ending\n  fire faction_attacked(a, b)\n  call greet(barkeep)\n  finish_game "The Long Road"\n',
 "inline text": 'scene s\n  "The door is {open|closed|ajar}."\n  "{if hungry: She frowns.|She smiles.}"\n  "{cycle: one|two|three}"\n  "Hello, {name}. You have {gold + 1} gold."\n  "Escaped \\{ brace \\} and \\"quote\\"."\n',
+"nested quotes in text": 'scene s\n  "{if mood == "angry": He glares.|He nods.}"\n  "She said {"hi" + name}."\n',
+"else if chain in text": 'scene s\n  "{if hungry: She frowns.|else if tired: She yawns.|She smiles.}"\n',
+"text operators": 'scene s\n  line = "ab" * 3 + name\n  if "sword" in line and "x" not in line\n    "ok"\n',
+"first_time block": 'scene s\n  first_time\n    "You have never been here."\n  else\n    "Back again."\n  "Rain."\n',
 "membership": 'scene s\n  if "sword" in items and "axe" not in items\n    "ok"\n',
 "continuation": 'x = [1,\n  2,\n  3]\n',
 "comments and blanks": '# note\n\nx = 1   # trailing\n\n',
@@ -842,7 +889,7 @@ BAD = {
 "missing value": ('x =\n', "expected a value"),
 "bare expr statement": ('scene s\n  gold\n', "not a statement"),
 "chained comparison": ('scene s\n  if 1 < x < 5\n    "a"\n', "chained"),
-"unclosed brace in text": ('scene s\n  "Hello {name"\n', "never closed"),
+"unclosed brace in text": ('scene s\n  "Hello {name"\n', "closing quote"),
 "stray close brace": ('scene s\n  "oops }"\n', "no matching"),
 "empty hub": ('scene s\n  hub\n  "x"\n', "expected"),
 "hub non-text": ('scene s\n  hub\n    gold\n', "quoted text"),
@@ -850,6 +897,8 @@ BAD = {
 "rule without trigger": ('rule r\n  priority 1\n  "x"\n', "needs `every"),
 "force without next": ('scene s\n  force x\n', "expected `next`"),
 "unknown escape": ('scene s\n  "bad \\q"\n', "unknown escape"),
+"plain text mid chain": ('scene s\n  "{if a: x|oops|else if b: y}"\n', "only the last"),
+"first_time name": ('scene s\n  first_time = 3\n', "reserved"),
 "if without colon": ('scene s\n  "{if x a|b}"\n', "needs a `:`"),
 "dedent mismatch": ('scene s\n    "x"\n  "y"\n', "exactly 2"),
 }
