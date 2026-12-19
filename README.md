@@ -105,7 +105,7 @@ Ley is:
 
 ## For developers
 
-Rust core, bytecode virtual machine, WebAssembly runtime. A linter and type checker (`ley check`), a formatter (`ley format`), a parallel playtester (`ley test`) and a scene-graph generator (`ley graph`) are planned. See [SPEC.md](SPEC.md) §9 onward, [GRAMMAR.md](GRAMMAR.md) for the formal grammar, and [PROGRAM-MODEL.md](PROGRAM-MODEL.md) for what the tools know about a game.
+Rust core, bytecode virtual machine, WebAssembly runtime. A linter and type checker (`ley check`), a formatter (`ley format`), a parallel playtester (`ley test`) and a scene-graph generator (`ley graph`) are planned. See [SPEC.md](SPEC.md) §9 onward, [GRAMMAR.md](GRAMMAR.md) for the formal grammar, and [PROGRAM-MODEL.md](PROGRAM-MODEL.md) for what the tools know about a game, and [STDLIB.md](STDLIB.md) for the built-in data structures.
 
 ## Contributing
 

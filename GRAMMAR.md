@@ -76,11 +76,12 @@ Text cannot contain a raw line break; use `\n`. Text may contain `{ }` interpola
 file          = top_item*
 top_item      = import | enum_decl | event_decl | entity_decl | trait_decl
               | instance_decl | var_decl | fn_decl | scene_decl
-              | sequence_decl | rule_decl | relation_decl
+              | sequence_decl | rule_decl | relation_decl | record_decl
 
 import        = "import" NAME ("." NAME)* ("as" NAME)? NEWLINE
 enum_decl     = "enum" NAME "=" NAME ("|" NAME)* NEWLINE
 event_decl    = "event" NAME params? NEWLINE
+record_decl   = "record" NAME NEWLINE INDENT (NAME ":" type ("=" expr)? NEWLINE)+ DEDENT
 relation_decl = "relation" NAME ":" type ("=" expr)? "between" NAME "and" NAME "symmetric"? NEWLINE
 var_decl      = NAME (":" type)? "=" expr NEWLINE
 ```
@@ -156,6 +157,7 @@ statement     = narration | assignment | call_stmt | fire_stmt | return_stmt
 
 narration     = TEXT NEWLINE
 assignment    = target assign_op expr NEWLINE
+              | target ("," target)+ "=" expr NEWLINE      # unpacking
 target        = NAME ("." NAME | "[" expr "]")*
 assign_op     = "=" | "+=" | "-=" | "*=" | "/="
 call_stmt     = "call" NAME args? NEWLINE
@@ -169,7 +171,7 @@ args          = "(" (arg ("," arg)* ","?)? ")"
 arg           = (NAME "=")? expr
 
 if_stmt       = "if" expr block ("else" "if" expr block)* ("else" block)?
-for_stmt      = "for" "each" NAME "in" expr block
+for_stmt      = "for" "each" NAME ("," NAME)* "in" expr block
 match_stmt    = "match" expr NEWLINE INDENT match_arm+ else_arm? DEDENT
 match_arm     = expr ("," expr)* block
 else_arm      = "else" block
@@ -203,15 +205,20 @@ comp_op       = "==" | "!=" | "<" | "<=" | ">" | ">=" | "in" | "not" "in"
 sum           = term (("+" | "-") term)*
 term          = unary (("*" | "/" | "%") unary)*
 unary         = "-" unary | postfix
-postfix       = primary ("." NAME | "[" expr ("," expr)* "]" | args)*
+postfix       = primary ("." NAME | index | args)*
+index         = "[" ( expr ("," expr)* | expr? ":" expr? ) "]"
 call_expr     = a postfix whose last suffix is args
 primary       = INT | DOUBLE | TEXT | "true" | "false" | NAME
-              | "(" expr ")" | list | map
+              | "(" expr ")" | tuple | list | map_or_set
 list          = "[" (expr ("," expr)* ","?)? "]"
-map           = "{" (expr ":" expr ("," expr ":" expr)* ","?)? "}"
+tuple         = "(" ")" | "(" expr ("," expr?)+ ")"
+map_or_set    = "{" "}"                                          # an empty map
+              | "{" expr ":" expr ("," expr ":" expr)* ","? "}"  # a map
+              | "{" expr ("," expr)* ","? "}"                    # a set
 ```
 
 - **Text works like Python text.** `+` joins text (`"a" + name`), `*` repeats it (`"ab" * 3`), `in` and `not in` test for a piece inside text, and `==`, `<` and the others compare it. There is no automatic conversion: `"Gold: " + gold` is an error when `gold` is a number; write `"Gold: {gold}"` instead. Text functions (`upper`, `lower`, `length`, `join`, `split`, ...) are part of the standard library, not the grammar.
+- **Collections.** `(1, 2)` is a tuple, `[1, 2]` a list, `{1, 2}` a set, `{"a": 1}` a map, and `{}` an empty map. Lists, tuples and text can be sliced (`xs[1:3]`); a grid takes two indexes (`g[2, 3]`). Methods are called with a dot (`queue.enqueue(x)`). See [STDLIB.md](STDLIB.md).
 - **Comparisons do not chain.** `1 < x < 5` is an error; write `1 < x and x < 5`.
 - `and`, `or`, `not` are words, not symbols. There is no `&&`, `||` or `!`.
 - List items and map keys are ordinary expressions, so words must be quoted: `["sword", "torch"]`, `{"sword": 10}`.
@@ -221,7 +228,10 @@ map           = "{" (expr ":" expr ("," expr ":" expr)* ","?)? "}"
 
 ```
 type          = "int" range? | "double" range? | "bool" | "text"
-              | "list" "[" type "]" | "set" "[" type "]" | "map" "[" type "," type "]"
+              | ("list" | "set" | "stack" | "queue" | "deque" | "pqueue"
+                 | "counter" | "grid") "[" type "]"
+              | "map" "[" type "," type "]"
+              | "(" type ("," type)+ ")"
               | NAME
 range         = "[" signed ".." signed "]"
 signed        = "-"? (INT | DOUBLE)
@@ -274,7 +284,7 @@ The `query` phrases (`scene`, `hub`, `rule`, `entity`, `variable`, `group of boo
 ```
 scene once first_time takes finish_game rule entity trait is has requires hub call
 return continue when priority fn enum force sequence every on event fire
-if else for each in match and or not true false import as relation
+if else for each in match and or not true false import as relation record
 ```
 
 Context-dependent words (reserved only where they are used): `next` after `force`; `cycle` and `stick` at the start of `{ }` in text; `int`, `double`, `bool`, `text`, `list`, `set`, `map` in type position; `between` and `symmetric` in relation declarations; time units (`tick`, `day`, ...) after `every` and `takes`.
@@ -303,7 +313,8 @@ These are new or tightened rules the grammar needed. All nine were confirmed on 
 11. `{if ...}` takes `else if` chains.
 12. Text operators follow Python: `+`, `*`, `in`, comparisons. No automatic number-to-text conversion.
 13. Part-of-a-scene once-only blocks use `first_time` (with optional `else`), kept separate from the whole-scene `once`. Confirmed.
-14. **Relations** between two things (such as trust between two characters) are declared with `relation` and read or set with two indexes: `trust[barkeep, guard] += 5`. A set type, `set[T]`, joins `list` and `map`. *Syntax proposed, to be reviewed.*
+14. **Relations** between two things (such as trust between two characters) are declared with `relation` and read or set with two indexes: `trust[barkeep, guard] += 5`. A set type, `set[T]`, joins `list` and `map`. Accepted on 2026-12-19.
+15. **Collections.** The language has `list`, `tuple`, `set`, `map`, `stack`, `queue`, `deque`, `pqueue`, `counter`, `grid` and `record`, with unpacking and slices. Details in STDLIB.md.
 
 **Still open**
 
@@ -319,4 +330,4 @@ python3 tools/check_grammar.py examples/tavern/world.ley examples/tavern/tavern.
 python3 tools/check_grammar.py --selftest
 ```
 
-The self-test holds 29 snippets that must parse (every construct above) and 23 that must be rejected with the right message (tabs, odd indents, reserved names, chained comparisons, unclosed text and braces, and so on). When this grammar changes, the prototype and its tests change with it. The Rust compiler will replace the prototype and keep the same test list.
+The self-test holds 33 snippets that must parse (every construct above) and 27 that must be rejected with the right message (tabs, odd indents, reserved names, chained comparisons, unclosed text and braces, and so on). When this grammar changes, the prototype and its tests change with it. The Rust compiler will replace the prototype and keep the same test list.

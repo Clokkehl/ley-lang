@@ -61,7 +61,7 @@ A **hub** has `scene`, `line`, `options`. An **option** has `text`, `guard` (its
 | Field | Meaning |
 |---|---|
 | `name`, `file`, `line` | Where declared. |
-| `type` | The type, and `type_source`: `declared` or `inferred`. |
+| `type` | The type, and `type_source`: `declared` or `inferred`. For collections also `collection` (`list`, `set`, `map`, `stack`, `queue`, `deque`, `pqueue`, `counter`, `grid`, or `none`) and `element_type`. |
 | `range` | For `int[a..b]` and `double[a..b]`. |
 | `initial` | Starting value. |
 | `readers`, `writers` | Scenes, rules, functions and options that read or set it. |
@@ -227,6 +227,7 @@ The `for each` line of a custom rule (GRAMMAR §10) names things from this close
 | `instance` | every instance | `name`, `type`, `initial` |
 | `trait` | every trait | `name`, `fields`, `users` |
 | `variable` | every variable and field | the variable fields in §2.5 |
+| `record` | every record | `name`, `fields`, `users` |
 | `relation` | every relation | the relation fields in §2.8 |
 | `event` | every event | the event fields in §2.9 |
 | `function` | every function | the function fields in §2.9 |
@@ -289,7 +290,8 @@ Unsafe fixes ask for confirmation. Where a fix changes the shape of saved data, 
 4. **Other languages:** the model is exposed as JSON files first; a library comes later.
 5. **Library code** (from `import`) is tagged `library` and skipped by lint rules by default.
 6. The simulation checks in §5.3 and the rule vocabulary in §8 are approved as a **starting set**, to be extended.
+7. Questions about a thing's relations go through the built-in `related(...)` and ordinary loops, not special syntax.
 
 **Open**
 
-1. Whether a rule can ask about a thing's relations directly (for example "everyone this person trusts above 60") or only through loops.
+1. Whether the model should flag unbounded growth: a collection that is added to by a rule every tick and never emptied (a possible `S` code, `collection_grows`).

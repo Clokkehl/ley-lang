@@ -57,13 +57,13 @@ Licence: Apache 2.0.
 | 28 | Grammar rules | Confirmed: `fire` and `event` declarations; scenes with parameters; assigning to an unknown name is an error; quoted words in lists and maps; one shared namespace per project; two-space indentation with tabs rejected; `takes N unit` with a number and a unit; comparisons do not chain; `match` arms as `value, value` plus a block with optional `else`. Details in GRAMMAR.md §12. |
 | 29 | Program model | Defined in [PROGRAM-MODEL.md](PROGRAM-MODEL.md): the items, relations and derived facts the compiler tracks; the graph JSON; the closed vocabulary for custom rules. Every derived fact is marked definite or possible. |
 | 30 | Text | Python-style text rules: nested quotes allowed inside `{ }`, `{if ...}` takes `else if` chains, `+` joins text and `*` repeats it, `in` tests for a piece of text, no automatic number-to-text conversion. `first_time` marks a part of a scene that runs once. |
-| 31 | Relationships | A `relation` declaration holds a value for each pair of things, read as `trust[a, b]`; `symmetric` makes it the same both ways (see 6.3). Syntax to be reviewed. |
+| 31 | Relationships | A `relation` declaration holds a value for each pair of things, read as `trust[a, b]`; `symmetric` makes it the same both ways (see 6.3). Accepted. |
 | 32 | Stats screen | Optional, after version 1. Authors list `show` values in `ley.toml`, plus an explicit `hide` list that always wins (see 8.1). |
 | 33 | Randomness | Separate seeded streams for scene tie-breaks, text variants and author dice (see 8). |
 | 34 | Libraries | One shared namespace per project; imported code is used through its alias and tagged `library` (see 7.6). |
 | 35 | Events | Event details may be typed; typing is optional (see 6). |
 | 36 | Translation and accessibility | Stable ids on text lines for later translation; plain structured player output for screen readers (see 8.1). |
-| 37 | Data structures | `list`, `map` and `set` in version 1; queues later. |
+| 37 | Data structures | The full set in version 1: `list`, `tuple`, `set`, `map`, `stack`, `queue`, `deque`, `pqueue`, `counter`, `grid`, `record`. Fixed iteration order, copy-on-assign, saved with the game. Listed in STDLIB.md. |
 | 38 | Program model | Shallow "possible" analysis at first; no near-duplicate scene detection in version 1; one sample playthrough per ending in run reports; model exposed as JSON first; the simulation checks and the custom-rule vocabulary are approved as a starting set. See PROGRAM-MODEL.md. |
 
 ## 3. The game loop
@@ -357,11 +357,27 @@ items = ["sword", "torch", "rope"]
 prices = {"sword": 10, "torch": 2}
 ```
 
-Lists, maps and sets are built in (`visited = set()`, then `"cellar" in visited`). Queues come later.
+The full set is built in, with no import:
+
+| Type | Use it for |
+|---|---|
+| `list` | items in order (`["sword", "torch"]`) |
+| `tuple` | a small fixed group, such as a position `(3, 4)` |
+| `set` | unique things: places visited, flags (`"cellar" in visited`) |
+| `map` (hash map) | looking things up by name: prices, reputation per faction |
+| `stack` | last in, first out: undo history, nested conversations |
+| `queue` | first in, first out: tasks, events waiting to happen |
+| `deque` | add or remove at both ends |
+| `pqueue` | priority queue: most urgent first |
+| `counter` | how many of each: an inventory of stackable items |
+| `grid` | a board of cells: maps, tile games, puzzles |
+| `record` | a plain named bundle of fields, such as a point or an item |
+
+All of them loop in a fixed order, copy rather than share when assigned, and save with the game. Every operation is listed in [STDLIB.md](STDLIB.md).
 
 ### 7.5 Reserved words
 
-`scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `relation`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+`scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `relation`, `record`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
 
@@ -528,9 +544,10 @@ Failures use the same codes as the linter (for example `F011: reached by 0 of 10
 
 ## 15. Open questions
 
-Most earlier questions are settled (see the table in §2). What remains:
+All the questions from earlier drafts are settled. The decisions made in the last round, which you may want to look over, are:
 
-1. The exact syntax for relations (6.3), and whether a rule can ask directly about a thing's relations, such as "everyone this person trusts above 60".
-2. Queues and other data structures beyond list, map and set.
-3. The format of the `[stats]` section in `ley.toml`, and whether patterns like `"Npc.*"` are enough.
-4. Detail-level questions are tracked in [GRAMMAR.md](GRAMMAR.md) §12 and [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §11.
+- **Relations** keep the `relation` syntax in 6.3. A rule asks about someone's relations through the built-in `related(relation, thing)`, which returns a map of everyone related to that thing and their value, and a `for each` loop over it. No special query syntax.
+- **The `[stats]` format** stays as shown in 8.1. Patterns with `*` (such as `"Npc.*"`) are enough for version 1.
+- **Data structures:** the full set above. Open details are in [STDLIB.md](STDLIB.md) §10.
+
+Detail-level open items are tracked in [GRAMMAR.md](GRAMMAR.md) §12, [PROGRAM-MODEL.md](PROGRAM-MODEL.md) §11 and [STDLIB.md](STDLIB.md) §10.

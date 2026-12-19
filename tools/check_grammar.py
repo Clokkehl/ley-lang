@@ -16,7 +16,7 @@ RESERVED = {
     "has", "requires", "hub", "call", "return", "continue", "when",
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
-    "true", "false", "import", "as", "first_time", "relation",
+    "true", "false", "import", "as", "first_time", "relation", "record",
 }
 
 
@@ -227,7 +227,7 @@ class Parser:
         handlers = {"import": self.import_, "enum": self.enum, "entity": self.entity,
                     "trait": self.trait, "fn": self.fn, "scene": self.scene,
                     "sequence": self.sequence, "rule": self.rule, "event": self.event_decl,
-                    "relation": self.relation}
+                    "relation": self.relation, "record": self.record}
         if v in handlers:
             return handlers[v]()
         if v in RESERVED:
@@ -263,6 +263,21 @@ class Parser:
         if self.is_op("("):
             self.params()
         self.newline()
+
+    def record(self):
+        self.next()
+        self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        while self.kind() != "DEDENT":
+            self.ident()
+            self.expect_op(":")
+            self.type()
+            if self.is_op("="):
+                self.next()
+                self.expr()
+            self.newline()
+        self.next()
 
     def relation(self):
         self.next()
@@ -383,6 +398,14 @@ class Parser:
         self.next()
 
     def type(self):
+        if self.is_op("("):
+            self.next()
+            self.type()
+            while self.is_op(","):
+                self.next()
+                self.type()
+            self.expect_op(")")
+            return
         if self.kind() != "NAME":
             self.fail(f"expected a type here, found {self.describe()}")
         name = self.next()[1]
@@ -393,7 +416,7 @@ class Parser:
                 self.expect_op("..")
                 self.signed()
                 self.expect_op("]")
-        elif name in ("list", "set"):
+        elif name in ("list", "set", "stack", "queue", "deque", "pqueue", "counter", "grid"):
             self.expect_op("[")
             self.type()
             self.expect_op("]")
@@ -555,6 +578,9 @@ class Parser:
             self.next()
             self.expect_kw("each")
             self.ident()
+            while self.is_op(","):
+                self.next()
+                self.ident()
             self.expect_kw("in")
             self.expr()
             return self.block()
@@ -566,7 +592,13 @@ class Parser:
             self.fail(f"`{v}` cannot start a statement here")
         # assignment or call expression
         e_is_call = self.postfix(True)
-        if self.kind() == "OP" and self.val() in ("=", "+=", "-=", "*=", "/="):
+        if self.is_op(","):
+            while self.is_op(","):
+                self.next()
+                self.postfix(True)
+            self.expect_op("=")
+            self.expr()
+        elif self.kind() == "OP" and self.val() in ("=", "+=", "-=", "*=", "/="):
             self.next()
             self.expr()
         elif not e_is_call:
@@ -688,10 +720,20 @@ class Parser:
                 last_call = False
             elif self.is_op("["):
                 self.next()
-                self.expr()
-                while self.is_op(","):
+                if self.is_op(":"):
                     self.next()
+                    if not self.is_op("]"):
+                        self.expr()
+                else:
                     self.expr()
+                    if self.is_op(":"):
+                        self.next()
+                        if not self.is_op("]"):
+                            self.expr()
+                    else:
+                        while self.is_op(","):
+                            self.next()
+                            self.expr()
                 self.expect_op("]")
                 last_call = False
             elif self.is_op("("):
@@ -713,8 +755,17 @@ class Parser:
             self.ident()
         elif self.is_op("("):
             self.next()
-            self.expr()
-            self.expect_op(")")
+            if self.is_op(")"):
+                self.next()
+            else:
+                self.expr()
+                if self.is_op(","):
+                    while self.is_op(","):
+                        self.next()
+                        if self.is_op(")"):
+                            break
+                        self.expr()
+                self.expect_op(")")
         elif self.is_op("["):
             self.next()
             while not self.is_op("]"):
@@ -726,15 +777,25 @@ class Parser:
             self.next()
         elif self.is_op("{"):
             self.next()
-            while not self.is_op("}"):
+            if not self.is_op("}"):
                 self.expr()
-                self.expect_op(":")
-                self.expr()
-                if self.is_op(","):
-                    self.next()
-                elif not self.is_op("}"):
-                    self.fail(f"expected `,` or `}}` here, found {self.describe()}")
-            self.next()
+                is_map = self.is_op(":")
+                while True:
+                    if is_map:
+                        if not self.is_op(":"):
+                            self.fail("a map needs `key: value` for every item; a set has only values")
+                        self.next()
+                        self.expr()
+                    elif self.is_op(":"):
+                        self.fail("a map needs `key: value` for every item; a set has only values")
+                    if self.is_op(","):
+                        self.next()
+                        if self.is_op("}"):
+                            break
+                        self.expr()
+                    else:
+                        break
+            self.expect_op("}")
         else:
             self.fail(f"expected a value here, found {self.describe()}")
 
@@ -895,6 +956,10 @@ GOOD = {
 "first_time block": 'scene s\n  first_time\n    "You have never been here."\n  else\n    "Back again."\n  "Rain."\n',
 "relations": 'relation trust: int[0..100] = 50 between Npc and Npc\nrelation friends: bool = false between Npc and Npc symmetric\nscene s\n  trust[barkeep, guard] += 5\n  if trust[a, b] > 10 and friends[a, b]\n    "ok"\n',
 "set type": 'visited: set[text] = set()\nitems: list[text] = []\nlookup: map[text, int] = {}\n',
+"all collection types": 'a: list[int] = [1, 2]\nb: set[text] = {"x", "y"}\nc: map[text, int] = {"a": 1}\nd: stack[int] = stack()\ne: queue[text] = queue()\nf: deque[int] = deque()\ng: pqueue[text] = pqueue()\nh: counter[text] = counter()\ni: grid[int] = grid(5, 5, 0)\nj: (int, text) = (1, "a")\nk: set[text] = set()\nm: map[text, int] = {}\n',
+"record": 'record Point\n  x: int\n  y: int = 0\n',
+"methods": 'scene s\n  todo.push("a")\n  q.enqueue(1)\n  x = q.dequeue()\n  heap.push("a", 3)\n  counts.add("x", 2)\n  cell = g[2, 3]\n',
+"slices and tuples": 'scene s\n  firsts = xs[1:3]\n  tail = xs[2:]\n  head = xs[:2]\n  name, age = pair\n  for each key, value in m.items()\n    "{key}: {value}"\n  t = (1, 2,)\n  e = ()\n',
 "membership": 'scene s\n  if "sword" in items and "axe" not in items\n    "ok"\n',
 "continuation": 'x = [1,\n  2,\n  3]\n',
 "comments and blanks": '# note\n\nx = 1   # trailing\n\n',
@@ -922,6 +987,10 @@ BAD = {
 "plain text mid chain": ('scene s\n  "{if a: x|oops|else if b: y}"\n', "only the last"),
 "relation as a name": ('relation = 3\n', "reserved"),
 "relation missing between": ('relation trust: int = 50\n', "expected `between`"),
+"mixed map and set": ('x = {1: 2, 3}\n', "key: value"),
+"record as a name": ('record = 1\n', "reserved"),
+"empty record": ('record P\n', "expected indent"),
+"unclosed tuple": ('x = (1, 2\n', "never closed"),
 "first_time name": ('scene s\n  first_time = 3\n', "reserved"),
 "if without colon": ('scene s\n  "{if x a|b}"\n', "needs a `:`"),
 "dedent mismatch": ('scene s\n    "x"\n  "y"\n', "exactly 2"),
