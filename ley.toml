@@ -4,6 +4,9 @@
 name = "tavern"
 seed = 1
 
+[time]
+tick = "day"                 # what one step of time is called
+
 [check]
 strictness = "standard"   # relaxed | standard | strict
 select = ["E", "T", "F", "S"]

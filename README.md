@@ -86,7 +86,7 @@ ley run
 | **int, double, bool, text** | The four kinds of value: whole number, number with a decimal part, true/false, words. You never have to write them down; Ley works them out. |
 | **entity** | A kind of thing in the world, such as a person, with its own facts (hunger, trust). |
 | **rule** | A change the world makes by itself, such as "every day, hunger goes up." |
-| **tick** | One step of time. By default, one day. |
+| **tick** | One step of time. You choose what to call it (day, turn, cycle) in `ley.toml`. |
 | **seed** | A starting number for the game's dice. The same seed gives the same game, which helps with testing. |
 | **trait** | A reusable bundle of facts and rules, such as "Hungry", that any person or creature can have. *Advanced.* |
 
