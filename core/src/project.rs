@@ -39,7 +39,7 @@ pub fn load_project(path: &str) -> R<(Config, Vec<Item>)> {
     let mut items = vec![];
     for f in &files {
         let src = std::fs::read_to_string(f).map_err(|e| LeyError::new(format!("cannot read {}: {}", f.display(), e), 0))?;
-        items.extend(crate::parse(&src)?);
+        items.extend(crate::parse_file(&src, &f.to_string_lossy())?);
     }
     if items.iter().any(|i| matches!(i, Item::Import(_))) {
         items = crate::modules::resolve_imports(items, &root)?;

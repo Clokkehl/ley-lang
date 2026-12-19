@@ -224,7 +224,7 @@ def build_graph(game):
             warnings.append({"code": "F007", "scene": name, "line": sc.line,
                              "message": f"scene `{name}` has no hub, `continue`, `return` or `finish_game`; it would be treated as `continue`"})
 
-    warnings.extend(lint_scene(g, name, sc))
+        warnings.extend(lint_scene(g, name, sc))      # every scene, not just the last one
 
     for rname, keys in sim_writes.items():
         for key in sorted(keys):

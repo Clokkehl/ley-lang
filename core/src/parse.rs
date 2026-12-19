@@ -153,13 +153,14 @@ fn blk(v: Vec<Stmt>) -> Block {
 pub struct Parser {
     t: Vec<Tok>,
     i: usize,
+    pub filename: String,
 }
 
 type Args = Vec<(Option<String>, Expr)>;
 
 impl Parser {
     pub fn new(t: Vec<Tok>) -> Self {
-        Parser { t, i: 0 }
+        Parser { t, i: 0, filename: String::new() }
     }
     fn peek(&self, k: usize) -> &Tok {
         &self.t[(self.i + k).min(self.t.len() - 1)]
@@ -719,7 +720,7 @@ impl Parser {
             body.push(self.stmt()?);
         }
         self.next();
-        Ok(SceneDecl { name, params, when, priority, once, takes, body: blk(body), line, sequence: None, whenever, on_event, cooldown, chance, tags })
+        Ok(SceneDecl { name, params, when, priority, once, takes, body: blk(body), line, sequence: None, whenever, on_event, cooldown, chance, tags, file: self.filename.clone() })
     }
 
     fn modifier(&mut self) -> R<Item> {
@@ -1029,7 +1030,7 @@ impl Parser {
                     self.next();
                     orelse = self.block()?;
                 }
-                return Ok(Stmt::If { cond, body, orelse });
+                return Ok(Stmt::If { cond, body, orelse, line, unless: true });
             }
             "repeat" => {
                 self.next();
@@ -1160,6 +1161,7 @@ impl Parser {
     }
 
     fn if_(&mut self) -> R<Stmt> {
+        let line = self.line();
         self.next();
         let cond = self.expr()?;
         let body = self.block()?;
@@ -1172,7 +1174,7 @@ impl Parser {
                 orelse = self.block()?;
             }
         }
-        Ok(Stmt::If { cond, body, orelse })
+        Ok(Stmt::If { cond, body, orelse, line, unless: false })
     }
 
     fn match_(&mut self) -> R<Stmt> {
@@ -1521,6 +1523,12 @@ impl Parser {
 }
 
 pub fn parse_source(src: &str) -> R<Vec<Item>> {
+    parse_source_file(src, "")
+}
+
+pub fn parse_source_file(src: &str, filename: &str) -> R<Vec<Item>> {
     let toks = tokenize(src)?;
-    Parser::new(toks).file()
+    let mut p = Parser::new(toks);
+    p.filename = filename.to_string();
+    p.file()
 }

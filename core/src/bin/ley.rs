@@ -10,6 +10,9 @@ fn main() {
 
 fn real_main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(|s| s.as_str()) == Some("graph") && args.len() >= 2 {
+        return cmd_graph(&args);
+    }
     if args.first().map(|s| s.as_str()) == Some("format") && args.len() >= 2 {
         return cmd_format(&args);
     }
@@ -17,7 +20,7 @@ fn real_main() -> i32 {
         return cmd_test(&args);
     }
     if args.first().map(|s| s.as_str()) != Some("run") || args.len() < 2 {
-        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]");
+        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]\n       ley graph PROJECT [--out FILE]");
         return 2;
     }
     let project = &args[1];
@@ -222,4 +225,41 @@ fn cmd_format(args: &[String]) -> i32 {
         println!("already formatted");
     }
     if check && changed > 0 { 1 } else { 0 }
+}
+
+/// `ley graph PROJECT [--out FILE]`: the branch map as JSON (nodes, edges, warnings).
+fn cmd_graph(args: &[String]) -> i32 {
+    let mut out_file: Option<String> = None;
+    let mut i = 2;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--out" => { out_file = args.get(i + 1).cloned(); i += 1; }
+            other => { eprintln!("unknown option {}", other); return 2; }
+        }
+        i += 1;
+    }
+    let (cfg, items) = match load_project(&args[1]) {
+        Ok(x) => x,
+        Err(e) => { eprintln!("error: {}", e); return 2; }
+    };
+    let mut g = match Game::new(cfg, items) {
+        Ok(g) => g,
+        Err(e) => { eprintln!("error: {}", e); return 2; }
+    };
+    let graph = ley_core::analysis::build_graph(&mut g);
+    let mut text = String::new();
+    ley_core::analysis::dumps(&graph.to_json(), 0, &mut text);
+    if let Some(f) = out_file {
+        if let Err(e) = std::fs::write(&f, &text) {
+            eprintln!("error: cannot write {}: {}", f, e);
+            return 2;
+        }
+        println!("wrote {}: {} nodes, {} edges, {} warnings", f, graph.nodes.len(), graph.edges.len(), graph.warnings.len());
+    } else {
+        println!("{}", text);
+    }
+    for w in &graph.warnings {
+        eprintln!("{} line {}: {}", w.code, w.line, w.message);
+    }
+    0
 }

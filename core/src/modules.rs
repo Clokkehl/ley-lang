@@ -192,7 +192,7 @@ impl<'a> Tx<'a> {
             Stmt::Finish(t) => Stmt::Finish(t.as_ref().map(|x| self.text(x))),
             Stmt::Force { name, args, line } => Stmt::Force { name: self.s(name), args: self.args(args), line: *line },
             Stmt::Takes { n, unit, line } => Stmt::Takes { n: *n, unit: unit.clone(), line: *line },
-            Stmt::If { cond, body, orelse } => Stmt::If { cond: self.expr(cond), body: self.block(body), orelse: self.block(orelse) },
+            Stmt::If { cond, body, orelse, line, unless } => Stmt::If { cond: self.expr(cond), body: self.block(body), orelse: self.block(orelse), line: *line, unless: *unless },
             Stmt::ForEach { names, iter, body, line, wher } => {
                 for n in names {
                     self.local(n, *line);
@@ -311,6 +311,7 @@ impl<'a> Tx<'a> {
                     self.local(p, 0);
                 }
                 Item::Scene(Rc::new(SceneDecl {
+                    file: s.file.clone(),
                     name: self.s(&s.name),
                     params: s.params.clone(),
                     when: s.when.as_ref().map(|e| self.expr(e)),
@@ -391,7 +392,7 @@ fn resolve(items: Vec<Item>, root: &Path, stack: &[PathBuf]) -> R<Vec<Item>> {
             return Err(LeyError::new(format!("library `{}` imports itself (directly or through another library)", imp.path), imp.line));
         }
         let src = std::fs::read_to_string(&fp).map_err(|e| LeyError::new(format!("cannot read {}: {}", fp.display(), e), 0))?;
-        let parsed = crate::parse(&src)?;
+        let parsed = crate::parse_file(&src, &fp.to_string_lossy())?;
         let mut st = stack.to_vec();
         st.push(fp.clone());
         let flat = resolve(parsed, root, &st)?;

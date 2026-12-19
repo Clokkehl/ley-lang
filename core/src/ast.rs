@@ -113,7 +113,7 @@ pub enum Stmt {
     Finish(Option<Rc<Text>>),
     Force { name: String, args: Vec<(Option<String>, Expr)>, line: usize },
     Takes { n: i64, unit: String, line: usize },
-    If { cond: Expr, body: Block, orelse: Block },
+    If { cond: Expr, body: Block, orelse: Block, line: usize, unless: bool },
     ForEach { names: Vec<String>, iter: Expr, body: Block, line: usize, wher: Option<Expr> },
     Match { subject: Expr, arms: Vec<(Vec<Expr>, Block)>, orelse: Block },
     Hub { options: Vec<HubOption>, line: usize },
@@ -236,6 +236,7 @@ pub struct SceneDecl {
     pub cooldown: Option<Dur>,
     pub chance: Option<f64>,
     pub tags: Vec<String>,
+    pub file: String,
 }
 
 #[derive(Debug)]

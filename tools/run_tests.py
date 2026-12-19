@@ -681,6 +681,14 @@ def suite_rustrun(per_file=12):
             if res[0] != res[1]:
                 bad += 1
                 print(f"  FAIL {rel(d)}: `ley format` differs between Python and Rust")
+    # 1e. `ley graph` (the branch map data) must be byte-identical, warnings included
+    for d in projects("examples/reference/*/*", "tests/turing/*"):
+        n += 1
+        ra = subprocess.run([exe, "graph", d], capture_output=True, text=True)
+        rb = subprocess.run([sys.executable, "-I", ley_py, "graph", d], capture_output=True, text=True)
+        if (ra.stdout, ra.stderr) != (rb.stdout, rb.stderr):
+            bad += 1
+            print(f"  FAIL {rel(d)}: `ley graph` differs between Python and Rust")
     # 2. the friendly-error cases
     import error_cases
     tmp = tempfile.mkdtemp()

@@ -232,7 +232,7 @@ impl Game {
             }
             Stmt::ExprStmt(e) => self.eval(e, fr).map(|_| ()),
             Stmt::Assign(a) => self.x_assign(a, fr),
-            Stmt::If { cond, body, orelse } => {
+            Stmt::If { cond, body, orelse, .. } => {
                 let c = self.eval(cond, fr)?;
                 if truthy(&c) { self.exec_block(body, fr) } else { self.exec_block(orelse, fr) }
             }

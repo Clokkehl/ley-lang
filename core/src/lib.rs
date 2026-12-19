@@ -3,6 +3,7 @@
 //! This is a line-for-line port of `tools/check_grammar.py`. The two must give the same verdict and the same
 //! message for every input; `tools/run_tests.py rust` checks that on every example and on thousands of damaged copies.
 pub mod lexer;
+pub mod analysis;
 pub mod ast;
 pub mod builtins;
 pub mod exec;
@@ -74,4 +75,9 @@ pub fn check_ast(src: &str) -> R {
 /// forgiving than the strict grammar checker (`check`), which is what editors and `ley check` use.
 pub fn parse(src: &str) -> R<Vec<ast::Item>> {
     parse::parse_source(src)
+}
+
+/// Like `parse`, remembering which file each scene came from (shown in the branch map).
+pub fn parse_file(src: &str, filename: &str) -> R<Vec<ast::Item>> {
+    parse::parse_source_file(src, filename)
 }
