@@ -1,5 +1,6 @@
 """Runtime for the Ley reference interpreter: world, rules, director, scenes."""
 import difflib
+import math
 import glob
 import os
 import random
@@ -59,7 +60,80 @@ class Relation:
         self.data[self.key(a, b)] = v
 
 
+class Stack:
+    def __init__(self):
+        self.items = []
+
+    def __len__(self):
+        return len(self.items)
+
+    def __iter__(self):
+        return iter(reversed(self.items))
+
+
+class Queue(Stack):
+    def __iter__(self):
+        return iter(self.items)
+
+
+class Deque(Queue):
+    pass
+
+
+class PQueue:
+    def __init__(self):
+        self.items, self.n = [], 0
+
+    def __len__(self):
+        return len(self.items)
+
+    def __iter__(self):
+        return iter(v for _, _, v in sorted(self.items, key=lambda t: (-t[0], t[1])))
+
+
+class Counter:
+    def __init__(self):
+        self.d = {}
+
+    def __len__(self):
+        return len(self.d)
+
+    def __iter__(self):
+        return iter(self.d)
+
+
+class Grid:
+    def __init__(self, w, h, fill):
+        self.w, self.h, self.cells = w, h, [[fill] * w for _ in range(h)]
+
+    def _chk(self, k):
+        x, y = k
+        if not (0 <= x < self.w and 0 <= y < self.h):
+            raise IndexError(f"({x}, {y}) is outside this {self.w} by {self.h} grid")
+        return x, y
+
+    def __getitem__(self, k):
+        x, y = self._chk(k)
+        return self.cells[y][x]
+
+    def __setitem__(self, k, v):
+        x, y = self._chk(k)
+        self.cells[y][x] = v
+
+    def __iter__(self):
+        return iter(c for row in self.cells for c in row)
+
+    def __len__(self):
+        return self.w * self.h
+
+
 def fmt(v):
+    if isinstance(v, (Stack, Queue, Deque, PQueue)):
+        return type(v).__name__.lower() + "(" + ", ".join(fmt(x) for x in v) + ")"
+    if isinstance(v, Counter):
+        return "counter(" + ", ".join(f"{fmt(k)}: {n}" for k, n in v.d.items()) + ")"
+    if isinstance(v, Grid):
+        return "grid " + str(v.w) + "x" + str(v.h)
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, float):
@@ -156,6 +230,14 @@ class Game:
         self.cost = 0
         self.scene_count = 0
         self.cur_scene = None
+        self.modifiers = []
+        self.eff = {}
+        self.eff_dirty = True
+        self.raw = 0
+        self.prev = {}
+        self.pending = []
+        self.settling = False
+        self.seq = {}
         self._build(items)
 
     # ------------------------------------------------------------ build
@@ -193,11 +275,16 @@ class Game:
         for r in by["RuleDecl"]:
             for tr in r.triggers:
                 self.rules.append((r.priority, len(self.rules), tr, None, r.name))
+        for m in by["ModifierDecl"]:
+            self.modifiers.append(m)
+        self.modifiers.sort(key=lambda m: -m.priority)
         for s in by["SceneDecl"]:
             if s.name in self.scenes:
                 raise LeyError(f"scene `{s.name}` is defined twice", s.line)
             self.scenes[s.name] = s
             self.scene_order.append(s.name)
+            if s.sequence:
+                self.seq.setdefault(s.sequence, []).append(s.name)
 
     @staticmethod
     def _ranges(fields):
@@ -293,9 +380,9 @@ class Game:
         if name in fr.locals:
             return fr.locals[name]
         if fr.self_obj is not None and name in fr.self_obj.fields:
-            return fr.self_obj.fields[name]
+            return self.modded((id(fr.self_obj), name), fr.self_obj.fields[name])
         if name in self.globals:
-            return self.globals[name]
+            return self.modded((0, name), self.globals[name])
         if name in self.enum_vals:
             return self.enum_vals[name]
         if name in self.instances:
@@ -357,9 +444,62 @@ class Game:
         o = self.eval(n.obj, fr)
         if isinstance(o, Obj):
             if n.name in o.fields:
-                return o.fields[n.name]
+                return self.modded((id(o), n.name), o.fields[n.name])
             raise LeyError(f"`{o}` has no field `{n.name}`; {self._hint(n.name, o.fields)}", n.line)
         raise LeyError(f"cannot read `.{n.name}` from {type(o).__name__}", n.line)
+
+    # ---- continuous modifiers: effective value = base value with active modifiers on top
+    def modded(self, key, base):
+        if not self.modifiers or self.raw:
+            return base
+        if self.eff_dirty:
+            self.recompute_effects()
+        ops = self.eff.get(key)
+        if not ops or not isinstance(base, (int, float)) or isinstance(base, bool):
+            return base
+        v = base
+        for op, val, pct in ops:
+            if op == "=":
+                v = val
+            elif op == "+=":
+                v = v * (1 + val) if pct else v + val
+            elif op == "-=":
+                v = v * (1 - val) if pct else v - val
+            elif op == "*=":
+                v = v * val
+            elif op == "/=":
+                v = v / val if val else v
+        if isinstance(base, int) and isinstance(v, float):
+            v = int(math.floor(v + 0.5)) if v >= 0 else -int(math.floor(-v + 0.5))
+        return v
+
+    def recompute_effects(self):
+        self.eff_dirty = False
+        self.eff = {}
+        self.raw += 1
+        try:
+            for m in self.modifiers:
+                for cond, var, it, body in m.clauses:
+                    items = list(self.eval(it, Frame())) if var else [None]
+                    for item in items:
+                        fr = Frame({var: item} if var else {})
+                        if not self.eval(cond, fr):
+                            continue
+                        for st in body:
+                            t = st.targets[0]
+                            if isinstance(t, A.Name) and t.id in self.globals:
+                                key = (0, t.id)
+                            elif isinstance(t, A.Attr):
+                                o = self.eval(t.obj, fr)
+                                if not isinstance(o, Obj) or t.name not in o.fields:
+                                    raise LeyError(f"modifier `{m.name}`: cannot change `.{t.name}` here", st.line)
+                                key = (id(o), t.name)
+                            else:
+                                raise LeyError(f"modifier `{m.name}` can only change a variable or a field", st.line)
+                            pct = isinstance(st.value, A.Pct)
+                            self.eff.setdefault(key, []).append((st.op, self.eval(st.value, fr), pct))
+        finally:
+            self.raw -= 1
 
     def e_Index(self, n, fr):
         o = self.eval(n.obj, fr)
@@ -563,6 +703,7 @@ class Game:
     # ---------------------------------------------------------- exec
     def exec_block(self, stmts, fr):
         for s in stmts:
+            self.eff_dirty = True
             getattr(self, "x_" + type(s).__name__)(s, fr)
 
     def x_Narrate(self, s, fr):
@@ -582,7 +723,11 @@ class Game:
         t = s.targets[0]
         v = self.eval(s.value, fr)
         if s.op != "=":
-            cur = self.eval(t, fr)
+            self.raw += 1
+            try:
+                cur = self.eval(t, fr)
+            finally:
+                self.raw -= 1
             if isinstance(s.value, A.Pct) and s.op in ("+=", "-="):
                 # `x -= 10%` means 10% of the current value; `x -= 10` is a flat amount
                 v = cur * (1 + v if s.op == "+=" else 1 - v)
@@ -701,6 +846,7 @@ class Game:
             self.hints = [self.render(o.hint, fr) if o.hint else None for o in avail]
             k = self.choose_option(texts)
             self.exec_block(avail[k].body, fr)
+            self.settle()
         raise LeyError("this hub has been shown 500 times in a row; is there an option that ends it with `return`?", s.line)
 
     def choose_option(self, texts):
@@ -790,12 +936,28 @@ class Game:
                 if tr.kind == "on" and tr.event == name:
                     bound = dict(zip(tr.event_params, args))
                     self.run_trigger(tr, obj, bound)
+            for sn in self.scene_order:
+                sc = self.scenes[sn]
+                if sc.on_event == name:
+                    self.pending.append((sc.priority, len(self.pending), sc, list(args)))
 
     def candidates(self):
         best, out = None, []
         fr = Frame()
         for name in self.scene_order:
             sc = self.scenes[name]
+            if sc.sequence:
+                if name in self.played:
+                    continue
+                order = self.seq[sc.sequence]
+                if any(x not in self.played for x in order[:order.index(name)]):
+                    continue
+                if sc.when is None or self.eval(sc.when, fr):
+                    if best is None or sc.priority > best:
+                        best, out = sc.priority, [sc]
+                    elif sc.priority == best:
+                        out.append(sc)
+                continue
             if sc.when is None or (sc.once and name in self.played):
                 continue
             if sc.params:
@@ -817,40 +979,123 @@ class Game:
             return None, []
         return (c[0] if len(c) == 1 else self.rngs["director"].choice(c)), []
 
+    def play(self, sc, args, triggered=False):
+        self.scene_count += 1
+        self.say(f"--- {sc.name} (tick {self.tick_no}){' [triggered]' if triggered else ''} ---")
+        prev_call, self.in_call = self.in_call, triggered     # triggered scenes cost 0 unless they say `takes`
+        try:
+            if not self.run_scene(sc, [(None, a) for a in args], sc.line) and not sc.sequence:
+                self.warn("F007", f"scene `{sc.name}` ran to its end with no hub, `continue`, `return` or `finish_game`; treated as `continue`")
+        except ContinueSignal:
+            pass
+        except FinishSignal:
+            pass
+        finally:
+            self.in_call = prev_call
+        self.process_events()
+        self.settle()
+
     def step(self):
         """Play one scene chosen by the director. Returns False when the game cannot go on."""
         sc, args = self.choose_scene()
         if sc is None:
             self.stop = "stuck"
             return False
-        self.scene_count += 1
-        self.cost = 0
-        self.say(f"--- {sc.name} (tick {self.tick_no}) ---")
-        marker = len(self.out)
-        try:
-            if not self.run_scene(sc, [(None, a) for a in args], sc.line):
-                self.warn("F007", f"scene `{sc.name}` ran to its end with no hub, `continue`, `return` or `finish_game`; treated as `continue`")
-        except ContinueSignal:
-            pass
-        except FinishSignal:
-            pass
-        self.process_events()
+        self.play(sc, args)
         return True
+
+    def drain(self, max_scenes):
+        """Play scenes started by `whenever` / `on event`, best priority first, before time moves on."""
+        while self.pending and not self.finished and self.scene_count < max_scenes:
+            self.pending.sort(key=lambda x: (-x[0], x[1]))
+            _, _, sc, args = self.pending.pop(0)
+            if sc.once and sc.name in self.played:
+                continue
+            self.play(sc, args, triggered=True)
+
+    # ---- state-based triggers: `whenever` fires when its condition turns from false to true
+    def watchers(self):
+        out, seq = [], 0
+        for prio, _, tr, _, name in self.rules:
+            if tr.kind == "whenever":
+                out.append((prio, seq, "rule", tr, None))
+                seq += 1
+        for obj in self.inst_order:
+            for tr in self.types[obj.type]["triggers"]:
+                if tr.kind == "whenever":
+                    out.append((0, seq, "rule", tr, obj))
+                    seq += 1
+        for name in self.scene_order:
+            sc = self.scenes[name]
+            if sc.whenever is not None:
+                out.append((sc.priority, seq, "scene", sc, None))
+                seq += 1
+        return out
+
+    def check_watchers(self, record_only=False):
+        fired = []
+        for prio, seq, kind, ref, obj in self.watchers():
+            if kind == "scene":
+                combos = [({}, None, ref.whenever)]
+            else:
+                if ref.each_var:
+                    combos = [({ref.each_var: it}, it, ref.cond) for it in list(self.eval(ref.each_expr, Frame({}, obj)))]
+                else:
+                    combos = [({}, None, ref.cond)]
+            for loc, item, cond in combos:
+                truth = bool(self.eval(cond, Frame(dict(loc), obj)))
+                key = (id(ref), id(obj) if obj else 0, id(item) if item is not None else 0)
+                was = self.prev.get(key, False)
+                self.prev[key] = truth
+                if truth and not was and not record_only:
+                    fired.append((-prio, seq, kind, ref, obj, loc))
+        return sorted(fired, key=lambda f: (f[0], f[1]))
+
+    def baseline(self):
+        self.check_watchers(record_only=True)
+
+    def settle(self):
+        """Like Magic's state-based actions: check every `whenever`, run what fired, and repeat until calm."""
+        if self.settling:
+            return
+        self.settling = True
+        try:
+            for _ in range(100):
+                fired = self.check_watchers()
+                if not fired:
+                    return
+                for _, _, kind, ref, obj, loc in fired:
+                    if kind == "rule":
+                        self.exec_block(ref.body, Frame(dict(loc), obj))
+                    else:
+                        self.pending.append((ref.priority, len(self.pending), ref, []))
+                self.process_events()
+            raise LeyError("`whenever` triggers keep firing each other (100 rounds); is there a loop?", 0)
+        finally:
+            self.settling = False
 
     def run(self, max_scenes=2000):
         first = True
+        self.baseline()
         self.process_events()
+        self.settle()
         while not self.finished:
             if self.scene_count >= max_scenes:
                 self.stop = "runaway"
                 break
             if not first:
-                for _ in range(max(self.cost, 0)):
+                adv, self.cost = self.cost, 0
+                for _ in range(max(adv, 0)):
                     self.tick_no += 1
                     self.run_tick_rules()
+                    self.settle()
             first = False
+            self.drain(max_scenes)
+            if self.finished:
+                break
             if not self.step():
                 break
+            self.drain(max_scenes)
         if self.finished:
             self.stop = "finished"
         return self
@@ -942,7 +1187,7 @@ def _simple(f):
     return lambda g, a, k, line: f(*a)
 
 
-import math  # noqa: E402
+
 
 BUILTINS = {
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,
@@ -958,7 +1203,59 @@ BUILTINS = {
     "int": lambda g, a, k, line: int(a[0]), "double": lambda g, a, k, line: float(a[0]),
     "related": b_related, "assert": b_assert,
     "type_of": lambda g, a, k, line: type(a[0]).__name__,
+    "set": lambda g, a, k, line: set(a[0]) if a else set(),
+    "stack": lambda g, a, k, line: Stack(), "queue": lambda g, a, k, line: Queue(),
+    "deque": lambda g, a, k, line: Deque(), "pqueue": lambda g, a, k, line: PQueue(),
+    "counter": lambda g, a, k, line: Counter(),
+    "grid": lambda g, a, k, line: Grid(a[0], a[1], a[2]),
 }
+
+
+def _empty(what):
+    raise LeyError(f"cannot take from an empty {what}; check `is_empty()` first, or use the `_or(default)` form", 0)
+
+
+def _take(items, idx, what, default=None, has_default=False):
+    if not items:
+        if has_default:
+            return default
+        _empty(what)
+    return items.pop(idx)
+
+
+def _pq_pop(o, default=None, has_default=False):
+    if not o.items:
+        if has_default:
+            return default
+        _empty("pqueue")
+    best = min(o.items, key=lambda t: (-t[0], t[1]))
+    o.items.remove(best)
+    return best[2]
+
+
+def _pq_peek(o):
+    if not o.items:
+        _empty("pqueue")
+    return min(o.items, key=lambda t: (-t[0], t[1]))[2]
+
+
+def _pq_push(o, v, pr):
+    o.n += 1
+    o.items.append((pr, o.n, v))
+
+
+def _most_common(o, n):
+    order = {k: i for i, k in enumerate(o.d)}
+    return sorted(o.d.items(), key=lambda kv: (-kv[1], order[kv[0]]))[:n]
+
+
+def _neighbours(o, x, y, diagonals=False):
+    ds = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dx or dy) and (diagonals or not (dx and dy))]
+    return [(x + dx, y + dy) for dx, dy in ds if 0 <= x + dx < o.w and 0 <= y + dy < o.h]
+
+
+def _grid_fill(o, v):
+    o.cells = [[v] * o.w for _ in range(o.h)]
 
 
 def _pick(g, o, a, k, line):
@@ -1003,6 +1300,42 @@ METHODS = {
     ("dict", "discard"): lambda g, o, a, k, l: o.pop(a[0], None),
     ("dict", "merge"): lambda g, o, a, k, l: o.update(a[0]),
     ("dict", "clear"): lambda g, o, a, k, l: o.clear(),
+    ("Stack", "push"): lambda g, o, a, k, l: o.items.append(a[0]),
+    ("Stack", "pop"): lambda g, o, a, k, l: _take(o.items, -1, "stack"),
+    ("Stack", "pop_or"): lambda g, o, a, k, l: _take(o.items, -1, "stack", a[0], True),
+    ("Stack", "peek"): lambda g, o, a, k, l: o.items[-1] if o.items else _empty("stack"),
+    ("Stack", "is_empty"): lambda g, o, a, k, l: not o.items,
+    ("Stack", "clear"): lambda g, o, a, k, l: o.items.clear(),
+    ("Queue", "enqueue"): lambda g, o, a, k, l: o.items.append(a[0]),
+    ("Queue", "dequeue"): lambda g, o, a, k, l: _take(o.items, 0, "queue"),
+    ("Queue", "dequeue_or"): lambda g, o, a, k, l: _take(o.items, 0, "queue", a[0], True),
+    ("Queue", "peek"): lambda g, o, a, k, l: o.items[0] if o.items else _empty("queue"),
+    ("Queue", "is_empty"): lambda g, o, a, k, l: not o.items,
+    ("Queue", "clear"): lambda g, o, a, k, l: o.items.clear(),
+    ("Deque", "push_front"): lambda g, o, a, k, l: o.items.insert(0, a[0]),
+    ("Deque", "push_back"): lambda g, o, a, k, l: o.items.append(a[0]),
+    ("Deque", "pop_front"): lambda g, o, a, k, l: _take(o.items, 0, "deque"),
+    ("Deque", "pop_back"): lambda g, o, a, k, l: _take(o.items, -1, "deque"),
+    ("Deque", "peek_front"): lambda g, o, a, k, l: o.items[0] if o.items else _empty("deque"),
+    ("Deque", "peek_back"): lambda g, o, a, k, l: o.items[-1] if o.items else _empty("deque"),
+    ("Deque", "is_empty"): lambda g, o, a, k, l: not o.items,
+    ("Deque", "clear"): lambda g, o, a, k, l: o.items.clear(),
+    ("PQueue", "push"): lambda g, o, a, k, l: _pq_push(o, a[0], a[1]),
+    ("PQueue", "pop"): lambda g, o, a, k, l: _pq_pop(o),
+    ("PQueue", "pop_or"): lambda g, o, a, k, l: _pq_pop(o, a[0], True),
+    ("PQueue", "peek"): lambda g, o, a, k, l: _pq_peek(o),
+    ("PQueue", "is_empty"): lambda g, o, a, k, l: not o.items,
+    ("PQueue", "clear"): lambda g, o, a, k, l: o.items.clear(),
+    ("Counter", "add"): lambda g, o, a, k, l: o.d.__setitem__(a[0], o.d.get(a[0], 0) + (a[1] if len(a) > 1 else 1)),
+    ("Counter", "remove"): lambda g, o, a, k, l: o.d.__setitem__(a[0], max(0, o.d.get(a[0], 0) - (a[1] if len(a) > 1 else 1))),
+    ("Counter", "count"): lambda g, o, a, k, l: o.d.get(a[0], 0),
+    ("Counter", "total"): lambda g, o, a, k, l: sum(o.d.values()),
+    ("Counter", "most_common"): lambda g, o, a, k, l: _most_common(o, a[0]),
+    ("Grid", "width"): lambda g, o, a, k, l: o.w,
+    ("Grid", "height"): lambda g, o, a, k, l: o.h,
+    ("Grid", "in_bounds"): lambda g, o, a, k, l: 0 <= a[0] < o.w and 0 <= a[1] < o.h,
+    ("Grid", "neighbours"): lambda g, o, a, k, l: _neighbours(o, a[0], a[1], k.get("diagonals", False)),
+    ("Grid", "fill"): lambda g, o, a, k, l: _grid_fill(o, a[0]),
     ("str", "upper"): lambda g, o, a, k, l: o.upper(),
     ("str", "lower"): lambda g, o, a, k, l: o.lower(),
 }

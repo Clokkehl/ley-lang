@@ -185,7 +185,8 @@ class Parser:
         handlers = {"import": self.import_, "enum": self.enum, "entity": self.entity,
                     "trait": self.trait, "fn": self.fn, "scene": self.scene,
                     "sequence": self.sequence, "rule": self.rule, "event": self.event_decl,
-                    "relation": self.relation, "record": self.record}
+                    "relation": self.relation, "record": self.record,
+                    "modifier": self.modifier}
         if v in handlers:
             return handlers[v]()
         if v in RESERVED:
@@ -335,7 +336,7 @@ class Parser:
     def member(self, fields, fns, triggers, requires):
         if self.is_kw("fn"):
             return fns.append(self.fn())
-        if self.is_kw("every") or self.is_kw("on"):
+        if self.is_kw("every") or self.is_kw("on") or self.is_kw("whenever"):
             return triggers.append(self.trigger())
         if self.is_kw("requires"):
             if requires is None:
@@ -460,6 +461,7 @@ class Parser:
         self.newline()
         self.expect_kind("INDENT")
         when, priority, once, takes = None, 0, False, None
+        whenever, on_event = None, None
         while True:
             self.reserved_as_name()
             if self.is_kw("when"):
@@ -477,13 +479,60 @@ class Parser:
             elif self.is_kw("takes"):
                 st = self.takes()
                 takes = (st.n, st.unit)
+            elif self.is_kw("whenever"):
+                self.next()
+                whenever = self.expr()
+                self.newline()
+            elif self.is_kw("on") and self.is_kw("event", 1):
+                self.next()
+                self.next()
+                on_event = self.ident()
+                self.newline()
             else:
                 break
+        if when is not None and (whenever is not None or on_event):
+            raise LeyError(f"scene `{name}` has both `when` and a trigger. A scene is either picked by `when` "
+                           f"or started by `whenever` / `on event`, not both", line)
         body = []
         while self.kind() != "DEDENT":
             body.append(self.stmt())
         self.next()
-        return A.SceneDecl(name, params, when, priority, once, takes, body, line, self.filename)
+        sc = A.SceneDecl(name, params, when, priority, once, takes, body, line, self.filename)
+        sc.whenever, sc.on_event = whenever, on_event
+        return sc
+
+    def modifier(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        priority, clauses = 0, []
+        while self.kind() != "DEDENT":
+            if self.is_kw("priority"):
+                self.next()
+                priority = int(self.expect_kind("INT")[1])
+                self.newline()
+            elif self.is_kw("while"):
+                self.next()
+                cond = self.expr()
+                var, it = None, None
+                if self.is_op(","):
+                    self.next()
+                    self.expect_kw("for")
+                    self.expect_kw("each")
+                    var = self.ident()
+                    self.expect_kw("in")
+                    it = self.expr()
+                body = self.block()
+                for st in body:
+                    if not isinstance(st, A.Assign):
+                        raise LeyError("inside a modifier only changes like `x += 2`, `x -= 10%` or `x = 5` are allowed", line)
+                clauses.append((cond, var, it, body))
+            else:
+                self.fail(f"a modifier needs `while ...`, found {self.describe()}")
+        self.next()
+        return A.ModifierDecl(name, priority, clauses, line)
 
     def takes(self):
         line = self.line()
@@ -505,10 +554,10 @@ class Parser:
                 self.next()
                 priority = int(self.expect_kind("INT")[1])
                 self.newline()
-            elif self.is_kw("every") or self.is_kw("on"):
+            elif self.is_kw("every") or self.is_kw("on") or self.is_kw("whenever"):
                 triggers.append(self.trigger())
             else:
-                self.fail(f"a rule needs `every ...` or `on event ...`, found {self.describe()}")
+                self.fail(f"a rule needs `every ...`, `on event ...` or `whenever ...`, found {self.describe()}")
         self.next()
         return A.RuleDecl(name, triggers, priority, line)
 
@@ -521,6 +570,17 @@ class Parser:
                 count = int(self.next()[1])
             unit = self.ident()
             tr = A.Trigger("every", count=count, unit=unit, line=line)
+            if self.is_op(","):
+                self.next()
+                self.expect_kw("for")
+                self.expect_kw("each")
+                tr.each_var = self.ident()
+                self.expect_kw("in")
+                tr.each_expr = self.expr()
+        elif self.is_kw("whenever"):
+            self.next()
+            tr = A.Trigger("whenever", line=line)
+            tr.cond = self.expr()
             if self.is_op(","):
                 self.next()
                 self.expect_kw("for")

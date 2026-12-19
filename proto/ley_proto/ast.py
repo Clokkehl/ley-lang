@@ -298,6 +298,7 @@ class Trigger:
     event_params: list = field(default_factory=list)
     each_var: Optional[str] = None
     each_expr: Any = None
+    cond: Any = None
     body: list = field(default_factory=list)
     line: int = 0
 
@@ -376,6 +377,8 @@ class SceneDecl:
     line: int
     file: str = ""
     sequence: Optional[str] = None
+    whenever: Any = None
+    on_event: Optional[str] = None
 
 
 @dataclass
@@ -391,3 +394,11 @@ class TypeRef:
     args: list = field(default_factory=list)
     lo: Any = None
     hi: Any = None
+
+
+@dataclass
+class ModifierDecl:
+    name: str
+    priority: int
+    clauses: list        # [(cond, each_var, each_expr, [Assign])]
+    line: int

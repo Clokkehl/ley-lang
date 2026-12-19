@@ -76,7 +76,7 @@ Text cannot contain a raw line break; use `\n`. Text may contain `{ }` interpola
 file          = top_item*
 top_item      = import | enum_decl | event_decl | entity_decl | trait_decl
               | instance_decl | var_decl | fn_decl | scene_decl
-              | sequence_decl | rule_decl | relation_decl | record_decl
+              | sequence_decl | rule_decl | relation_decl | record_decl | modifier_decl
 
 import        = "import" NAME ("." NAME)* ("as" NAME)? NEWLINE
 enum_decl     = "enum" NAME "=" NAME ("|" NAME)* NEWLINE
@@ -122,6 +122,8 @@ scene_decl    = "scene" NAME params? NEWLINE INDENT scene_clause* statement* DED
 scene_clause  = "when" expr NEWLINE
               | "priority" INT NEWLINE
               | "once" NEWLINE
+              | "whenever" expr NEWLINE
+              | "on" "event" NAME NEWLINE
               | takes
 takes         = "takes" INT NAME NEWLINE
 
@@ -131,13 +133,15 @@ sequence_decl = "sequence" NAME NEWLINE INDENT scene_decl+ DEDENT
 - Clauses come first, in any order, then the body. Each clause may appear at most once (checked after parsing).
 - `takes 3 ticks` and `takes 2 days`: the `NAME` is a time unit, checked against `ley.toml`. `tick`, `ticks`, and a trailing plural `s` are accepted for every unit.
 - A scene with parameters is run with `call name(args)`.
+- A scene has `when` **or** one of `whenever` / `on event`, never both (checked after parsing). `on event name` passes the event's details to the scene's parameters, in order.
 
 ## 5. Rules
 
 ```
 rule_decl     = "rule" NAME NEWLINE INDENT (trigger_block | priority_line)+ DEDENT
 priority_line = "priority" INT NEWLINE
-trigger_block = every_block | on_block
+trigger_block = every_block | on_block | whenever_block
+whenever_block = "whenever" expr ("," "for" "each" NAME "in" expr)? block
 every_block   = "every" INT? NAME ("," "for" "each" NAME "in" expr)? block
 on_block      = "on" "event" NAME ("(" (NAME ("," NAME)* ","?)? ")")? block
 ```
@@ -146,6 +150,18 @@ on_block      = "on" "event" NAME ("(" (NAME ("," NAME)* ","?)? ")")? block
 - `, for each x in Type` runs the block once for everything of that kind, with `x` standing for the one being worked on.
 - `on event name(a, b)` names the details the event carries.
 - A rule needs at least one trigger block.
+- `whenever COND` fires when `COND` turns from false to true, checked at every settle point (SPEC 6.4).
+
+## 5b. Modifiers
+
+```
+modifier_decl = "modifier" NAME NEWLINE INDENT (priority_line | while_block)+ DEDENT
+while_block   = "while" expr ("," "for" "each" NAME "in" expr)? NEWLINE INDENT change+ DEDENT
+change        = target ("=" | "+=" | "-=" | "*=" | "/=") expr NEWLINE
+```
+
+- Only changes are allowed in the block, and the target must be a variable or a field (`p.speed`, `price`).
+- A percentage value (`-= 50%`) takes that share of the value so far (SPEC 6.4).
 
 ## 6. Statements
 
@@ -287,6 +303,7 @@ The `query` phrases (`scene`, `hub`, `rule`, `entity`, `variable`, `group of boo
 ```
 scene once first_time takes finish_game rule entity trait is has requires hub call
 return continue when priority fn enum force sequence every on event fire
+whenever modifier while
 if else for each in match and or not true false import as relation record
 ```
 

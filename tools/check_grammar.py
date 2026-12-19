@@ -17,6 +17,7 @@ RESERVED = {
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
     "true", "false", "import", "as", "first_time", "relation", "record",
+    "whenever", "modifier", "while",
 }
 
 
@@ -232,7 +233,7 @@ class Parser:
         handlers = {"import": self.import_, "enum": self.enum, "entity": self.entity,
                     "trait": self.trait, "fn": self.fn, "scene": self.scene,
                     "sequence": self.sequence, "rule": self.rule, "event": self.event_decl,
-                    "relation": self.relation, "record": self.record}
+                    "relation": self.relation, "record": self.record, "modifier": self.modifier}
         if v in handlers:
             return handlers[v]()
         if v in RESERVED:
@@ -473,11 +474,48 @@ class Parser:
             elif self.is_kw("once"):
                 self.next()
                 self.newline()
+            elif self.is_kw("whenever"):
+                self.next()
+                self.expr()
+                self.newline()
+            elif self.is_kw("on") and self.is_kw("event", 1):
+                self.next()
+                self.next()
+                self.ident()
+                self.newline()
             else:
                 break
         while self.kind() != "DEDENT":
             self.stmt()
         self.next()
+
+    def modifier(self):
+        self.next()
+        self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        while self.kind() != "DEDENT":
+            if self.is_kw("priority"):
+                self.next()
+                self.expect_kind("INT")
+                self.newline()
+            elif self.is_kw("while"):
+                self.next()
+                self.expr()
+                self.each_clause()
+                self.block()
+            else:
+                self.fail(f"a modifier needs `while ...`, found {self.describe()}")
+        self.next()
+
+    def each_clause(self):
+        if self.is_op(","):
+            self.next()
+            self.expect_kw("for")
+            self.expect_kw("each")
+            self.ident()
+            self.expect_kw("in")
+            self.expr()
 
     def rule(self):
         self.next()
@@ -489,10 +527,10 @@ class Parser:
                 self.next()
                 self.expect_kind("INT")
                 self.newline()
-            elif self.is_kw("every") or self.is_kw("on"):
+            elif self.is_kw("every") or self.is_kw("on") or self.is_kw("whenever"):
                 self.trigger()
             else:
-                self.fail(f"a rule needs `every ...` or `on event ...`, found {self.describe()}")
+                self.fail(f"a rule needs `every ...`, `on event ...` or `whenever ...`, found {self.describe()}")
         self.next()
 
     def trigger(self):
@@ -508,6 +546,10 @@ class Parser:
                 self.ident()
                 self.expect_kw("in")
                 self.expr()
+        elif self.is_kw("whenever"):
+            self.next()
+            self.expr()
+            self.each_clause()
         else:
             self.next()
             self.expect_kw("event")
@@ -968,6 +1010,9 @@ GOOD = {
 "percentages": 'scene s\n  when chance(30%)\n  gold -= 10%\n  gold += 25% of base\n  gold = 50% of (a + b)\n  "{gold}%"\n  continue\n',
 "modulo still works": 'x = 7 % 3\ny = 10%3\nz = x % y\n',
 "hub hint": 'scene s\n  hub\n    "Rest"\n      hint "A cold bed, but a bed."\n      takes 1 days\n    "Leave"\n      return\n',
+"whenever rule": 'rule dies\n  whenever p.hp <= 0, for each p in Npc\n    fire died(p)\n',
+"whenever scene": 'scene s\n  whenever gold <= 0\n  priority 5\n  "broke"\n  continue\nscene t(who)\n  on event died\n  "x"\n  continue\n',
+"modifier": 'modifier cold\n  priority 1\n  while winter, for each p in Npc\n    p.hunger += 2\n    p.mood -= 10%\n  while gold < 0\n    price = 5\n',
 "hub and takes": 'scene s\n  hub\n    "Rest" if gold >= 2\n      takes 8 ticks\n      gold -= 2\n    "Search"\n      takes 2 days\n    "Leave"\n      return\n',
 "match": 'scene s\n  match mood\n    "angry", "furious"\n      "No."\n    "calm"\n      "Yes."\n    else\n      "Maybe."\n',
 "force fire finish": 'scene s\n  force next secret_ending\n  fire faction_attacked(a, b)\n  call greet(barkeep)\n  finish_game "The Long Road"\n',

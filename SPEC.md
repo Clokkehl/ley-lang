@@ -66,6 +66,7 @@ Licence: Apache 2.0.
 | 37 | Data structures | The full set in version 1: `list`, `tuple`, `set`, `map`, `stack`, `queue`, `deque`, `pqueue`, `counter`, `grid`, `record`. Fixed iteration order, copy-on-assign, saved with the game. Listed in STDLIB.md. |
 | 38 | Program model | Shallow "possible" analysis at first; no near-duplicate scene detection in version 1; one sample playthrough per ending in run reports; model exposed as JSON first; the simulation checks and the custom-rule vocabulary are approved as a starting set. See PROGRAM-MODEL.md. |
 | 39 | Comments, hints, percentages | `#` starts a comment anywhere on a line (not inside quoted text). A hub option can start with `hint "..."`, extra flavour shown with the option. `25%` is a number; `x -= 10%` changes `x` by a share of its current value, `x -= 10` by a flat amount; `chance(30%)` is a percentage check. See GRAMMAR.md §4 and STDLIB.md §10b. |
+| 40 | State-based triggers and modifiers | `whenever` (fires when a condition turns true, checked after every change settles, repeated until calm), scenes started by `whenever` or `on event`, and `modifier ... while` continuous effects that change how a value reads without changing it. Inspired by Magic: The Gathering's state-based actions, triggers and continuous effects. See 6.4. |
 
 ## 3. The game loop
 
@@ -309,6 +310,54 @@ if trust[a, b] > 10 and friends[a, b]
 
 `trust[a, b]` and `trust[b, a]` are separate values, because trust need not be mutual. Add `symmetric` when it should be the same both ways (friendship). In a rule, `for each other in Npc` lets you work through everyone a character relates to.
 
+### 6.4 State-based triggers and modifiers (*Advanced*)
+
+Three tools, borrowed from the way *Magic: The Gathering* handles a rules-heavy game. You describe **what is true**, and the game notices when it becomes true.
+
+**1. `whenever`: a trigger that watches the state.** After every change settles, the game checks each `whenever` condition. If it has just turned from false to true, the trigger fires **once**. It fires again only after the condition has gone false and come true again.
+
+```
+rule faint
+  whenever p.hp <= 0, for each p in Npc      # checked for each Npc separately
+    fire fainted(p)
+
+scene starving
+  whenever hunger >= 5                        # a scene that interrupts
+  priority 9
+  once
+  "You are starving."
+  finish_game "Starved"
+
+scene collapse(who)
+  on event fainted                            # a scene started by an event
+  "{who} collapses."
+  continue
+```
+
+- **When is it checked?** At every *settle point*: after each choice in a hub, after each scene, after each tick's rules, and after each event has been handled. Not in the middle of a line. Like Magic's state-based actions, the game then **repeats until nothing new fires** (at most 100 rounds, then an error that names the loop).
+- **Rules** run their body straight away, highest `priority` first. **Scenes** are queued, and play as soon as the current scene ends, best priority first, **before time moves on**. A triggered scene costs 0 ticks unless it says `takes`.
+- A scene is either picked by `when` (the game looks for it) or started by `whenever` / `on event` (it comes to you). Not both.
+- When the game starts, conditions that are already true are **not** counted as just-turned-true. Use `when` for "available while true".
+- `when` is a state that **allows** a scene; `whenever` is a **change** that starts one.
+
+**2. `on event` scenes.** Described above: `scene name(args)` plus `on event something` starts when `something` is fired, with the event's details as the scene's parameters.
+
+**3. `modifier`: a continuous effect.** A modifier changes what a value *reads as* while a condition holds. The stored (base) value is never touched, so when the condition ends, the value is back to normal on its own. No cleanup code.
+
+```
+modifier frostbite
+  priority 1                                  # higher priority is applied first
+  while cold, for each p in Npc
+    p.speed -= 50%                            # 50% less than it would be
+  while hunger > 2
+    ann.hp -= 1                               # flat
+```
+
+- Allowed changes: `+=`, `-=`, `*=`, `/=` and `=` on a variable or a field, with a flat amount or a percentage (`-= 50%`).
+- **Everything that reads the value sees the modified one**: text, `if`, rules, `whenever`. **Assigning changes the base**: `p.speed -= 2` works from the base, not the modified value.
+- Modifiers are applied in `priority` order, highest first, then declaration order. Put `=` ones first (they replace the base); then `+=` / `-=`; then `*=` / percentages, so the results are predictable.
+- Conditions inside a modifier see **base** values, so two modifiers cannot trigger each other in a loop.
+
 ## 7. The language underneath (*Advanced: story authors can stop reading here*)
 
 Everything in this section is optional. A complete game can be written with scenes, hubs, entities and rules alone.
@@ -378,7 +427,7 @@ All of them loop in a fixed order, copy rather than share when assigned, and sav
 
 ### 7.5 Reserved words
 
-`scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `relation`, `record`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+`scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `whenever`, `modifier`, `while`, `relation`, `record`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
 

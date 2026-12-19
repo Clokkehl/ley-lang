@@ -167,9 +167,12 @@ def build_graph(game):
         for s in body:
             r |= read_keys(stmt_exprs(s), params)
         scene_writes[name], scene_reads[name] = w, r
-        when_reads[name] = read_keys([sc.when], params) if sc.when is not None else set()
+        cond = sc.when if sc.when is not None else sc.whenever
+        when_reads[name] = read_keys([cond], params) if cond is not None else set()
         node = {"id": f"scene:{name}", "kind": "scene", "name": name, "file": sc.file, "line": sc.line,
-                "priority": sc.priority, "once": sc.once, "call_only": sc.when is None,
+                "priority": sc.priority, "once": sc.once,
+                "call_only": sc.when is None and sc.whenever is None and sc.on_event is None and not sc.sequence,
+                "trigger": "whenever" if sc.whenever is not None else ("event:" + sc.on_event if sc.on_event else None),
                 "has_hub": any(isinstance(s, A.Hub) for s in body),
                 "ends_game": any(isinstance(s, A.Finish) for s in body)}
         nodes.append(node)
@@ -182,11 +185,14 @@ def build_graph(game):
             elif isinstance(s, A.Fire):
                 for h in handlers.get(s.name, []):
                     edge(f"scene:{name}", h, "fire", event=s.name)
+                for other in g.scene_order:
+                    if g.scenes[other].on_event == s.name:
+                        edge(f"scene:{name}", f"scene:{other}", "fire", event=s.name)
         for key in sorted(w):
             edge(f"scene:{name}", f"var:{key}", "writes")
         for key in sorted(r):
             edge(f"var:{key}", f"scene:{name}", "reads") if key in all_written_names(g) else None
-        if not ends_cleanly(sc.body) and sc.when is not None:
+        if not ends_cleanly(sc.body) and sc.when is not None and not sc.sequence:
             warnings.append({"code": "F007", "scene": name, "line": sc.line,
                              "message": f"scene `{name}` has no hub, `continue`, `return` or `finish_game`; it would be treated as `continue`"})
 
@@ -212,7 +218,7 @@ def build_graph(game):
     # warnings
     for name in g.scene_order:
         sc = g.scenes[name]
-        if sc.when is None and name not in called:
+        if sc.when is None and sc.whenever is None and sc.on_event is None and not sc.sequence and name not in called:
             warnings.append({"code": "F001", "scene": name, "line": sc.line,
                              "message": f"scene `{name}` has no `when` and nothing calls it, so it can never play"})
         if sc.when is not None:
