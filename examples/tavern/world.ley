@@ -1,0 +1,29 @@
+# world.ley: the things that exist, and how they change on their own.
+# Lines starting with # are notes to yourself. Ley ignores them.
+
+enum Place = tavern | street | market     # the places a player can be
+
+entity Npc                                # a kind of person
+  name: text
+  hunger: int = 0                         # a whole number, starts at 0
+  trust: int[0..100] = 50                 # a number from 0 to 100, starts at 50
+
+Npc barkeep                               # one specific Npc
+  name = "Maren"
+  trust = 40
+
+location: Place = tavern
+gold: int = 10
+met_barkeep: bool = false                 # yes/no
+knows_north_road: bool = false
+north_road_hinted: bool = false
+
+# Rules: the world changes by itself at every tick (one day).
+rule hunger_grows
+  every day, for each person in Npc
+    person.hunger += 1
+
+rule grumpy_when_hungry
+  every day, for each person in Npc
+    if person.hunger > 6
+      person.trust -= 2

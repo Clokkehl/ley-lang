@@ -1,0 +1,408 @@
+# Ley: Language Specification (Draft v0.2)
+
+Status: design draft. Decisions are agreed; the formal grammar is not yet written.
+File extension: `.ley`. Pronounced "lay" (Spanish *ley*: law, rule; also *ley lines*).
+Licence: Apache 2.0.
+
+> **Who this is for.** Ley is for people who write stories and want worlds that behave. You should be able to write a good game without ever calling yourself a programmer.
+>
+> **How to read this document.**
+> - **Story authors:** read §3 to §6, then stop. That is everything you need. A one-page plain-words glossary is in the [README](README.md#plain-words-glossary).
+> - **Anything marked *Advanced*** can be ignored until you want it.
+> - **§2, §9 to §13** are for people building the tools and for team leads. Authors can skip them.
+> - **Developers:** everything, plus the notes in the README.
+
+---
+
+## 1. Goals
+
+1. **Easy to write.** Reads like pseudocode. Friendly errors. Every fix can be undone.
+2. **Powerful when needed.** Functions, lists, maps, entities, traits, modules, optional types.
+3. **Fast.** Rust core, bytecode virtual machine, WebAssembly runtime for browsers and phones.
+4. **Simulation-first, but optional.** Define how the world behaves (rules) and let it run in the background, or hand-write every scene, or mix both.
+5. **No spaghetti.** No free `goto`. One definite game loop.
+6. **Open.** Apache 2.0. Games made with Ley belong entirely to their authors. No royalties, no licence fees, ever.
+
+## 2. Agreed decisions
+
+| # | Topic | Decision |
+|---|-------|----------|
+| 1 | Syntax | Indentation-based, pseudocode-like. The formatter fixes indentation. |
+| 2 | Typing | Gradual: the compiler infers types; authors may add them. |
+| 3 | Project layout | Many files with imports. Single-file mode for beginners. |
+| 4 | Text | `{name}` interpolation, `{a|b|c}` variants, `{if x: a|b}` inline. |
+| 5 | Rule style | Tick rules (slow change) and event rules (reactions). Both. |
+| 6 | Rule conflicts | Explicit priorities; the inspector shows which rule won and why. |
+| 7 | Determinism | Same seed gives the same playthrough. Always. |
+| 8 | Sim vs scripted | A hand-written scene overrides the sim; the NPC is flagged as scripted. |
+| 9 | Implementation | Rust core, compiled to WebAssembly for the web. |
+| 10 | Parallelism | The tester runs playthroughs in parallel. The sim stays single-threaded and deterministic at first. |
+| 11 | Saves | Snapshots for loading; replay logs for bug reports and testing. |
+| 12 | Licence | Apache 2.0. |
+| 13 | ChoiceScript import | A one-way importer later, built clean-room from public behaviour. Not in v1. |
+| 14 | Name | Ley, file extension `.ley`, repo `ley-lang`. |
+| 15 | Scene choice | Highest priority wins. Seeded randomness breaks ties only. Weighted random is opt-in. |
+| 16 | Sequence breaking | Allowed for experts, behind an explicit project flag. |
+| 17 | Player agency | `hub` scenes give the player control. The compiler asks when a scene ends with no hub or continue. |
+| 18 | Inheritance | `is` (single parent, shallow) plus `has` (traits). `is`, `has`, `requires` are reserved words. |
+| 19 | Tooling | One tool, `ley`, with `check`, `format`, `fix`, `run`, `test`, `graph`, `build-rules`, `rules`. Command names are full words. (Short words inside the language, such as `fn` and `int`, are a separate question; see §15.) |
+| 20 | Custom rules | Written in pseudocode in a rules inbox file; `ley build-rules` converts them into `ley.toml`. |
+
+## 3. The game loop
+
+Every Ley game runs the same loop. This is the heart of the language: it is why you never need `goto`.
+
+```
+loop until the game ends:
+  1. TICK       Advance time. Run tick rules (hunger grows, trust fades...).
+  2. EVENTS     Handle events that rules fired. These may queue scenes.
+  3. DIRECTOR   Collect every scene whose `when` is true.
+                Pick the highest priority. Seeded random breaks ties.
+  4. SCENE      Run it. The player makes choices. Choices change state
+                and may fire events.
+  5. SETTLE     Rules react to the changes. Autosave. Back to step 1.
+```
+
+If a `hub` is active, the player chooses where to go, and the director waits until the hub finishes.
+
+You can explain any moment of a game as: "On day 14, the *hunger* rule fired, which made Maren irritable, so the director chose *tavern_complaint* because it had the highest priority."
+
+## 4. Control flow
+
+There is no `goto`. You can only:
+
+| Word | Meaning |
+|------|---------|
+| `call name` | Run another scene, then come back here. |
+| `return` | Finish this scene and go back to whoever called it. |
+| `continue` | Finish this scene and let the game loop pick what happens next. |
+| `hub` | Show options. Each option runs something and returns to the menu. |
+| `sequence` | A helper for a fixed chain of scenes (see 4.2). |
+
+### 4.1 Hubs
+
+A hub can be big (a town map) or tiny (a single "Continue" button, or a stat check).
+
+```
+hub
+  "Ask about the missing merchant"
+    call ask_about_merchant
+  "Buy a drink" if gold >= 2
+    gold -= 2
+  "Leave"
+    location = street
+    return
+```
+
+### 4.2 Linear stories
+
+If you want a classic chapter-by-chapter story, use `sequence`. It creates scenes in order and tracks progress for you:
+
+```
+sequence prologue
+  scene wake_up
+    "You wake to the smell of smoke."
+  scene find_door
+    "The door is warm to the touch."
+```
+
+### 4.3 Sequence breaking (Advanced)
+
+Turned off by default. A project turns it on with `allow force` in `ley.toml`. Then:
+
+```
+force next secret_ending
+```
+
+This queues a scene at top priority for the next director pass. It is not a jump: calls and returns still work, saves still work, and the graph shows it as a dashed line so it stays visible.
+
+### 4.4 Missing agency
+
+If a scene ends with no `hub`, `continue` or `return`, the compiler asks:
+
+> This scene ends here. Do you want the story to carry straight on (`continue`), or give the player a choice (`hub`)?
+
+The author decides. The compiler never guesses silently.
+
+## 5. Scenes
+
+A scene says **when it can happen**, and what happens.
+
+```
+scene tavern_arrival
+  when location == tavern and not met_barkeep
+  priority 10
+
+  "Rain drips from your coat as you step inside."
+  "{barkeep.name} looks up. {if barkeep.hunger > 6: She looks tired and irritable.|She gives a short nod.}"
+
+  hub
+    "Ask about the missing merchant"
+      call ask_about_merchant
+    "Leave"
+      location = street
+      return
+```
+
+Because scenes declare their own conditions, adding content means adding a scene. You never edit every scene that might lead to it.
+
+Three facts to know:
+
+- **A scene with no `when` is only reachable with `call`.** It never plays by itself. Use this for the small scenes a menu option leads to.
+- **Priority: the higher number goes first.** If two scenes could play, the one with the higher `priority` wins. Without a `priority`, a scene counts as 0.
+- **A scene can play more than once** if its `when` stays true. To stop that, have the scene set a yes/no value (like `met_barkeep = true`) and put `not met_barkeep` in its `when`. A built-in `once` word is proposed in §15.
+
+## 6. Simulation
+
+Entities hold state. Rules change it in the background.
+
+```
+entity Npc
+  name: text
+  hunger: int = 0
+  trust: int[0..100] = 50
+
+Npc barkeep
+  name = "Maren"
+  trust = 40
+
+rule hunger_grows
+  every day, for each person in Npc
+    person.hunger += 1
+
+rule betrayal
+  on event faction_attacked(attacker, victim)
+    for each ally in victim.allies
+      ally.trust -= 20
+  priority 3
+```
+
+Reading it aloud: "Every day, for each person who is an Npc, add 1 to their hunger." The word after `each` (here `person`) is just a name for whoever the rule is working on at that moment. In a scene you refer to one specific person by name (`barkeep.hunger`); in a rule you usually mean everyone of a kind.
+
+- **Tick rules** (`every day`, `every hour`) run on the clock. For now, "every day" means one tick; the exact time model is open (§15).
+- **Event rules** (`on event ...`) react to things that happen. The names in brackets, `(attacker, victim)`, are details the event carries with it, for the rule to use. *Advanced.*
+- **Priority** decides which rule wins when two want the same value. As with scenes, the higher number goes first.
+- **Scripted NPCs.** While a hand-written scene is running for an NPC, the sim leaves them alone. The inspector shows a "scripted" flag.
+
+### 6.1 Inheritance and traits (*Advanced*)
+
+```
+entity Guard is Npc
+  alertness: int = 5
+
+trait Hungry
+  hunger: int = 0
+  every day                    # applies to each thing that has this trait
+    hunger += 1
+
+entity Wolf has Hungry, Mortal
+entity Barkeep is Npc has Hungry
+```
+
+- `is` means "is a kind of". One parent. The linter warns beyond two levels.
+- `has` adds a trait. A rule inside a trait applies to everything that has it.
+- `requires` lets a trait demand things from its users (see 7.3).
+- Two traits defining the same field is a compile error that names both.
+
+## 7. The language underneath (*Advanced: story authors can stop reading here*)
+
+Everything in this section is optional. A complete game can be written with scenes, hubs, entities and rules alone.
+
+### 7.1 Variables and types
+
+Types let the compiler catch mistakes for you, and you can add them whenever you like, or never. Without them it works out what it can. All of these are valid:
+
+```
+gold = 10                       # inferred as a whole number
+location: Place = tavern        # annotated
+trust: int[0..100] = 50         # a number limited to a range
+enum Place = tavern | street | market
+```
+
+Strictness is set per project: `relaxed` (type problems are hints), `standard` (clear contradictions are errors), `strict` (everything must be annotated).
+
+### 7.2 Functions
+
+```
+fn adjust_trust(who: Npc, amount: int) -> int
+  who.trust = clamp(who.trust + amount, 0, 100)
+  return who.trust
+```
+
+### 7.3 Abstraction
+
+```
+trait Merchant
+  requires gold: int
+  requires fn price_of(item) -> int
+```
+
+An entity that `has Merchant` must supply those. If it doesn't, the compiler says exactly what is missing.
+
+### 7.4 Data structures
+
+```
+items = [sword, torch, rope]
+prices = {sword: 10, torch: 2}
+```
+
+Lists and maps are built in. Sets and queues are planned. Exact syntax is settled in the grammar.
+
+### 7.5 Reserved words
+
+`scene`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `if`, `else`, `for`, `each`, `in`, `match`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
+
+Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
+
+## 8. Writing text
+
+```
+"Hello, {name}."                              # insert a value
+"The door is {open|closed|ajar}."             # pick by a rule (see below)
+"{if hungry: She frowns.|She smiles.}"        # inline condition
+```
+
+For `{a|b|c}` the default is to pick by seeded random. Variants can be set to `cycle` (in order) or `stick` (random once, then fixed).
+
+## 9. Tooling (*for tool builders and team leads*)
+
+One command-line tool: `ley`. Authors will mostly meet this through the editor, which runs the same checks live.
+
+| Command | What it does |
+|---------|--------------|
+| `ley check` | Linter and type checker together. |
+| `ley format` | Formats files (indentation, spacing). |
+| `ley fix` | Applies safe automatic fixes. |
+| `ley run` | Plays a game in the terminal. |
+| `ley test` | Runs many seeded playthroughs in parallel and reports problems. |
+| `ley graph` | Writes the scene graph as JSON (and optionally Mermaid). |
+| `ley build-rules` | Converts the rules inbox into `ley.toml` (see 10). |
+| `ley rules export` | Writes built-in rules out as pseudocode to learn from. |
+| `ley rules edit CODE` | Moves a rule back into the inbox for editing. |
+
+All commands use full words. There are no cryptic abbreviations.
+
+### 9.1 Rule codes
+
+| Code | Family | Examples |
+|------|--------|----------|
+| `E` | Errors | undefined variable, reserved word used as a name |
+| `T` | Types | wrong argument, value outside `int[0..100]`, missing `requires` |
+| `F` | Flow | unreachable scene, dead end, scene ends without hub or continue |
+| `S` | Sim | two rules fight over one stat, trait conflict, rule that never fires |
+| `N` | Structure | variables that look like a list or map |
+| `Y` | Style | inconsistent indentation, overlong scene |
+
+Output:
+
+```
+tavern.ley:16:12  T012  `barkeep.trus` is not a field of Npc
+                        did you mean `trust`?   [fixable]
+```
+
+### 9.2 Fix levels
+
+- **Safe:** typo fixes, formatting. Applied automatically by `ley fix`.
+- **Unsafe:** structural changes (for example turning flags into a list). These need your confirmation, show a diff first, and write a **save migration** so old saves still load.
+
+### 9.3 Errors and "did you mean"
+
+- Errors are written in plain language and point at the exact spot.
+- Where there are likely fixes, the compiler offers a short ranked list with an **Apply** button.
+- Every applied fix is **one undo step**, with a live preview of the effect.
+- Ambiguous lines: the compiler proposes its best reading and asks you to confirm. It never guesses silently.
+
+### 9.4 Implicit structure suggestions
+
+The compiler notices patterns and suggests better structures:
+
+| You write | It suggests |
+|-----------|-------------|
+| `has_sword`, `has_torch`, `has_rope` | A list `inventory` |
+| `rep_guild`, `rep_thieves`, `rep_crown` | A map `reputation[faction]` |
+| `guard1_hp`, `guard2_hp`, `guard3_hp` | A list of entities with an `hp` field |
+| A long chain of `if / else if` on one variable | A lookup table or `match` |
+| Three near-identical scenes | One scene with a parameter |
+
+Suggestions only appear above a threshold (default: three matches). "Not now" and "never suggest this here" are always available. Strength is set per project: off, hints, or active.
+
+## 10. Custom rules and the rules inbox (*Advanced*)
+
+Teams can define their own checks in pseudocode (plain-English-style instructions that are not tied to a programming language).
+
+Write them in `rules.inbox.ley`:
+
+```
+lint Y010 "Scene is too long"
+  severity warning
+  for each scene
+    if scene.line_count > 80
+      report "{scene.name} has {scene.line_count} lines"
+      suggest "Split it into smaller scenes"
+```
+
+Then run `ley build-rules`:
+
+- Each rule that compiles is added to `ley.toml` **with its pseudocode text kept alongside**, so it can be edited later.
+- Rules that fail stay in the inbox with an error comment.
+- The inbox is emptied only when everything converts.
+- The original inbox is backed up to `.ley/history/` first.
+- `--dry-run` shows what would change. `--keep` leaves the inbox untouched.
+
+Custom rules are **pure queries**: they can read the program, but cannot run scenes, touch files or use the network. They are deterministic and time-limited. Fixes are declarative edits that are previewed as a diff.
+
+## 11. The scene graph
+
+The compiler writes a graph of the whole game. The IDE draws it; the CLI can print it.
+
+**Edges:**
+- **Call:** solid. `call`, hub options, `return`.
+- **Unlock:** dotted. Scene A sets `met_barkeep`; scene B has `when met_barkeep`. The compiler finds these by tracking which scenes and rules read and write each variable.
+- **Force:** dashed. `force next`.
+
+**Views:** Story (scenes, hubs), Sim (entities, rules, events), Variable (everything that touches `reputation`).
+
+**Overlays:** unreachable scenes greyed; dead ends in red; scenes coloured by how often the tester reaches them; a time scrubber that replays a real playthrough and explains each director choice.
+
+**Output format:** plain JSON (`nodes`, `edges`, `warnings`), independent of any editor, so anyone can build another viewer.
+
+## 12. Saves
+
+- **Snapshots** for loading games.
+- **Replay logs** for bug reports and the tester.
+- **Migrations:** structural fixes write a migration so old saves keep working.
+
+## 13. Testing
+
+`ley test` plays thousands of seeded playthroughs across all CPU cores and reports:
+- scenes never reached, or always reached
+- dead ends and impossible states
+- stats that leave their range
+- rules that never fire
+
+Failures use the same codes as the linter (for example `F011: reached by 0 of 10,000 playthroughs`).
+
+## 14. Documentation plan
+
+- **A staged tutorial:** one tiny world built in steps. Stats, then one rule, then two rules interacting, then a scene triggered by the sim.
+- **Many small example games**, each showing one idea: village economy, plague, escalating rivalry.
+- **The rules guide:** the day-and-event simulation explained step by step, with the inspector.
+- **Write-without-code guide:** a version of the docs that never uses programming words.
+
+## 15. Open questions
+
+1. Date and time model: abstract ticks, or calendar days with time of day. (Examples assume "every day" is one tick.)
+2. A built-in `once` word for scenes that should play only one time, replacing the "set a flag" pattern in §5.
+3. Short words inside the language: keep `fn`, `int`, `bool`, or use plain forms (`function`, `number`, `yes/no`)? Authors may find the plain forms friendlier.
+4. A "how a game ends" construct (an `end` scene or `finish` word) and how it appears to the player.
+5. What authors see on screen when playing: the player-facing format, and an example of play output.
+6. Randomness: scene tie-breaking and `{a|b|c}` variants use the same seeded source, but variants should be documented separately from tie-breaking.
+7. Relationship data model (per-pair values such as `trust[a][b]`).
+8. Module and namespace rules across files.
+9. Event payload typing.
+10. Localisation: where text strings live.
+11. Exact grammar for inline conditionals and variants.
+12. Whether to include `is` inheritance in v1 or traits only (currently: included, first to cut if scope grows).
+13. Sets, queues, and other data structures.
+14. Accessibility: screen-reader-friendly output for the player and the editor.
+15. Pronunciation note in the README ("lay").

@@ -1,0 +1,37 @@
+# tavern.ley: scenes. Whenever the game needs something to happen,
+# it looks for scenes whose `when` is true and plays the highest-priority one.
+
+scene tavern_arrival
+  when location == tavern and not met_barkeep
+  priority 10
+
+  met_barkeep = true                      # so this scene doesn't play twice
+  "Rain drips from your coat as you step inside."
+  "{barkeep.name} looks up. {if barkeep.hunger > 6: She looks tired and irritable.|She gives a short nod.}"
+
+  hub                                     # a menu the player comes back to
+    "Ask about the missing merchant"
+      call ask_about_merchant
+    "Buy a drink" if gold >= 2
+      gold -= 2
+      barkeep.trust += 5                  # 40 + 5 = 45: enough for Maren to talk
+    "Leave"
+      location = street
+      return
+
+# This scene has no `when`, so it only ever happens when another scene calls it.
+scene ask_about_merchant
+  if barkeep.trust >= 45
+    "Maren lowers her voice. 'He left by the north road.'"
+    knows_north_road = true
+  else
+    "'Not my business,' she says, and turns away."
+  return
+
+scene north_road_hint
+  when knows_north_road and not north_road_hinted and location == street
+  priority 5
+
+  north_road_hinted = true
+  "You remember what Maren said. The north road is just ahead."
+  continue

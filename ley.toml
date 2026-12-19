@@ -1,0 +1,12 @@
+# ley.toml: project settings (example)
+
+[project]
+name = "tavern"
+seed = 1
+
+[check]
+strictness = "standard"   # relaxed | standard | strict
+select = ["E", "T", "F", "S"]
+ignore = []
+
+# allow force = true     # uncomment to allow `force next` (sequence breaking)
