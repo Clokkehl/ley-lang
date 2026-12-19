@@ -1,0 +1,52 @@
+# `ley fix` rewrites the linter's suggestions for you, then checks the result still parses and plays the same:
+#   S001  for each x in xs / if c        ->  for each x in xs where c
+#   S003  if c / a = 1 / else / a = 2    ->  a = 1 if c else 2
+#   S004  if not c                       ->  unless c
+# Try:  python3 proto/ley.py fix <a copy of this folder> --check    (lists what it would do, changes nothing)
+entity Npc
+  mood: int = 5
+Npc ann
+  mood = 2
+Npc bob
+  mood = 9
+sad: int = 0
+label = ""
+rich: bool = false
+
+scene start
+  when true
+  for each n in Npc
+    if n.mood < 5
+      sad += 1
+      "Someone is sad."
+  if sad > 0
+    label = "gloomy"
+  else
+    label = "fine"
+  if not rich
+    "You are not rich."
+  "{label}, {sad} sad."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment ChoiceScript has no linter and no fixer, and no loops over groups, so the loop becomes hand-written *if lines:
+#   *create sad 0
+#   *create rich false
+#   *if ann_mood < 5
+#     *set sad +1
+#   *if bob_mood < 5
+#     *set sad +1
+#   *if sad > 0
+#     *set label "gloomy"
+#   *else
+#     *set label "fine"
+#   *if not(rich)
+#     You are not rich.
+#   ${label}, ${sad} sad.
+#   *ending
+#
+# What differs from Ley:
+#   - ChoiceScript repeats the loop body once per character by hand and has no tool that suggests a shorter form.

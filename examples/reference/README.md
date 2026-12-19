@@ -58,5 +58,7 @@ Each folder is a whole project (every `.ley` file in it belongs together). The c
 | 42 | [todo](42-todo) | `todo "..."` placeholders |
 | 43 | [suggestions](43-suggestions) | the checker's shorter-way hints (S001 to S004, T020) |
 | 44 | [goal testing](44-goal-testing) | `ley test --goal ending:NAME`, `scene:NAME`, `tag:NAME` |
+| 45 | [import](45-import) | `import lib as name`, libraries in `libs/`, nested imports |
+| 46 | [format and fix](46-format-fix) | `ley format`, `ley fix` |
 
-Not covered yet because the prototype does not run them: `import`, and the tools `ley format`, `ley fix`, `ley build-rules` (see [PROTOTYPE-NOTES.md](../../PROTOTYPE-NOTES.md)). For a full small game, see [hollowmere](../hollowmere).
+Not covered yet because the prototype does not run it: the tool `ley build-rules` (see [PROTOTYPE-NOTES.md](../../PROTOTYPE-NOTES.md)). For a full small game, see [hollowmere](../hollowmere).

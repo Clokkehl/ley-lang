@@ -13,6 +13,7 @@ Suites:
   fuzz       damaged copies of every example must give a clean error or finish, never crash or hang
   differential the plain grammar checker and the interpreter's parser must agree on every damaged copy too
   limits     the safety limits must stop runaway programs with a clear message
+  tools      `ley format` is stable and meaning-preserving, `ley fix` keeps behaviour, `import` is safe
   bench      a big simulation must finish inside a time budget
 """
 import glob
@@ -392,8 +393,92 @@ def suite_bench(budget=60.0):
     return 0, note
 
 
+def suite_tools():
+    """ley format, ley fix and import."""
+    import shutil
+    import tempfile
+    from ley_proto.formatter import format_text, fix_text
+    from ley_proto.analysis import build_graph
+    bad = n = 0
+    # format: stable (twice gives the same text), never changes the tokens (checked inside), never changes the output
+    for d in projects("examples/reference/*/*", "tests/turing/*"):
+        for fp in sorted(glob.glob(os.path.join(d, "**", "*.ley"), recursive=True)):
+            n += 1
+            src = open(fp, encoding="utf-8").read()
+            try:
+                once = format_text(src)
+                twice = format_text(once)
+            except LeyError as e:
+                print(f"  FAIL format {rel(fp)}: {e}")
+                bad += 1
+                continue
+            if once != twice:
+                print(f"  FAIL format {rel(fp)}: not idempotent")
+                bad += 1
+    messy = "\n\n\nentity Npc   \n  mood: int = 5\n\n\n\nscene a  \n  when true   \n  finish_game \"x\"   \n\n\n"
+    clean = format_text(messy)
+    if clean != 'entity Npc\n  mood: int = 5\n\nscene a\n  when true\n  finish_game "x"\n':
+        print(f"  FAIL format of a messy file gave {clean!r}")
+        bad += 1
+    # format and fix keep a project's output the same
+    for name in ("43-suggestions/complex", "43-suggestions/simple", "36-unless-shorthand/complex", "33-queries/complex"):
+        src_dir = os.path.join(ROOT, "examples", "reference", name)
+        tmp = tempfile.mkdtemp()
+        dst = os.path.join(tmp, "p")
+        shutil.copytree(src_dir, dst)
+        before = transcript(dst)
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "proto", "ley.py"), "format", dst], capture_output=True, text=True)
+        r2 = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "proto", "ley.py"), "fix", dst], capture_output=True, text=True)
+        after = transcript(dst)
+        n += 1
+        if r.returncode or r2.returncode or before != after:
+            print(f"  FAIL format/fix changed the behaviour of {name}: {r.stderr or r2.stderr}")
+            bad += 1
+        g = Game(*load_project(dst)[:1], load_project(dst)[1])
+        left = [w["code"] for w in build_graph(g)["warnings"] if w["code"] in ("S001", "S003", "S004")]
+        if left:
+            print(f"  FAIL after `ley fix`, {name} still has {left}")
+            bad += 1
+        shutil.rmtree(tmp)
+    # import: errors and name safety
+    tmp = tempfile.mkdtemp()
+    os.makedirs(os.path.join(tmp, "libs"))
+
+    def project(main, lib=None):
+        open(os.path.join(tmp, "main.ley"), "w").write(main)
+        if lib is not None:
+            open(os.path.join(tmp, "libs", "a.ley"), "w").write(lib)
+        cfg, items = load_project(tmp)
+        g = Game(cfg, items)
+        g.run()
+        return g
+    cases = [
+        ("import a\nscene s\n  when true\n  \"{a.y}\"\n  finish_game \"x\"\n", "x: int = 1\n", "nothing called `y`"),
+        ("import nope\nscene s\n  when true\n  finish_game \"x\"\n", "x: int = 1\n", "cannot find library"),
+        ("import a\nscene s\n  when true\n  finish_game \"x\"\n", "x: int = 1\nfn f(x)\n  return x\n", "rename one"),
+        ("import a\nimport a\nscene s\n  when true\n  finish_game \"x\"\n", "x: int = 1\n", "used twice"),
+    ]
+    for main, lib, want in cases:
+        n += 1
+        try:
+            project(main, lib)
+            print(f"  FAIL import: no error for `{want}`")
+            bad += 1
+        except LeyError as e:
+            if want not in str(e):
+                print(f"  FAIL import: wanted `{want}`, got `{e}`")
+                bad += 1
+    g = project('import a\nx: int = 5\nscene s\n  when true\n  "{x} {a.x}"\n  finish_game "x"\n', "x: int = 1\n")
+    n += 1
+    if "5 1" not in "\n".join(g.out):
+        print("  FAIL import: a library variable clashed with the game's own")
+        bad += 1
+    shutil.rmtree(tmp)
+    return bad, f"{n} checks"
+
+
 SUITES = {"golden": suite_golden, "turing": suite_turing, "determinism": suite_determinism, "errors": suite_errors,
-          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "bench": suite_bench}
+          "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "tools": suite_tools, "bench": suite_bench}
 
 
 def main():

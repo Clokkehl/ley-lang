@@ -1,0 +1,5 @@
+--- start (day 1) ---
+Someone is sad.
+You are not rich.
+gloomy, 1 sad.
+[stop=finished ending='Done' scenes=1]

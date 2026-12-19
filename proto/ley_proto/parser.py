@@ -720,7 +720,7 @@ class Parser:
             if self.is_kw("else"):
                 self.next()
                 orelse = self.block()
-            return A.If(cond, body, orelse, line)
+            return A.If(cond, body, orelse, line, True)
         if v == "repeat":
             self.next()
             count = self.expr()

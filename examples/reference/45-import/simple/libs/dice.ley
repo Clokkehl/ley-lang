@@ -1,0 +1,4 @@
+# A tiny library: everything it declares is used from outside as `dice.<name>`.
+sides: int = 6
+fn double_roll(bonus)
+  return sides * 2 + bonus

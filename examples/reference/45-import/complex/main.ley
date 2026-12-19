@@ -1,0 +1,28 @@
+# Two libraries, one of which imports a third. Scenes, entities, enums, instances and functions all come through,
+# always behind the import name. Alias with `as` to pick a shorter or clearer name.
+import combat as fight
+import luck
+rounds: int = 100
+
+scene finish
+  priority 10
+  when fight.rounds >= 3
+  "After the fight (the library says {fight.rounds} rounds, your own counter says {rounds}), the wolf has {fight.wolf.hp} hp."
+  "Luck bonus: {luck.bonus_for(1)} (1 + step 1 + lucky 7). Mood sample: {fight.angry}."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment Other files are *gosub_scene targets only: no functions, no entities, no enums, no namespaces.
+#   *comment Everything is one flat list of variables you must keep apart by naming convention:
+#   *create rounds 100
+#   *create fight_rounds 0
+#   *create fight_wolf_hp 8
+#   *create luck_lucky 7
+#   *comment The fight scene is a *gosub_scene fight "brawl" and repeats by hand with *goto until the counter is 3.
+#
+# What differs from Ley:
+#   - ChoiceScript has one shared variable list, so a library is a naming habit, not a feature.
+#   - Ley libraries are checked: a typo like fight.hpp is an error naming what the library does have.

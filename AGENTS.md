@@ -87,4 +87,4 @@ Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.gi
 
 ## Still open
 
-Range clamp versus warn (PROTOTYPE-NOTES B); `import` is parsed but not run; `ley format`, `ley fix`, `ley build-rules` are not built; copy-on-assign for collections is not implemented; the Rust core must fix its own random generator (SPEC row 65).
+Range clamp versus warn (PROTOTYPE-NOTES B); `ley build-rules` is not built (`import`, `ley format` and `ley fix` work: `proto/ley_proto/modules.py`, `formatter.py`); copy-on-assign for collections is not implemented; the Rust core must fix its own random generator (SPEC row 65).

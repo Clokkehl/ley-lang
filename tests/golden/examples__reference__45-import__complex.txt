@@ -1,0 +1,10 @@
+--- fight.brawl (day 1) ---
+Round 1: the wolf has 5 hp left.
+--- fight.brawl (day 2) ---
+Round 2: the wolf has 1 hp left.
+--- fight.brawl (day 3) ---
+Round 3: the wolf has -4 hp left.
+--- finish (day 4) ---
+After the fight (the library says 3 rounds, your own counter says 100), the wolf has -4 hp.
+Luck bonus: 9 (1 + step 1 + lucky 7). Mood sample: fight.angry.
+[stop=finished ending='Done' scenes=4]

@@ -1,0 +1,16 @@
+# A library with several kinds of thing in it. It uses its own names freely (hp, Foe, strike...), and
+# outside it they are all `fight.hp`, `fight.Foe`, `fight.strike`, and so on.
+enum Mood = calm | angry
+entity Foe
+  hp: int = 10
+rounds: int = 0
+Foe wolf
+  hp = 8
+fn damage(base, bonus)
+  return base + bonus
+scene brawl
+  when rounds < 3
+  rounds += 1
+  wolf.hp -= damage(2, rounds)
+  "Round {rounds}: the wolf has {wolf.hp} hp left."
+  continue

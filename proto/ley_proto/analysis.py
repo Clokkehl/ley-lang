@@ -322,7 +322,7 @@ def lint_scene(g, name, sc):
                 var = ", ".join(st.names)
                 warn("S001", getattr(st, "line", 0) or sc.line, f"this loop only does something when a condition is true. You can write it as "
                                       f"`for each {var} in ... where <condition>` and drop the `if`")
-        if isinstance(st, A.If) and not st.orelse and isinstance(st.cond, A.Unary) and st.cond.op == "not":
+        if isinstance(st, A.If) and not st.unless and not st.orelse and isinstance(st.cond, A.Unary) and st.cond.op == "not":
             warn("S004", getattr(st, "line", 0) or sc.line, "`if not ...` reads better as `unless ...`")
         if (isinstance(st, A.If) and len(st.body) == 1 and len(st.orelse) == 1
                 and isinstance(st.body[0], A.Assign) and isinstance(st.orelse[0], A.Assign)

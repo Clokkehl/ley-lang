@@ -1,0 +1,5 @@
+# This library imports another one itself; nested imports work and stay inside the library.
+import base
+lucky: int = 7
+fn bonus_for(n)
+  return base.plus_step(n) + lucky

@@ -213,6 +213,7 @@ class If:
     body: list
     orelse: list         # statements; an `else if` is a one-item list holding an If
     line: int = 0
+    unless: bool = False     # written as `unless` (so the linter does not suggest it again)
 
 
 @dataclass

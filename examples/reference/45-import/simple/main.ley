@@ -1,0 +1,24 @@
+# `import dice` reads libs/dice.ley. Its names are used with the import name in front: dice.sides, dice.double_roll(...).
+# A library can never clash with your game: a variable called `sides` of your own is a different thing.
+import dice
+sides: int = 99
+
+scene start
+  when true
+  "Your sides: {sides}. The library's sides: {dice.sides}."
+  "A double roll with +3 is {dice.double_roll(3)}."
+  finish_game "Done"
+
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *comment ChoiceScript has *gosub_scene to share code, but every file shares ONE set of variables,
+#   *comment so you prefix names by hand (*create dice_sides 6) and hope nothing collides.
+#   *create sides 99
+#   *create dice_sides 6
+#   *label start
+#   Your sides: ${sides}. The library's sides: ${dice_sides}.
+#   *set dice_roll dice_sides*2+3
+#   A double roll with +3 is ${dice_roll}.
+#   *ending

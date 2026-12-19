@@ -5,6 +5,8 @@
   ley.py test  PROJECT [--runs N] [--json FILE]
   ley.py test  PROJECT --goal ending:NAME|scene:NAME|tag:NAME [--seeds N] [--limit N]
   ley.py graph PROJECT [--out FILE]
+  ley.py format PROJECT [--check]     tidy layout (never changes meaning)
+  ley.py fix PROJECT [--check]        apply the linter's suggestions that can be done automatically
 """
 import argparse
 import json
@@ -215,6 +217,64 @@ def cmd_graph(a):
     return 0
 
 
+def cmd_format(a):
+    from ley_proto.formatter import format_text, project_files
+    changed = 0
+    for fp in project_files(a.project):
+        src = open(fp, encoding="utf-8").read()
+        new = format_text(src)
+        if new != src:
+            changed += 1
+            if a.check:
+                print(f"would change {os.path.relpath(fp)}")
+            else:
+                with open(fp, "w", encoding="utf-8") as f:
+                    f.write(new)
+                print(f"formatted {os.path.relpath(fp)}")
+    if not changed:
+        print("already formatted")
+    return 1 if (a.check and changed) else 0
+
+
+def cmd_fix(a):
+    from ley_proto.analysis import build_graph
+    from ley_proto.formatter import fix_text, project_files
+    from ley_proto.parser import parse_source
+    total = 0
+    for _round in range(5):                      # a fix can reveal another, so repeat until calm
+        g = make_game(a.project)
+        warns = build_graph(g)["warnings"]
+        by_file = {}
+        for w in warns:
+            sc = g.scenes.get(w.get("scene"))
+            if sc is not None and w["code"] in ("S001", "S003", "S004"):
+                by_file.setdefault(sc.file, []).append(w)
+        did = 0
+        for fp, ws in by_file.items():
+            src = open(fp, encoding="utf-8").read()
+            new, fixed = fix_text(src, ws)
+            if not fixed:
+                continue
+            parse_source(new, fp)                 # the fixed file must still parse, or nothing is written
+            if a.check:
+                for code, line in sorted(fixed):
+                    print(f"{os.path.relpath(fp)} line {line}: {code} can be fixed")
+            else:
+                with open(fp, "w", encoding="utf-8") as f:
+                    f.write(new)
+                for code, line in sorted(fixed):
+                    print(f"fixed {code} in {os.path.relpath(fp)} line {line}")
+            did += len(fixed)
+        total += did
+        if not did or a.check:
+            break
+    left = [w for w in build_graph(make_game(a.project))["warnings"] if w["code"].startswith("S")]
+    print(f"{total} fixed" if not a.check else f"{total} can be fixed", f"; {len(left)} suggestions need a person" if left else "")
+    for w in left:
+        print(f"  {w['code']} line {w['line']}: {w['message']}")
+    return 1 if (a.check and total) else 0
+
+
 def main():
     ap = argparse.ArgumentParser(prog="ley")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -233,9 +293,15 @@ def main():
     gr = sub.add_parser("graph")
     gr.add_argument("project")
     gr.add_argument("--out")
+    fm = sub.add_parser("format")
+    fm.add_argument("project")
+    fm.add_argument("--check", action="store_true")
+    fx = sub.add_parser("fix")
+    fx.add_argument("project")
+    fx.add_argument("--check", action="store_true")
     a = ap.parse_args()
     try:
-        return {"run": cmd_run, "test": cmd_test, "graph": cmd_graph}[a.cmd](a)
+        return {"run": cmd_run, "test": cmd_test, "graph": cmd_graph, "format": cmd_format, "fix": cmd_fix}[a.cmd](a)
     except LeyError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

@@ -1,0 +1,4 @@
+--- start (day 1) ---
+Your sides: 99. The library's sides: 6.
+A double roll with +3 is 15.
+[stop=finished ending='Done' scenes=1]

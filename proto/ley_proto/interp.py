@@ -40,7 +40,7 @@ class EnumVal:
         self.enum, self.name = enum, name
 
     def __repr__(self):
-        return self.name
+        return self.name.rsplit(".", 1)[-1]      # a library enum value prints without its import name
 
 
 class Obj:
@@ -303,7 +303,9 @@ class Config:
 def load_project(path):
     """Return (config, items) for a project directory or a single .ley file."""
     if os.path.isdir(path):
-        files = sorted(glob.glob(os.path.join(path, "**", "*.ley"), recursive=True))
+        libdir = os.path.join(path, "libs") + os.sep
+        files = sorted(f for f in glob.glob(os.path.join(path, "**", "*.ley"), recursive=True)
+                       if not os.path.abspath(f).startswith(os.path.abspath(libdir)))
         cfg_path = os.path.join(path, "ley.toml")
     else:
         files = [path]
@@ -324,6 +326,10 @@ def load_project(path):
                 items.extend(it)
             else:
                 items.append(it)
+    root = path if os.path.isdir(path) else os.path.dirname(path) or "."
+    if any(type(i).__name__ == "ImportDecl" for i in items):
+        from .modules import resolve_imports
+        items = resolve_imports(items, root, parse_source)
     return Config(cfg), items
 
 
