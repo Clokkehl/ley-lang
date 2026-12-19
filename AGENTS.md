@@ -55,6 +55,8 @@ There are two parsers on purpose (`tools/check_grammar.py` and `proto/ley_proto/
 ```
 python3 -I tools/check_grammar.py --selftest      # all pass
 python3 -I tools/run_reference.py                 # every example: finished, identical replay, 0 grammar complaints
+python3 -I tools/run_tests.py                     # golden, Turing, determinism, errors, fuzz, differential, limits, bench (CI runs this)
+python3 -I tools/run_tests.py --update golden     # only after a deliberate output change; review the diff
 python3 proto/ley.py test examples/hollowmere --runs 100
 python3 proto/ley.py graph PROJECT                # lints: F (flow), S (suggestions), T (tags/types), N (todo)
 python3 proto/ley.py test PROJECT --goal ending:NAME   # search the player's choices
@@ -70,10 +72,19 @@ python3 proto/ley.py test PROJECT --goal ending:NAME   # search the player's cho
 - A hub repeats until an option ends the scene (`return`), `continue`s, or finishes the game.
 - Python prototype now; Rust core, bytecode VM and WASM later.
 
+## Determinism rules (the language must be deterministic first)
+
+- Never depend on dict/set hash order: sets are `OSet` (insertion order). `tools/run_reference.py` re-runs every example under four Python hash seeds.
+- Random: one stream per name (`player`, `director`, each `chance` site). Never draw from a shared stream in a data-dependent place.
+- One rounding rule (`round_half_away`), `fmt_float` for printing, `%` is floor modulo.
+- Name clashes are errors (`check_names`). New builtin names must not collide with ordinary words authors use (`a`, `low`, `high` were renamed for this).
+- New safety limits go in `Config` under `[limits]`, with an error that names the setting.
+- Any change to printed output needs `--update golden` and a reviewed diff.
+
 ## Git
 
-Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.github.com` (their GitHub noreply address; the plain `noreply@users.noreply.github.com` does not link to their account). Do not add other identities. Do not push without being asked, and never force-push unless the owner asks.
+Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.github.com` (their GitHub noreply address; the plain `noreply@users.noreply.github.com` does not link to their account). Do not add other identities. Do not push without being asked, and never force-push unless the owner asks. The repo uses standard SHA-1 hashes (the first version used SHA-256, which GitHub Actions cannot fetch; never create a repo with `--object-format=sha256`).
 
 ## Still open
 
-Range clamp versus warn (PROTOTYPE-NOTES B); `import` is parsed but not run; `ley format`, `ley fix`, `ley build-rules` are not built; copy-on-assign for collections and insertion-order sets are not implemented.
+Range clamp versus warn (PROTOTYPE-NOTES B); `import` is parsed but not run; `ley format`, `ley fix`, `ley build-rules` are not built; copy-on-assign for collections is not implemented; the Rust core must fix its own random generator (SPEC row 65).

@@ -78,6 +78,22 @@ Licence: Apache 2.0.
 | 49 | Text helpers, pronouns, history, tags, checks | `plural`, `article`, `the`, `join_and`, `join_or`, `words`, `ordinal`; a `pronouns` field gives `{n.they}` `{n.them}` `{n.their}` `{n.are}` `{n.s}` and capitalised forms; every scene, event and rule has `.times`, `.last`, `.since`; `tag "x"` and `scenes("x")`; `check` and `check_chance`; `todo "..."`. |
 | 50 | Goal testing | `ley test --goal ending:NAME`, `scene:NAME` or `tag:NAME` searches the player's choices and prints the seed and choices that get there, or says it found none (and whether it tried every path). It is a search, not a proof for every seed. |
 | 51 | Parsing rule for `unless` | A line `unless <condition>` at the top of a scene, with no indented block under it, is a scene condition (like `when ... and not ...`). With a block under it, it is an `unless` statement. One rule, decided by the next line. |
+| 52 | Sets keep insertion order | A `set` iterates, prints and compares in the order items were added. Nothing in a program may depend on the Python (or any) hash order, so the same seed always prints the same bytes. |
+| 53 | One random stream per `chance` site | Every `chance` clause (scene, rule, trigger) has its own stream named from the seed and its place in the file. A `chance` is rolled only for scenes in the priority group being considered. Director ties are broken by scene name, never by file order. Adding a scene never changes the dice of another. |
+| 54 | `until` is checked at settle points | A temporary effect ending with `until <condition>` is evaluated when the game settles (after rules, events and scenes), never when it is read, so what a reader sees never depends on when it was looked at. |
+| 55 | One rounding rule | Halves round away from zero everywhere (`round`, percentages on ints, text). `sum` adds left to right. Doubles print with up to 6 significant digits and never in exponent form. |
+| 56 | Declared number types are enforced | An `int` can never hold 3.5 (an error, not a silent cut), and a `double` always holds a double. `int(x)` of a non-whole double is an error: use `round`, `floor` or `ceil` to say which way. |
+| 57 | Percent is a value | `p = 10%` followed by `x -= p` means the same as `x -= 10%`. A `-` or `.` straight after `%` is read as an operand (`7%-3` is 7 modulo -3). |
+| 58 | Names never mean two things | See §7.5: duplicate and clashing names, including built-ins and the clock name, are errors. |
+| 59 | Missing items are one kind of error | A missing map key, list position, empty `max`/`min`/`average`/`median`/`pick`/`pop`/`dequeue`, `remove` of an absent item, or `get(k)` without a default are all the same "missing" error. `a ?? b` and `default=` answer that error and nothing else. There is no null value. |
+| 60 | Renames to avoid clashes | `a()` is now `article()`, `low()`/`high()` are `rand_low()`/`rand_high()`. |
+| 61 | `match` arms may be ranges | `1..5` as an arm. |
+| 62 | `gains` on collections | `list gains x` appends; `set`/`counter` add; a trait name adds the trait. |
+| 63 | `%` is floor modulo | The result has the sign of the right-hand side (`-1 % 5` is 4), as in Python. A future compiler must match it. |
+| 64 | Safety limits are settings | `loop_rounds` (100000), `hub_rounds` (500), `settle_rounds` (100), `call_depth` (200), `scenes` (2000) and `output_chars` (5,000,000) under `[limits]` in `ley.toml`. Every runaway ends with an error that names the setting to raise, never a hang. |
+| 65 | The random generator must be specified | The prototype uses Python's Mersenne Twister and the C library's `log` and `cos` (for `bell`, `normal`, `exponential`). The Rust core must fix one algorithm (for example PCG with its own `log`/`cos`) and the golden transcripts will be regenerated once, deliberately. |
+| 66 | Several ways to write one thing, on purpose | `x gains 5`, `gain 5 x` and `x += 5` all work; the style guide recommends `gains` for story text and `+=` for plain maths. `m.get(k, d)` and `m[k] ?? d` are the same. `repeat 3` and `repeat 3 times` are the same. `count(xs)` counts items matching a condition and `length(xs)` counts items; both accepted for a plain list. `rand`, `random_int` and `roll` stay (ChoiceScript habit, plain, dice notation). Each pair is listed in the style guide; none changes behaviour. |
+| 67 | `every N days` and `every_nth(N)` differ on purpose | `every 5 days` fires 5 days after the last time it fired (days 6, 11, ...). `every_nth(5)` is true when the day number is a multiple of 5 (5, 10, ...). The first is a rhythm from the start, the second is a calendar position. Use the one that says what you mean. |
 
 ## 3. The game loop
 
@@ -463,9 +479,13 @@ All of them loop in a fixed order, copy rather than share when assigned, and sav
 
 `scene`, `once`, `first_time`, `takes`, `finish_game`, `rule`, `entity`, `trait`, `is`, `has`, `requires`, `hub`, `call`, `return`, `continue`, `when`, `priority`, `fn`, `enum`, `force`, `sequence`, `every`, `on`, `event`, `fire`, `whenever`, `modifier`, `while`, `relation`, `record`, `if`, `else`, `for`, `each`, `in`, `match`, `import`, `as`, `and`, `or`, `not`, and, in rule files, `lint`, `severity`, `report`, `suggest`, `fix`.
 
-`after`, `unless`, `repeat`, `stop`, `skip`, `todo`, `gain`, `gains`, `lose`, `loses`, `lasting`, `until`, `cooldown`, `chance`, `tag`, `where`, `by`, `times` (all added with the delayed, temporary, loop and query features).
+`after`, `unless`, `repeat`, `stop`, `skip`, `todo`, `gain`, `gains`, `lose`, `loses`, `lasting`, `until`, `cooldown`, `where`, `by` (all added with the delayed, temporary, loop and query features).
+
+`chance`, `tag` and `times` are context words, not reserved: they only have their special meaning at the start of a scene or rule clause line (`chance 30%`, `tag "a"`) or after `repeat N` (`times`).
 
 Reserved words can appear inside quoted text and as parts of longer names. Using one as a variable name gives a clear error.
+
+**Names must be unique.** A scene, event, rule, kind, trait, record, enum (and its values), function, variable, instance or relation may not share a name with another of those, with a built-in function, or with the clock's name. A loop or query variable may not reuse a name that already exists. Both are errors that name the clash, so a name never means two things.
 
 ### 7.6 Projects and libraries
 

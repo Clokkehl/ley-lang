@@ -274,7 +274,7 @@ when day > 20
 |---|---|
 | `day` (or whatever your tick is called) | The current day. Starts at **1**; set `start = 0` under `[time]` if you prefer to count from 0. Read-only: time moves by itself, or with `takes`. |
 | `elapsed("week")` | Whole weeks that have passed (with `week = 7` in `ley.toml`). |
-| `every_nth(5)` | `true` on day 5, 10, 15, and so on; handy in a scene or rule. |
+| `every_nth(5)` | `true` on day 5, 10, 15, and so on (a calendar position). `every 5 days` is different: it fires 5 days after it last fired (days 6, 11, ...). |
 | `tick()` | The raw count of ticks that have passed (0 at the start). An expert's alias; most authors never need it. |
 
 If you never name your tick, the clock is simply called `tick`.

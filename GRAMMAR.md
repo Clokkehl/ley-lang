@@ -334,11 +334,11 @@ The `query` phrases (`scene`, `hub`, `rule`, `entity`, `variable`, `group of boo
 scene once first_time takes finish_game rule entity trait is has requires hub call
 return continue when priority fn enum force sequence every on event fire
 whenever modifier while
-after unless repeat stop skip todo gain gains lose loses lasting until cooldown chance tag where by times
+after unless repeat stop skip todo gain gains lose loses lasting until cooldown where by
 if else for each in match and or not true false import as relation record
 ```
 
-Context-dependent words (reserved only where they are used): `next` after `force`; `cycle` and `stick` at the start of `{ }` in text; `int`, `double`, `bool`, `text`, `list`, `set`, `map` in type position; `between` and `symmetric` in relation declarations; time units (`tick`, `day`, ...) after `every` and `takes`.
+Context-dependent words (reserved only where they are used): `chance`, `tag` and `cooldown`-style clause words such as `chance` and `tag` at the start of a scene or rule clause (so `chance(0.5)` and a variable called `tag` both still work, but the scene-header meaning wins at the start of a clause line); `times` after `repeat N`; `takes` as a scene header clause; `next` after `force`; `cycle` and `stick` at the start of `{ }` in text; `int`, `double`, `bool`, `text`, `list`, `set`, `map` in type position; `between` and `symmetric` in relation declarations; time units (`tick`, `day`, ...) after `every` and `takes`.
 
 A reserved word can appear inside quoted text and as part of a longer name (`once_upon`). A name that is exactly a reserved word is an error: *"`once` is a reserved word and cannot be used as a name."*
 
