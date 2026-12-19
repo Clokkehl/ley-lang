@@ -42,3 +42,8 @@ story map. It comes from `ley graph`.
 
 Settings: `ley.cli` (command to run, default `python3 -I proto/ley.py`) and `ley.project` (default: the project of the open file).
 Not yet tested inside a real VS Code window, only syntax-checked and smoke-tested with a stand-in page.
+
+## Colours
+
+Ley colours scenes, kinds, functions, keywords, effects, text, interpolations, numbers and percentages with separate scopes, so any theme shows them.
+For the full rainbow, pick **Ley Rainbow (dark)** or **Ley Rainbow (light)**: Command Palette, "Preferences: Color Theme".

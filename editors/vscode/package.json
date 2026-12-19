@@ -5,16 +5,30 @@
   "version": "0.0.1",
   "publisher": "clokkehl",
   "license": "Apache-2.0",
-  "engines": { "vscode": "^1.80.0" },
-  "categories": ["Programming Languages", "Linters"],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
   "main": "./extension.js",
-  "activationEvents": ["onLanguage:ley", "onCommand:ley.openPanel", "onCommand:ley.branchMap"],
+  "activationEvents": [
+    "onLanguage:ley",
+    "onCommand:ley.openPanel",
+    "onCommand:ley.branchMap"
+  ],
   "contributes": {
     "languages": [
       {
         "id": "ley",
-        "aliases": ["Ley", "ley"],
-        "extensions": [".ley"],
+        "aliases": [
+          "Ley",
+          "ley"
+        ],
+        "extensions": [
+          ".ley"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -56,10 +70,34 @@
       }
     },
     "commands": [
-      { "command": "ley.checkNow", "title": "Ley: Check this file" },
-      { "command": "ley.openPanel", "title": "Ley: Open control panel" },
-      { "command": "ley.branchMap", "title": "Ley: Show branch map" },
-      { "command": "ley.playTerminal", "title": "Ley: Play this project in a terminal" }
+      {
+        "command": "ley.checkNow",
+        "title": "Ley: Check this file"
+      },
+      {
+        "command": "ley.openPanel",
+        "title": "Ley: Open control panel"
+      },
+      {
+        "command": "ley.branchMap",
+        "title": "Ley: Show branch map"
+      },
+      {
+        "command": "ley.playTerminal",
+        "title": "Ley: Play this project in a terminal"
+      }
+    ],
+    "themes": [
+      {
+        "label": "Ley Rainbow (dark)",
+        "uiTheme": "vs-dark",
+        "path": "./themes/ley-rainbow-dark.json"
+      },
+      {
+        "label": "Ley Rainbow (light)",
+        "uiTheme": "vs",
+        "path": "./themes/ley-rainbow-light.json"
+      }
     ]
   }
 }
