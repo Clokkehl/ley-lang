@@ -3,11 +3,11 @@ import difflib
 import math
 import glob
 import os
-import random
 import tomllib
 from collections import defaultdict
 
 from . import ast as A
+from .rng import LeyRandom, TWO_PI, ln as rng_ln, exp as rng_exp, cos as rng_cos
 from .parser import LeyError, MissingError, parse_source
 
 
@@ -346,7 +346,7 @@ class Game:
         self.echo = echo
         self.out = []
         self.warnings = {}
-        self.rngs = {n: random.Random(f"{config.seed}:{n}") for n in ("director", "text", "dice", "player", "world")}
+        self.rngs = {n: LeyRandom(f"{config.seed}:{n}") for n in ("director", "text", "dice", "player", "world")}
         self.times = defaultdict(int)       # (kind, name) -> how many times it happened
         self.last = {}                      # (kind, name) -> tick it last happened
         self.cd = {}                        # cooldown bookkeeping for rules
@@ -1441,7 +1441,7 @@ class Game:
         """Each `chance` has its own random stream, so adding or removing one never changes another's results."""
         r = self.site_rngs.get(site)
         if r is None:
-            r = self.site_rngs[site] = random.Random(f"{self.cfg.seed}:chance:{site}")
+            r = self.site_rngs[site] = LeyRandom(f"{self.cfg.seed}:chance:{site}")
         return r
 
     def candidates(self):
@@ -1690,7 +1690,7 @@ def b_weighted_pick(g, a, k, line):
     if not a[0]:
         raise MissingError("`weighted_pick` needs at least one item", line)
     keys = list(a[0])
-    return g.rngs["dice"].choices(keys, weights=[a[0][x] for x in keys])[0]
+    return keys[g.rngs["dice"].weighted([a[0][x] for x in keys])]
 
 
 def b_length(g, a, k, line):
@@ -1802,7 +1802,7 @@ def b_rand(g, a, k, line):
 def _normal(g, mean, sd):
     r = g.rngs["dice"]
     u1, u2 = 1.0 - r.random(), r.random()
-    return mean + sd * math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
+    return mean + sd * math.sqrt(-2.0 * rng_ln(u1)) * rng_cos(TWO_PI * u2)
 
 
 def b_bell(g, a, k, line):
@@ -1830,7 +1830,7 @@ def b_normal(g, a, k, line):
 def b_poisson(g, a, k, line):
     if len(a) != 1 or a[0] < 0 or a[0] > 500:
         raise LeyError("`poisson(average)` needs an average between 0 and 500", line)
-    limit, n, p = math.exp(-a[0]), 0, 1.0
+    limit, n, p = rng_exp(-a[0]), 0, 1.0
     r = g.rngs["dice"]
     while True:
         p *= r.random()
@@ -1842,7 +1842,7 @@ def b_poisson(g, a, k, line):
 def b_exponential(g, a, k, line):
     if len(a) != 1 or a[0] <= 0:
         raise LeyError("`exponential(average)` needs an average above 0", line)
-    return -a[0] * math.log(1.0 - g.rngs["dice"].random())
+    return -a[0] * rng_ln(1.0 - g.rngs["dice"].random())
 
 
 def b_triangle(g, a, k, line):

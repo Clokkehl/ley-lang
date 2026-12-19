@@ -14,8 +14,8 @@ Day 5: quiet. Raids so far 1, last on day 3, 2 days ago.
 Day 6: the lookout shouts.
 --- raid_scene (day 6) [triggered] ---
 Day 6: raiders! (the 2nd time)
---- wait_a_bit (day 7) ---
-Day 7: you rest. The guard has stood 4 times; the last was 2 days ago.
+--- guard (day 7) ---
+Day 7: quiet. Raids so far 2, last on day 6, 1 day ago.
 --- guard (day 8) ---
 Day 8: quiet. Raids so far 2, last on day 6, 2 days ago.
 --- end (day 9) ---

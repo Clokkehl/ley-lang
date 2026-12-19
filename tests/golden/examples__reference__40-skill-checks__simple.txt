@@ -1,4 +1,4 @@
 --- s (day 1) ---
 Your chance to force the door: 40%.
-The door breaks.
+The door holds.
 [stop=finished ending='Done' scenes=1]

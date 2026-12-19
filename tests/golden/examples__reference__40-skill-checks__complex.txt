@@ -4,15 +4,36 @@ With a lucky charm (+2): 50%.
 Hopeless (difficulty 99): 5%.  Trivial (0): 95%.
 --- try_things (day 2) ---
   > Force the door (40%)
-The door breaks. Wins 1.
+The door holds.
 --- try_things (day 3) ---
   > Answer the riddle (45%)
-You solve it. Wins 2.
+You solve it. Wins 1.
 --- try_things (day 4) ---
-  > Force the door (40%)
-The door holds.
+  > Answer the riddle (45%)
+You are stumped.
 --- try_things (day 5) ---
   > Answer the riddle (45%)
+You are stumped.
+--- try_things (day 6) ---
+  > Force the door (40%)
+The door holds.
+--- try_things (day 7) ---
+  > Answer the riddle (45%)
+You are stumped.
+--- try_things (day 8) ---
+  > Answer the riddle (45%)
+You solve it. Wins 2.
+--- try_things (day 9) ---
+  > Force the door (40%)
+The door holds.
+--- try_things (day 10) ---
+  > Answer the riddle (45%)
+You are stumped.
+--- try_things (day 11) ---
+  > Answer the riddle (45%)
+You are stumped.
+--- try_things (day 12) ---
+  > Answer the riddle (45%)
 You solve it. Wins 3.
---- done (day 6) ---
-[stop=finished ending='Done' scenes=6]
+--- done (day 13) ---
+[stop=finished ending='Done' scenes=13]

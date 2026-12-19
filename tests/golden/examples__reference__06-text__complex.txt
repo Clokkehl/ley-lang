@@ -1,7 +1,7 @@
 --- s (tick 1) ---
   > Look around
 The lamp flickers.
-A bird sings softly.
+A bird sings loudly.
  Fine.
 Quotes inside braces work: 4 apples.
 Escapes: {not code} and "quoted".

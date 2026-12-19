@@ -1,5 +1,5 @@
 --- s (day 1) ---
-A flat roll, every number equally likely: 1
-A bell curve, the middle is most common: 60
-A count of events with an average of 3: 4
+A flat roll, every number equally likely: 2
+A bell curve, the middle is most common: 49
+A count of events with an average of 3: 3
 [stop=finished ending='Done' scenes=1]

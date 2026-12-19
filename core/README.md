@@ -30,12 +30,9 @@ design in Python is the specification, not the design to copy.
 **Acceptance tests already waiting for it:** the 93 golden transcripts in `tests/golden/`, the Turing programs in `tests/turing/`, the
 error cases in `tests/error_cases.py`, the fuzz and limits suites, and the benchmark.
 
-### The random generator must be decided first (SPEC row 65)
+### The random generator: done
 
-The prototype uses Python's Mersenne Twister, seeded from text, with the C library's `log` and `cos`. Rust cannot match that bit for
-bit. Pick one algorithm (for example PCG64 seeded from a SHA-256 of the stream name, with a fixed `ln`/`cos` implementation), write it
-into SPEC, port it to the Python prototype too, and regenerate the golden transcripts once, on purpose. After that the two must agree
-exactly, which is also what makes saves and replays portable across machines.
+SPEC row 65: xoshiro256** with deterministic `ln`/`exp`/`cos`, in `proto/ley_proto/rng.py` and `core/src/rng.rs`, identical bit for bit (`tests/rng_vectors.json`, checked by `cargo test`). The golden transcripts were regenerated once for it.
 
 ## Stage 4: WASM and the CLI
 

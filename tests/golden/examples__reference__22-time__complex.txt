@@ -6,21 +6,16 @@ Day 2, week 0, gold 0.
   > Sleep in
 --- wait (day 4) ---
 Day 4, week 0, gold 0.
+  > Sleep in
+--- wait (day 6) ---
+Day 6, week 0, gold -3.
+  > Sleep in
+--- wait (day 8) ---
+Day 8, week 1, gold 7.
   > Rest
---- wait (day 5) ---
-Day 5, week 0, gold 0.
-Market day!
-  > Sleep in
---- wait (day 7) ---
-Day 7, week 0, gold -3.
-  > Sleep in
 --- wait (day 9) ---
 Day 9, week 1, gold 7.
-  > Rest
---- wait (day 10) ---
-Day 10, week 1, gold 7.
-Market day!
-  > Rest
+  > Sleep in
 --- wait (day 11) ---
 Day 11, week 1, gold 4.
   > Sleep in
@@ -29,11 +24,7 @@ Day 13, week 1, gold 4.
   > Rest
 --- wait (day 14) ---
 Day 14, week 1, gold 4.
-  > Rest
---- wait (day 15) ---
-Day 15, week 2, gold 14.
-Market day!
   > Sleep in
---- end (day 17) ---
-Day 17: 11 gold.
-[stop=finished ending='Done' scenes=12]
+--- end (day 16) ---
+Day 16: 11 gold.
+[stop=finished ending='Done' scenes=10]

@@ -6,13 +6,9 @@ You eat. 3 gold left.
 The seller sighs and drops the price.
   > Buy bread (2 gold)
 You eat. 2 gold left.
-  > Haggle
-The seller sighs and drops the price.
-  > Haggle
-The seller sighs and drops the price.
-  > Buy bread (2 gold)
-You eat. 2 gold left.
   > Buy bread (2 gold)
 You eat. 0 gold left.
-  > Leave with empty pockets
-[stop=finished ending='Penniless' scenes=1]
+  > Haggle
+The seller sighs and drops the price.
+  > Leave
+[stop=finished ending='Left' scenes=1]

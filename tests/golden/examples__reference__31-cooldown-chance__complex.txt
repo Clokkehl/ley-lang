@@ -1,25 +1,25 @@
---- brawl (day 1) ---
-Day 1: a brawl breaks out! (fights 1)
+--- calm (day 1) ---
+Day 1: calm. Gold 0, rumours 0.
 --- calm (day 2) ---
 Day 2: calm. Gold 2, rumours 0.
---- brawl (day 3) ---
-Day 3: a brawl breaks out! (fights 2)
---- calm (day 4) ---
-Day 4: calm. Gold 2, rumours 2.
+--- calm (day 3) ---
+Day 3: calm. Gold 2, rumours 0.
+--- brawl (day 4) ---
+Day 4: a brawl breaks out! (fights 1)
 --- calm (day 5) ---
-Day 5: calm. Gold 4, rumours 3.
+Day 5: calm. Gold 4, rumours 2.
 --- calm (day 6) ---
-Day 6: calm. Gold 4, rumours 3.
+Day 6: calm. Gold 4, rumours 2.
 --- calm (day 7) ---
-Day 7: calm. Gold 4, rumours 3.
+Day 7: calm. Gold 4, rumours 2.
 --- calm (day 8) ---
-Day 8: calm. Gold 6, rumours 4.
---- calm (day 9) ---
-Day 9: calm. Gold 6, rumours 5.
---- brawl (day 10) ---
-Day 10: a brawl breaks out! (fights 3)
+Day 8: calm. Gold 6, rumours 2.
+--- brawl (day 9) ---
+Day 9: a brawl breaks out! (fights 2)
+--- calm (day 10) ---
+Day 10: calm. Gold 6, rumours 2.
 --- calm (day 11) ---
-Day 11: calm. Gold 8, rumours 7.
+Day 11: calm. Gold 8, rumours 2.
 --- end (day 12) ---
-Final: gold 8, rumours 7, fights 3.
+Final: gold 8, rumours 2, fights 2.
 [stop=finished ending='Done' scenes=12]
