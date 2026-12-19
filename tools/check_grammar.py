@@ -1185,6 +1185,7 @@ GOOD = {
 "scene params": 'scene greet(who: Npc)\n  "Hello, {who.name}."\n  return\n',
 "percentages": 'scene s\n  when chance(30%)\n  gold -= 10%\n  gold += 25% of base\n  gold = 50% of (a + b)\n  "{gold}%"\n  continue\n',
 "modulo still works": 'x = 7 % 3\ny = 10%3\nz = x % y\n',
+"hub needs once": 'scene s\n  hub\n    "Open" if x > 1 needs "key" in bag once\n      return\n    "Leave"\n      return\n',
 "hub hint": 'scene s\n  hub\n    "Rest"\n      hint "A cold bed, but a bed."\n      takes 1 days\n    "Leave"\n      return\n',
 "whenever rule": 'rule dies\n  whenever p.hp <= 0, for each p in Npc\n    fire died(p)\n',
 "whenever scene": 'scene s\n  whenever gold <= 0\n  priority 5\n  "broke"\n  continue\nscene t(who)\n  on event died\n  "x"\n  continue\n',
@@ -1210,6 +1211,7 @@ GOOD = {
 }
 
 BAD = {
+"needs needs a condition": ('scene s\n  hub\n    "Open" needs\n      return\n', "expected"),
 "after needs a unit": ('scene s\n  after 3\n    gold += 1\n', "expected"),
 "lasting needs a number": ('scene s\n  x -= 1 lasting days\n', "expected"),
 "repeat needs a block": ('scene s\n  repeat 3 times\n', "expected"),

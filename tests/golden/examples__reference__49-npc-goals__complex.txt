@@ -1,0 +1,12 @@
+--- morning (day 1) ---
+Ann: [(steal, 5), (sulk, 40)], best sulk
+Bo: [(steal, 5), (sulk, 0)], best steal
+Ann sulks.
+Ann did: sulk
+Bo pockets something.
+Bo did: steal
+Ann sulks.
+Ann did: sulk
+Bo pockets something.
+Bo did: steal
+[stop=finished ending='Done' scenes=1]

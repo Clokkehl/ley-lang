@@ -104,6 +104,7 @@ pub struct Config {
     pub scenes: i64,
     pub output_chars: i64,
     pub allow_force: bool,
+    pub achievements: Vec<(String, String)>,
 }
 
 impl Config {
@@ -121,6 +122,7 @@ impl Config {
             scenes: 2000,
             output_chars: 5_000_000,
             allow_force: false,
+            achievements: vec![],
         }
     }
 
@@ -162,6 +164,13 @@ impl Config {
         ] {
             if let Some(i) = int(get("limits", key)) {
                 *slot = i;
+            }
+        }
+        if let Some(tab) = t.get("achievements") {
+            for (k, v) in tab {
+                if let Tv::Str(s) = v {
+                    c.achievements.push((k.clone(), s.clone()));
+                }
             }
         }
         if let Some(Tv::Bool(b)) = get("project", "allow_force") {

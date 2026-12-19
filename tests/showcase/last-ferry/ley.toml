@@ -8,3 +8,7 @@ units = { week = 7 }
 
 [checks]
 model = "linear"
+
+[achievements]
+first_voyage = "Cast off from the dock"
+gossip = "Spread a rumour to the right ear"

@@ -37,6 +37,7 @@ sequence prologue
     visited gains "gangway"
   scene cast_off
     "The ferry casts off. Day {day}."
+    achieve("first_voyage")
     started = true
     logbook.push("cast off")
     after 2 days                                      # a block of steps that runs later
@@ -86,6 +87,15 @@ scene voyage
       continue
     "Visit the captain's cabin"
       todo "the captain's cabin: who is she, what does she hide?"
+      continue
+    "Hear {bo.name}'s rumour" once
+      bo.knows gains "the toll is a lie"
+      "{bo.name} whispers something about the toll."
+      continue
+    "Tell {ann.name} what {bo.name} said" if "the toll is a lie" in bo.knows needs ann.mood >= 50 once
+      if tell(bo, ann, "the toll is a lie")
+        achieve("gossip")
+        "{ann.name} nods slowly."
       continue
     "Rest"
       "You rest."

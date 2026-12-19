@@ -437,6 +437,14 @@ impl Game {
                     if avail.is_empty() {
                         return err("every option of this hub is switched off, locked or used up, so the player is stuck", *line);
                     }
+                    if let Some(log) = self.hub_log.as_mut() {
+                        for o in options {
+                            log.declared.insert((o.text.line, option_label(&o.text)));
+                        }
+                        for o in &avail {
+                            log.offered.insert((o.text.line, option_label(&o.text)));
+                        }
+                    }
                     let mut texts = vec![];
                     for o in &avail {
                         texts.push(self.render(&o.text, fr)?);
@@ -447,6 +455,9 @@ impl Game {
                     }
                     self.hints = hints;
                     let k = self.choose_option(&texts)?;
+                    if let Some(log) = self.hub_log.as_mut() {
+                        log.chosen.insert((avail[k].text.line, option_label(&avail[k].text)));
+                    }
                     if avail[k].once {
                         self.used_options.insert(avail[k] as *const HubOption as usize);
                     }

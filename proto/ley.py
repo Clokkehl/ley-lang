@@ -165,10 +165,11 @@ def one_run(args):
         g = make_game(path, seed)
         g.run()
         return {"seed": seed, "stop": g.stop, "ending": g.ending, "ticks": g.tick_no,
-                "scenes": dict(g.visits), "warnings": [[c, m, n] for (c, m), n in g.warnings.items()]}
+                "scenes": dict(g.visits), "warnings": [[c, m, n] for (c, m), n in g.warnings.items()],
+                "achievements": list(g.unlocked)}
     except LeyError as e:
         return {"seed": seed, "stop": "error", "error": str(e), "ending": None, "ticks": 0,
-                "scenes": {}, "warnings": []}
+                "scenes": {}, "warnings": [], "achievements": []}
 
 
 def goal_check(kind, name, g):
@@ -252,7 +253,73 @@ def cmd_goal(a):
     return 1
 
 
+def cmd_every_option(a):
+    """Quicktest-style check: walk every choice path (breadth first, like --goal) and report hub options that were
+    never available, plus any playthrough that ended in an error, with the choices that reproduce it."""
+    cfg, _ = load_project(a.project)
+    declared, offered, chosen = set(), set(), set()
+    total, complete, errors, first_err = 0, 0, 0, None
+    for k in range(a.seeds):
+        seed = cfg.seed * 1000 + k
+        queue, seen, exhausted = [[]], {()}, True
+        while queue:
+            if total >= a.limit:
+                exhausted = False
+                break
+            prefix = queue.pop(0)
+            sizes, taken = [], []
+
+            def pick(texts, game, prefix=prefix, sizes=sizes, taken=taken):
+                i = len(sizes)
+                sizes.append(len(texts))
+                c = min(prefix[i], len(texts) - 1) if i < len(prefix) else game.rngs["player"].randrange(len(texts))
+                taken.append(c)
+                return c
+            total += 1
+            g = make_game(a.project, seed, pick)
+            g.hub_log = {"declared": declared, "offered": offered, "chosen": chosen}
+            try:
+                g.run()
+            except LeyError as e:
+                errors += 1
+                if first_err is None:
+                    first_err = (str(e), seed, ",".join(str(c + 1) for c in taken))
+                continue
+            for i in range(len(prefix), len(taken)):
+                for alt in range(sizes[i]):
+                    if alt != taken[i]:
+                        nxt = tuple(taken[:i] + [alt])
+                        if nxt not in seen:
+                            seen.add(nxt)
+                            queue.append(list(nxt))
+        complete += 1 if exhausted else 0
+        if not exhausted:
+            break
+    tried = min(a.seeds, complete + (0 if complete == a.seeds else 1))
+    print(f"Every-option check: {total} playthroughs over {tried} seed(s).")
+    print("  Every choice path was tried." if complete == tried else f"  Stopped at the limit of {a.limit}; raise it with --limit.")
+    never = sorted(declared - offered)
+    unchosen = sorted(offered - chosen)
+    if never:
+        print("\nOptions that were never available (their `if` or `needs` was never true when the hub came up):")
+        for ln, label in never:
+            print(f"  line {ln}: \"{label}\"")
+    if unchosen:
+        print("\nOptions that were available but never chosen (the search stopped early):")
+        for ln, label in unchosen:
+            print(f"  line {ln}: \"{label}\"")
+    if not never and not unchosen:
+        print(f"\nEvery option of the {len(declared)} option(s) in the hubs that came up was available and chosen at least once.")
+    if first_err:
+        print(f"\n{errors} playthroughs hit an error. First: {first_err[0]}")
+        print(f"  replay: ley run {a.project} --seed {first_err[1]}" + (f" --choices {first_err[2]}" if first_err[2] else ""))
+        return 1
+    return 0
+
+
 def cmd_test(a):
+    if a.every_option:
+        return cmd_every_option(a)
     if a.goal:
         return cmd_goal(a)
     cfg, _ = load_project(a.project)
@@ -280,6 +347,14 @@ def cmd_test(a):
     never = [s for s in all_scenes if not reach.get(s)]
     if never:
         print("\nNever reached:", ", ".join(never))
+    if cfg.achievements:
+        got = Counter(n for r in results for n in r["achievements"])
+        print("\nAchievements (playthroughs that unlocked them):")
+        for n in cfg.achievements:
+            print(f"  {got.get(n, 0):5d}  {n}")
+        missed = [n for n in cfg.achievements if not got.get(n)]
+        if missed:
+            print("\nNever unlocked:", ", ".join(missed))
     ticks = sorted(r["ticks"] for r in results)
     print(f"\nLength in ticks: min {ticks[0]}, median {ticks[len(ticks) // 2]}, max {ticks[-1]}")
     if warn:
@@ -293,6 +368,48 @@ def cmd_test(a):
             json.dump({"runs": a.runs, "endings": endings, "reach": reach, "never": never,
                        "warnings": [[c, m, n] for (c, m), n in warn.items()]}, f, indent=2)
     return 1 if errors else 0
+
+
+def count_words(parts):
+    """Words in a text. An interpolation counts as one word (with any characters stuck to it); every alternative of a
+    `{a|b}` or `{if ...}` is counted, because a reader may see any of them."""
+    from ley_proto import ast as A
+    s, extra = "", 0
+    for p in parts:
+        if isinstance(p, A.Lit):
+            s += p.s
+        elif isinstance(p, A.Interp):
+            s += "#"
+        elif isinstance(p, A.CondText):
+            extra += sum(count_words(b) for _, b in p.branches) + (count_words(p.otherwise) if p.otherwise else 0)
+        elif isinstance(p, A.Variants):
+            extra += sum(count_words(alt) for alt in p.alts)
+    return len(s.split()) + extra
+
+
+def scene_words(body):
+    from ley_proto import ast as A
+    from ley_proto.analysis import walk
+    n = 0
+    for s in walk(body):
+        if isinstance(s, A.Narrate):
+            n += count_words(s.text.parts)
+        elif isinstance(s, A.Finish) and s.text is not None:
+            n += count_words(s.text.parts)
+        elif isinstance(s, A.Hub):
+            for o in s.options:
+                n += count_words(o.text.parts) + (count_words(o.hint.parts) if o.hint else 0)
+    return n
+
+
+def cmd_words(a):
+    """How much is there to read? Counts narration, choices, hints and every variant alternative."""
+    _, items = load_project(a.project)
+    rows = [(i.name, scene_words(i.body)) for i in items if type(i).__name__ == "SceneDecl"]
+    print(f"{sum(n for _, n in rows)} words the player can read, in {len(rows)} scenes.\n")
+    for name, n in rows:
+        print(f"  {n:6d}  {name}")
+    return 0
 
 
 def cmd_graph(a):
@@ -386,6 +503,9 @@ def main():
     t.add_argument("--goal")
     t.add_argument("--seeds", type=int, default=5)
     t.add_argument("--limit", type=int, default=3000)
+    t.add_argument("--every-option", action="store_true", help="try every choice path and report options that never come up")
+    wd = sub.add_parser("words")
+    wd.add_argument("project")
     gr = sub.add_parser("graph")
     gr.add_argument("project")
     gr.add_argument("--out")
@@ -397,7 +517,7 @@ def main():
     fx.add_argument("--check", action="store_true")
     a = ap.parse_args()
     try:
-        return {"run": cmd_run, "test": cmd_test, "graph": cmd_graph, "format": cmd_format, "fix": cmd_fix}[a.cmd](a)
+        return {"run": cmd_run, "test": cmd_test, "graph": cmd_graph, "words": cmd_words, "format": cmd_format, "fix": cmd_fix}[a.cmd](a)
     except LeyError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

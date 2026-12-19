@@ -1,0 +1,10 @@
+[project]
+name = "example"
+seed = 1
+
+[time]
+tick = "day"
+units = { week = 7 }
+[achievements]
+rich = "Take the gold"
+never_got = "A thing nobody can get"

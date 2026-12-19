@@ -53,7 +53,7 @@
     "statement": {
       "patterns": [
         {
-          "match": "\\b(if|else|unless|for|each|in|while|repeat|times|stop|skip|match|hub|first_time|after|where|by)\\b",
+          "match": "\\b(if|else|unless|needs|for|each|in|while|repeat|times|stop|skip|match|hub|first_time|after|where|by)\\b",
           "name": "keyword.control.ley"
         },
         {

@@ -1,0 +1,42 @@
+# Every character can know things. `knows` is a set that every entity has, with nothing to declare.
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+
+Npc bo
+  name = "Bo"
+
+scene gossip
+  when true
+  once
+  ann.knows gains "the vault code"       # facts are plain text
+  if "the vault code" in ann.knows
+    "Ann knows the code."
+  if "the vault code" in bo.knows
+    "Bo knows it too."
+  else
+    "Bo has no idea."
+  tell(ann, bo, "the vault code")        # Ann passes it on: true if Bo learned something new
+  if "the vault code" in bo.knows
+    "Now Bo knows."
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *create ann_knows_code true
+#   *create bo_knows_code false
+#   *if ann_knows_code
+#     Ann knows the code.
+#   *if bo_knows_code
+#     Bo knows it too.
+#   *else
+#     Bo has no idea.
+#   *if ann_knows_code
+#     *set bo_knows_code true
+#   *if bo_knows_code
+#     Now Bo knows.
+#   *ending
+#   (ChoiceScript needs one variable per character per fact; Ley keeps one set per character.)

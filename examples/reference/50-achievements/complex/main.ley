@@ -1,0 +1,41 @@
+# `achieved("name")` asks whether it is already unlocked. `ley test` lists how many playthroughs unlocked each one,
+# and names those that nobody ever got.
+gold: int = 0
+
+scene loot
+  when true
+  once
+  hub
+    "Take the gold"
+      gold += 10
+      achieve("rich")
+      "You have {gold} gold."
+      return
+    "Leave it"
+      return
+
+scene epilogue
+  when true
+  priority -1
+  once
+  if achieved("rich")
+    "You feel rich."
+  else
+    "You walk away poorer in spirit."
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *achievement rich visible 10 Rich
+#     Take the gold
+#     You took the gold!
+#   *choice
+#     #Take the gold
+#       *set gold +10
+#       *achieve rich
+#       *goto done
+#     #Leave it
+#       *goto done
+#   *label done
+#   *ending

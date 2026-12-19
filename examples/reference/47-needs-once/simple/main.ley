@@ -14,7 +14,6 @@ scene vault
     "Give up"
       finish_game "Gave up"
 
-
 # ----------------------------------------------------------------------
 # THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
 # ----------------------------------------------------------------------

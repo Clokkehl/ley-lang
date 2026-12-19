@@ -4,6 +4,7 @@ use crate::interp::*;
 use crate::rng::{cos as rng_cos, exp as rng_exp, ln as rng_ln};
 use crate::value::*;
 use crate::LeyError;
+use crate::ast::FnDecl;
 use std::rc::Rc;
 
 pub const TWO_PI: f64 = 6.283185307179586;
@@ -14,7 +15,8 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "ordinal", "check", "check_chance", "scenes", "roll", "random_int", "chance", "weighted_pick", "length", "min", "max",
     "clamp", "round", "abs", "floor", "ceil", "sum", "sqrt", "pow", "upper", "lower", "capitalize", "trim", "replace",
     "starts_with", "ends_with", "split", "join", "text", "int", "double", "related", "assert", "type_of", "set", "stack",
-    "queue", "deque", "pqueue", "counter", "grid",
+    "queue", "deque", "pqueue", "counter", "grid", "who_knows", "tell", "act", "best_action", "scores", "achieve", "achieved",
+    "achievements",
 ];
 
 pub fn is_builtin(n: &str) -> bool {
@@ -239,8 +241,154 @@ fn join_words(items: &[Value], word: &str) -> String {
     }
 }
 
+fn knows_set(o: &Value, line: usize, what: &str) -> X<Rf<Dict>> {
+    if let Value::Obj(ob) = o {
+        if let Some(Value::Set(s)) = ob.get("knows") {
+            return Ok(s);
+        }
+    }
+    err(format!("`{}` needs an entity with a `knows` set, not {}", what, fmt(o)), line)
+}
+
+fn obj_fn(g: &Game, o: &Rc<Obj>, name: &str) -> Option<Rc<FnDecl>> {
+    let mut func = g.types[&*o.typ].fns.get(name).cloned();
+    if func.is_none() {
+        for tn in o.extra.borrow().iter() {
+            if let Some(x) = g.traits[tn].fns.iter().find(|x| x.name == name) {
+                func = Some(x.clone());
+                break;
+            }
+        }
+    }
+    func
+}
+
+/// Every `want_<name>()` of an entity with its score, sorted by name.
+fn wants(g: &mut Game, o: &Value, line: usize, what: &str) -> X<(Rc<Obj>, Vec<(String, Value)>)> {
+    let ob = match o {
+        Value::Obj(ob) => ob.clone(),
+        _ => return err(format!("`{}` needs an entity, not {}", what, fmt(o)), line),
+    };
+    let mut names: Vec<String> = g.types[&*ob.typ].fns.keys().filter(|n| n.starts_with("want_")).cloned().collect();
+    for tn in ob.extra.borrow().iter() {
+        for x in &g.traits[tn].fns {
+            if x.name.starts_with("want_") && !names.contains(&x.name) {
+                names.push(x.name.clone());
+            }
+        }
+    }
+    names.sort();
+    let mut out = vec![];
+    for n in names {
+        let act = format!("do_{}", &n[5..]);
+        if obj_fn(g, &ob, &act).is_none() {
+            return err(format!("`{}` has no matching `{}` to carry the action out", n, act), line);
+        }
+        let f = obj_fn(g, &ob, &n).unwrap();
+        let s = g.call_fn(&f, vec![], vec![], Frame::with_self(ob.clone()), line)?;
+        if !matches!(s, Value::Int(_) | Value::Float(_)) {
+            return err(format!("`{}` must give a number (higher means more wanted; 0 or less means not now), not {}", n, fmt(&s)), line);
+        }
+        out.push((n[5..].to_string(), s));
+    }
+    Ok((ob, out))
+}
+
+fn best_of(scores: &[(String, Value)]) -> String {
+    let mut best: Option<(&String, f64)> = None;
+    for (n, s) in scores {
+        let v = match s {
+            Value::Int(i) => *i as f64,
+            Value::Float(f) => *f,
+            _ => 0.0,
+        };
+        if v > 0.0 && best.map_or(true, |(_, b)| v > b) {
+            best = Some((n, v));
+        }
+    }
+    best.map(|(n, _)| n.clone()).unwrap_or_default()
+}
+
+fn ach_name(g: &Game, a: &[Value], line: usize, what: &str) -> X<String> {
+    let n = match a {
+        [Value::Str(s)] => s.to_string(),
+        _ => return err(format!("`{}(\"name\")` takes the name of an achievement", what), line),
+    };
+    if !g.cfg.achievements.iter().any(|(k, _)| *k == n) {
+        if g.cfg.achievements.is_empty() {
+            return err(format!("no achievement called \"{}\"; declare it as `{} = \"what it is for\"` under [achievements] in ley.toml", n, n), line);
+        }
+        let pool: Vec<String> = g.cfg.achievements.iter().map(|(k, _)| k.clone()).collect();
+        return err(format!("no achievement called \"{}\" is declared in ley.toml; {}", n, g.hint(&n, &pool)), line);
+    }
+    Ok(n)
+}
+
+fn new_builtins(g: &mut Game, name: &str, a: &[Value], line: usize) -> X<Value> {
+    let one = |sig: &str| err::<Value>(format!("`{}` takes one entity", sig), line);
+    match name {
+        "who_knows" => {
+            if a.len() != 1 {
+                return err("`who_knows(fact)` takes one fact", line);
+            }
+            let mut out = vec![];
+            for ob in &g.inst_order {
+                if let Some(Value::Set(s)) = ob.get("knows") {
+                    if s.borrow().contains(&a[0]) {
+                        out.push(Value::Obj(ob.clone()));
+                    }
+                }
+            }
+            Ok(list_v(out))
+        }
+        "tell" => {
+            if a.len() != 3 {
+                return err("`tell(speaker, listener, fact)` takes three values", line);
+            }
+            let sp = knows_set(&a[0], line, "tell")?;
+            let li = knows_set(&a[1], line, "tell")?;
+            if !sp.borrow().contains(&a[2]) || li.borrow().contains(&a[2]) {
+                return Ok(Value::Bool(false));
+            }
+            li.borrow_mut().insert(a[2].clone(), Value::None);
+            Ok(Value::Bool(true))
+        }
+        "scores" | "best_action" | "act" => {
+            if a.len() != 1 {
+                return one(&format!("{}(who)", name));
+            }
+            let (ob, sc) = wants(g, &a[0], line, name)?;
+            if name == "scores" {
+                return Ok(list_v(sc.into_iter().map(|(n, s)| tuple_v(vec![str_v(n), s])).collect()));
+            }
+            let best = best_of(&sc);
+            if name == "act" && !best.is_empty() {
+                let f = obj_fn(g, &ob, &format!("do_{}", best)).unwrap();
+                g.call_fn(&f, vec![], vec![], Frame::with_self(ob.clone()), line)?;
+            }
+            Ok(str_v(best))
+        }
+        "achieve" => {
+            let n = ach_name(g, a, line, "achieve")?;
+            if g.unlocked.contains(&n) {
+                return Ok(Value::Bool(false));
+            }
+            g.unlocked.push(n.clone());
+            let d = g.cfg.achievements.iter().find(|(k, _)| *k == n).unwrap().1.clone();
+            g.say(format!("** Achievement unlocked: {} - {}", n, d))?;
+            Ok(Value::Bool(true))
+        }
+        "achieved" => {
+            let n = ach_name(g, a, line, "achieved")?;
+            Ok(Value::Bool(g.unlocked.contains(&n)))
+        }
+        _ => Ok(list_v(g.unlocked.iter().map(|n| str_v(n.as_str())).collect())),
+    }
+}
+
 pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) -> X<Value> {
     match name {
+        "who_knows" | "tell" | "scores" | "best_action" | "act" | "achieve" | "achieved" | "achievements" => new_builtins(g, name, a, line),
         "tick" => Ok(Value::Int(g.tick_no)),
         "elapsed" => {
             let u = string(arg(a, 0, line, name)?, line, name)?;

@@ -1,0 +1,5 @@
+--- gossip (day 1) ---
+Ann knows the code.
+Bo has no idea.
+Now Bo knows.
+[stop=finished ending='Done' scenes=1]

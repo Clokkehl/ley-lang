@@ -740,6 +740,17 @@ def suite_rustrun(per_file=12):
             if outs[0] != outs[1]:
                 bad += 1
                 print(f"  FAIL {rel(d)} --goal {goal}: differs between Python and Rust")
+    # 1h. `ley words` and `ley test --every-option` must print the same in both
+    for d in projects("examples/reference/*/*"):
+        for extra in (["words"], ["test", "--every-option", "--seeds", "2", "--limit", "60"]):
+            n += 1
+            outs = []
+            for cmd in ([exe] + extra[:1] + [d] + extra[1:], [sys.executable, "-I", ley_py] + extra[:1] + [d] + extra[1:]):
+                r = subprocess.run(cmd, capture_output=True, text=True)
+                outs.append((r.stdout, r.returncode))
+            if outs[0] != outs[1]:
+                bad += 1
+                print(f"  FAIL {rel(d)} {' '.join(extra)}: differs between Python and Rust")
     # 2. the friendly-error cases
     import error_cases
     tmp = tempfile.mkdtemp()

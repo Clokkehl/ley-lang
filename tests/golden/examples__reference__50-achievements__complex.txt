@@ -1,0 +1,7 @@
+--- loot (day 1) ---
+  > Take the gold
+** Achievement unlocked: rich - Take the gold
+You have 10 gold.
+--- epilogue (day 2) ---
+You feel rich.
+[stop=finished ending='Done' scenes=2]

@@ -1,0 +1,32 @@
+# `who_knows(fact)` lists everyone who knows a fact. `tell(speaker, listener, fact)` only works if the speaker knows it.
+# `loses` takes a fact away, and `knows` can be used in rules, like any set.
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+
+Npc bo
+  name = "Bo"
+
+Npc cy
+  name = "Cy"
+
+scene secrets
+  when true
+  ann.knows gains "the king is ill"
+  "Who knows? {join_and(who_knows("the king is ill"))}."
+  tell(bo, cy, "the king is ill")                  # Bo does not know it, so nothing happens
+  "Bo tells Cy: {tell(bo, cy, "the king is ill")}"
+  tell(ann, bo, "the king is ill")
+  tell(bo, cy, "the king is ill")                  # a rumour spreads
+  "Now: {join_and(who_knows("the king is ill"))}."
+  ann.knows loses "the king is ill"
+  "After Ann forgets: {join_and(who_knows("the king is ill"))}."
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   Not practical: with 3 characters and 1 fact it already needs ann_knows, bo_knows and cy_knows,
+#   and "who knows" means a chain of *if lines. Every new fact multiplies the variables.

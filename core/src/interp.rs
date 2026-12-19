@@ -114,6 +114,19 @@ pub enum Chooser {
     Interactive { project: String, seed: i64, replay: Vec<usize>, idx: usize, recap: bool },
 }
 
+/// Which hub options were declared, offered and chosen; filled in by `ley test --every-option`.
+#[derive(Default, Debug)]
+pub struct HubLog {
+    pub declared: std::collections::BTreeSet<(usize, String)>,
+    pub offered: std::collections::BTreeSet<(usize, String)>,
+    pub chosen: std::collections::BTreeSet<(usize, String)>,
+}
+
+/// A hub option's text as written, with each `{...}` shown as {...}; used in reports.
+pub fn option_label(t: &crate::ast::Text) -> String {
+    t.parts.iter().map(|p| if let crate::ast::Part::Lit(s) = p { s.as_str() } else { "{...}" }).collect()
+}
+
 pub struct Game {
     pub cfg: Config,
     pub chooser: Chooser,
@@ -172,6 +185,8 @@ pub struct Game {
     pub in_call: bool,
     pub hints: Vec<Option<String>>,
     pub used_options: HashSet<usize>,
+    pub unlocked: Vec<String>,
+    pub hub_log: Option<HubLog>,
     pub locked: Vec<(String, String)>,
 }
 
@@ -276,6 +291,8 @@ impl Game {
             in_call: false,
             hints: vec![],
             used_options: HashSet::new(),
+            unlocked: vec![],
+            hub_log: None,
             locked: vec![],
         };
         g.build(items).map_err(|s| match s {
@@ -504,6 +521,9 @@ impl Game {
             }
             let v = self.eval(expr, &Frame::new())?;
             obj.set(fname, v);
+        }
+        if !obj.has("knows") {
+            obj.set("knows", Value::Set(rf(Dict::new())));
         }
         self.instances.insert(inst.name.clone(), Value::Obj(obj.clone()));
         self.inst_order.push(obj);

@@ -24,7 +24,6 @@ scene gate
     "Turn back"
       finish_game "Home"
 
-
 # ----------------------------------------------------------------------
 # THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
 # ----------------------------------------------------------------------

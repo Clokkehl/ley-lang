@@ -1,0 +1,4 @@
+--- start (day 1) ---
+** Achievement unlocked: first_steps - Take your first step
+Unlocked so far: [first_steps]
+[stop=finished ending='Done' scenes=1]

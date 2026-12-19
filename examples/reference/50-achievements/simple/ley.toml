@@ -1,0 +1,9 @@
+[project]
+name = "example"
+seed = 1
+
+[time]
+tick = "day"
+units = { week = 7 }
+[achievements]
+first_steps = "Take your first step"

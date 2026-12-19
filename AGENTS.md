@@ -61,6 +61,8 @@ python3 proto/ley.py test examples/hollowmere --runs 100
 python3 proto/ley.py run PROJECT --play         # type `save FILE` at any prompt; resume with --load FILE (saves = seed + choices)
 python3 proto/ley.py graph PROJECT                # lints: F (flow), S (suggestions), T (tags/types), N (todo)
 python3 proto/ley.py test PROJECT --goal ending:NAME   # search the player's choices
+python3 proto/ley.py test PROJECT --every-option       # every choice path: options that never come up, errors with replay
+python3 proto/ley.py words PROJECT                     # words a player can read, per scene
 ```
 
 ## Things to know about the prototype
@@ -85,6 +87,11 @@ python3 proto/ley.py test PROJECT --goal ending:NAME   # search the player's cho
 ## Git
 
 Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.github.com` (their GitHub noreply address; the plain `noreply@users.noreply.github.com` does not link to their account). Do not add other identities. Do not push without being asked, and never force-push unless the owner asks. The repo uses standard SHA-1 hashes (the first version used SHA-256, which GitHub Actions cannot fetch; never create a repo with `--object-format=sha256`).
+
+## Built-in names that exist for authors (keep them in both implementations)
+
+- Every entity instance gets a `knows` set; `who_knows`, `tell`; NPC goals via `want_X()` / `do_X()` with `act`, `best_action`, `scores`; achievements via `[achievements]` in `ley.toml` with `achieve`, `achieved`, `achievements`. A new built-in function must be added to `BUILTINS` (Python) and `BUILTIN_NAMES` plus `call_builtin` (Rust), and a helper name in `interp.py` must not collide with an existing `_helper` (a clash once broke `min`/`max`).
+- Hub options: `"text" [if|unless C] [needs C] [once]`.
 
 ## Still open
 

@@ -303,6 +303,26 @@ For a `symmetric` relation, `related(r, x)` includes everyone `x` is related to 
 | `type_of(x)` | The type name as text, for debugging. |
 | `assert(condition, message)` | Stops the game with `message` if the condition is false. Used in tests; the tester reports it. |
 
+## 13b. Who knows what, NPC goals, achievements
+
+**`knows`.** Every entity instance has a `knows` set with nothing to declare (unless the entity declares its own field called `knows`). Facts are plain values, usually text.
+- `ann.knows gains "the code"`, `ann.knows loses "the code"`, `"the code" in ann.knows`.
+- `who_knows(fact)` gives a list of everyone who knows it, in the order the characters are written.
+- `tell(speaker, listener, fact)` teaches the listener the fact if the speaker knows it. It gives `true` only if the listener learned something new.
+
+**NPC goals.** A character wants things by having functions named `want_X()` and `do_X()` (on the entity or on a trait it has). `want_X()` gives a number (higher is stronger; 0 or less means "not now"). `do_X()` does it. A `want_` with no matching `do_` is an error.
+- `act(who)` runs the action with the highest positive score and gives its name (`"X"`), or `""` if nothing is wanted. Ties go to the name that comes first alphabetically, so it is deterministic.
+- `best_action(who)` names the winner without doing it. `scores(who)` gives `[(name, score), ...]` sorted by name.
+
+**Achievements.** Declare them in `ley.toml`:
+```
+[achievements]
+rich = "Pick up the gold"
+```
+- `achieve("rich")` unlocks it, prints `** Achievement unlocked: rich - Pick up the gold`, and gives `true`. A second call gives `false` and prints nothing.
+- `achieved("rich")` is `true` once it is unlocked. `achievements()` lists the unlocked ones in order. An unknown name is an error with "did you mean".
+- Unlocks belong to one playthrough and are part of the replayed save. `ley test` lists how many playthroughs unlocked each one, and which nobody did.
+
 ## 14. Open questions
 
 1. Whether `sort(by=...)` takes a function or a field name (or both).

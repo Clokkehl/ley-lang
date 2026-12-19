@@ -1,0 +1,16 @@
+# `ley words` counts narration, choices, hints and every alternative of `{a|b}` and `{if ...}` text;
+# each `{interpolation}` counts as one word.
+# `ley test PROJECT --every-option` also prints any playthrough that ended in an error, with the choices to replay it.
+scene reading
+  when true
+  once
+  "One two {three|four five} six {1 + 1}."
+  hub
+    "A choice of four words"
+      hint "and a hint"
+      finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   (no equivalent: see the simple example)

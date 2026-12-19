@@ -90,6 +90,11 @@ Licence: Apache 2.0.
 | 61 | `match` arms may be ranges | `1..5` as an arm. |
 | 62 | `gains` on collections | `list gains x` appends; `set`/`counter` add; a trait name adds the trait. |
 | 63 | `%` is floor modulo | The result has the sign of the right-hand side (`-1 % 5` is 4), as in Python. A future compiler must match it. |
+| 64 | Hub options: `needs` and `once` | `"text" if A needs B once`: `if` hides, `needs` shows the option locked, `once` hides it after use. |
+| 65 | Who knows what | Every entity has a `knows` set; `who_knows(fact)`, `tell(speaker, listener, fact)`. |
+| 66 | NPC goals | `want_X()` and `do_X()` functions, `act(who)`, `best_action(who)`, `scores(who)`; ties go to the lowest name. |
+| 67 | Achievements | Declared under `[achievements]` in `ley.toml`; `achieve`, `achieved`, `achievements`. |
+| 68 | Author testing tools | `ley words PROJECT` counts the words a player can read; `ley test PROJECT --every-option` tries every choice path and names options that never come up. |
 | 64 | Safety limits are settings | `loop_rounds` (100000), `hub_rounds` (500), `settle_rounds` (100), `call_depth` (200), `scenes` (2000) and `output_chars` (5,000,000) under `[limits]` in `ley.toml`. Every runaway ends with an error that names the setting to raise, never a hang. |
 | 65 | The random generator is fixed | xoshiro256** seeded from FNV-1a 64 and SplitMix64 of the text `<seed>:<stream>`; `random()` is the top 53 bits; `below(n)` is unbiased by rejection; shuffle is Fisher-Yates from the end; `ln`, `exp` and `cos` are written with + - * / only so they are bit-identical everywhere. Fully specified in `proto/ley_proto/rng.py`, ported to `core/src/rng.rs`, and pinned by `tests/rng_vectors.json`. A generator's state is four numbers, so snapshots can store it. |
 | 66 | Several ways to write one thing, on purpose | `x gains 5`, `gain 5 x` and `x += 5` all work; the style guide recommends `gains` for story text and `+=` for plain maths. `m.get(k, d)` and `m[k] ?? d` are the same. `repeat 3` and `repeat 3 times` are the same. `count(xs)` counts items matching a condition and `length(xs)` counts items; both accepted for a plain list. `rand`, `random_int` and `roll` stay (ChoiceScript habit, plain, dice notation). Each pair is listed in the style guide; none changes behaviour. |
@@ -641,6 +646,8 @@ A game can be saved **at any moment the player can act** (every choice, which is
 ## 13. Testing
 
 `ley test PROJECT --goal ending:NAME` (or `scene:NAME`, `tag:NAME`) searches the player's choices for a way to reach the goal. It prints the seed and choices to replay, or says it found none, and whether it tried every path or stopped at its limit.
+
+`ley test PROJECT --every-option` walks every choice path (for a few seeds) and reports hub options that were never available, and any playthrough that hit an error with the choices to replay it. `ley words PROJECT` counts the words a player can read, per scene.
 
 `ley test` plays thousands of seeded playthroughs across all CPU cores and reports:
 - scenes never reached, or always reached

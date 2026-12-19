@@ -13,6 +13,9 @@ fn real_main() -> i32 {
     if args.first().map(|s| s.as_str()) == Some("fix") && args.len() >= 2 {
         return cmd_fix(&args);
     }
+    if args.first().map(|s| s.as_str()) == Some("words") && args.len() >= 2 {
+        return cmd_words(&args[1]);
+    }
     if args.first().map(|s| s.as_str()) == Some("graph") && args.len() >= 2 {
         return cmd_graph(&args);
     }
@@ -23,7 +26,7 @@ fn real_main() -> i32 {
         return cmd_test(&args);
     }
     if args.first().map(|s| s.as_str()) != Some("run") || args.len() < 2 {
-        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]\n       ley graph PROJECT [--out FILE]\n       ley fix PROJECT [--check]");
+        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]\n       ley graph PROJECT [--out FILE]\n       ley words PROJECT\n       ley fix PROJECT [--check]");
         return 2;
     }
     let project = &args[1];
@@ -116,16 +119,21 @@ fn cmd_test(args: &[String]) -> i32 {
     let project = &args[1];
     let mut runs: i64 = 200;
     let (mut goal, mut seeds, mut limit): (Option<String>, i64, i64) = (None, 5, 3000);
+    let mut every = false;
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
             "--runs" => { runs = args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(200); i += 1; }
+            "--every-option" => { every = true; }
             "--goal" => { goal = args.get(i + 1).cloned(); i += 1; }
             "--seeds" => { seeds = args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(5); i += 1; }
             "--limit" => { limit = args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(3000); i += 1; }
             other => { eprintln!("unknown option {}", other); return 2; }
         }
         i += 1;
+    }
+    if every {
+        return cmd_every_option(project, seeds, limit);
     }
     if let Some(goal) = goal {
         return cmd_goal(project, &goal, seeds, limit);
@@ -140,6 +148,7 @@ fn cmd_test(args: &[String]) -> i32 {
     let mut warn: Vec<((String, String), i64)> = Vec::new();
     let mut ticks: Vec<i64> = Vec::new();
     let mut errors: Vec<(i64, String)> = Vec::new();
+    let mut got: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
     let bump = |v: &mut Vec<(String, i64)>, k: String| {
         if let Some(e) = v.iter_mut().find(|e| e.0 == k) { e.1 += 1 } else { v.push((k, 1)) }
     };
@@ -160,6 +169,7 @@ fn cmd_test(args: &[String]) -> i32 {
                 bump(&mut endings, g.ending.clone().or(g.stop.clone()).unwrap_or("None".into()));
                 for (s, _) in &g.visits { *reach.entry(s.clone()).or_insert(0) += 1; }
                 ticks.push(g.tick_no);
+                for n in &g.unlocked { *got.entry(n.clone()).or_insert(0) += 1; }
                 for (k, c) in &g.warnings {
                     let _ = c;
                     if let Some(e) = warn.iter_mut().find(|e| e.0 == *k) { e.1 += 1 } else { warn.push((k.clone(), 1)) }
@@ -181,6 +191,14 @@ fn cmd_test(args: &[String]) -> i32 {
     let never: Vec<&String> = all_scenes.iter().filter(|s| reach.get(*s).copied().unwrap_or(0) == 0).collect();
     if !never.is_empty() {
         println!("\nNever reached: {}", never.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", "));
+    }
+    if !cfg0.achievements.is_empty() {
+        println!("\nAchievements (playthroughs that unlocked them):");
+        for (n, _) in &cfg0.achievements { println!("  {:5}  {}", got.get(n).copied().unwrap_or(0), n); }
+        let missed: Vec<&str> = cfg0.achievements.iter().filter(|(n, _)| got.get(n).copied().unwrap_or(0) == 0).map(|(n, _)| n.as_str()).collect();
+        if !missed.is_empty() {
+            println!("\nNever unlocked: {}", missed.join(", "));
+        }
     }
     ticks.sort();
     if !ticks.is_empty() {
@@ -353,6 +371,151 @@ fn cmd_fix(args: &[String]) -> i32 {
 }
 
 /// `ley test PROJECT --goal ending:Thaw|scene:NAME|tag:NAME`: search the player's choices for a way to reach a goal.
+fn count_words(parts: &[ley_core::ast::Part]) -> usize {
+    use ley_core::ast::Part;
+    let mut s = String::new();
+    let mut extra = 0;
+    for p in parts {
+        match p {
+            Part::Lit(t) => s.push_str(t),
+            Part::Interp(_) => s.push('#'),
+            Part::Cond { branches, otherwise } => {
+                extra += branches.iter().map(|(_, b)| count_words(b)).sum::<usize>() + otherwise.as_ref().map_or(0, |o| count_words(o));
+            }
+            Part::Variants { alts, .. } => extra += alts.iter().map(|a| count_words(a)).sum::<usize>(),
+        }
+    }
+    s.split_whitespace().count() + extra
+}
+
+fn scene_words(body: &[ley_core::ast::Stmt]) -> usize {
+    use ley_core::ast::Stmt;
+    let mut all = Vec::new();
+    ley_core::analysis::walk(body, true, &mut all);
+    let mut n = 0;
+    for (s, _) in all {
+        match s {
+            Stmt::Narrate(t) => n += count_words(&t.parts),
+            Stmt::Finish(Some(t)) => n += count_words(&t.parts),
+            Stmt::Hub { options, .. } => {
+                for o in options {
+                    n += count_words(&o.text.parts) + o.hint.as_ref().map_or(0, |h| count_words(&h.parts));
+                }
+            }
+            _ => {}
+        }
+    }
+    n
+}
+
+fn cmd_words(project: &str) -> i32 {
+    let (_, items) = match load_project(project) {
+        Ok(x) => x,
+        Err(e) => { eprintln!("error: {}", e); return 2; }
+    };
+    let rows: Vec<(String, usize)> = items.iter().filter_map(|it| if let ley_core::ast::Item::Scene(s) = it { Some((s.name.clone(), scene_words(&s.body))) } else { None }).collect();
+    println!("{} words the player can read, in {} scenes.\n", rows.iter().map(|r| r.1).sum::<usize>(), rows.len());
+    for (name, n) in &rows { println!("  {:6}  {}", n, name); }
+    0
+}
+
+fn cmd_every_option(project: &str, seeds: i64, limit: i64) -> i32 {
+    use std::collections::{HashSet, VecDeque};
+    let (cfg0, items) = match load_project(project) {
+        Ok(x) => x,
+        Err(e) => { eprintln!("error: {}", e); return 2; }
+    };
+    drop(items);
+    let mut log = ley_core::interp::HubLog::default();
+    let (mut total, mut complete, mut errors) = (0i64, 0i64, 0i64);
+    let mut first_err: Option<(String, i64, String)> = None;
+    for k in 0..seeds {
+        let seed = cfg0.seed * 1000 + k;
+        let mut queue: VecDeque<Vec<usize>> = VecDeque::from(vec![vec![]]);
+        let mut seen: HashSet<Vec<usize>> = HashSet::new();
+        seen.insert(vec![]);
+        let mut exhausted = true;
+        while let Some(prefix) = queue.pop_front() {
+            if total >= limit {
+                exhausted = false;
+                break;
+            }
+            total += 1;
+            let (mut cfg, items) = match load_project(project) {
+                Ok(x) => x,
+                Err(e) => { eprintln!("error: {}", e); return 2; }
+            };
+            cfg.seed = seed;
+            let mut g = match Game::new(cfg, items) {
+                Ok(g) => g,
+                Err(e) => { eprintln!("error: {}", e); return 2; }
+            };
+            g.echo = false;
+            g.hub_log = Some(ley_core::interp::HubLog::default());
+            g.chooser = Chooser::Search { prefix: prefix.clone(), sizes: vec![], taken: vec![] };
+            let res = g.run();
+            if let Some(l) = g.hub_log.take() {
+                log.declared.extend(l.declared);
+                log.offered.extend(l.offered);
+                log.chosen.extend(l.chosen);
+            }
+            let (sizes, taken) = match std::mem::replace(&mut g.chooser, Chooser::Random) {
+                Chooser::Search { sizes, taken, .. } => (sizes, taken),
+                _ => (vec![], vec![]),
+            };
+            if let Err(e) = res {
+                errors += 1;
+                if first_err.is_none() {
+                    first_err = Some((e.to_string(), seed, taken.iter().map(|c| (c + 1).to_string()).collect::<Vec<_>>().join(",")));
+                }
+                continue;
+            }
+            for i in prefix.len()..taken.len() {
+                for alt in 0..sizes[i] {
+                    if alt != taken[i] {
+                        let mut nxt: Vec<usize> = taken[..i].to_vec();
+                        nxt.push(alt);
+                        if seen.insert(nxt.clone()) {
+                            queue.push_back(nxt);
+                        }
+                    }
+                }
+            }
+        }
+        if exhausted {
+            complete += 1;
+        } else {
+            break;
+        }
+    }
+    let tried = seeds.min(complete + if complete == seeds { 0 } else { 1 });
+    println!("Every-option check: {} playthroughs over {} seed(s).", total, tried);
+    if complete == tried {
+        println!("  Every choice path was tried.");
+    } else {
+        println!("  Stopped at the limit of {}; raise it with --limit.", limit);
+    }
+    let never: Vec<&(usize, String)> = log.declared.difference(&log.offered).collect();
+    let unchosen: Vec<&(usize, String)> = log.offered.difference(&log.chosen).collect();
+    if !never.is_empty() {
+        println!("\nOptions that were never available (their `if` or `needs` was never true when the hub came up):");
+        for (ln, label) in &never { println!("  line {}: \"{}\"", ln, label); }
+    }
+    if !unchosen.is_empty() {
+        println!("\nOptions that were available but never chosen (the search stopped early):");
+        for (ln, label) in &unchosen { println!("  line {}: \"{}\"", ln, label); }
+    }
+    if never.is_empty() && unchosen.is_empty() {
+        println!("\nEvery option of the {} option(s) in the hubs that came up was available and chosen at least once.", log.declared.len());
+    }
+    if let Some((msg, seed, ch)) = first_err {
+        println!("\n{} playthroughs hit an error. First: {}", errors, msg);
+        println!("  replay: ley run {} --seed {}{}", project, seed, if ch.is_empty() { String::new() } else { format!(" --choices {}", ch) });
+        return 1;
+    }
+    0
+}
+
 fn cmd_goal(project: &str, goal: &str, seeds: i64, limit: i64) -> i32 {
     use std::collections::{HashSet, VecDeque};
     let Some((kind, name)) = goal.split_once(':') else {

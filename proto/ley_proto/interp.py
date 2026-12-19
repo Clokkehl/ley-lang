@@ -43,6 +43,11 @@ class EnumVal:
         return self.name.rsplit(".", 1)[-1]      # a library enum value prints without its import name
 
 
+def option_label(text):
+    """A hub option's text as written, with each `{...}` shown as {...}; used in reports."""
+    return "".join(p.s if isinstance(p, A.Lit) else "{...}" for p in text.parts)
+
+
 class Obj:
     """An entity instance or record value."""
 
@@ -298,6 +303,7 @@ class Config:
         self.scenes = int(lim.get("scenes", 2000))
         self.output_chars = int(lim.get("output_chars", 5_000_000))
         self.allow_force = bool(d.get("project", {}).get("allow_force", d.get("allow_force", False)))
+        self.achievements = {str(k): str(v) for k, v in d.get("achievements", {}).items()}   # name -> description
 
 
 def load_project(path):
@@ -356,6 +362,8 @@ class Game:
         self.out_chars = 0
         self.choice_log = []
         self.used_options = set()      # `once` hub options already chosen
+        self.unlocked = []             # achievements unlocked so far, in order
+        self.hub_log = None            # set by `ley test --every-option`: which hub options were declared, offered, chosen
         self.locked = []               # (text, reason) of the options shown locked at the current hub
         self.sched_seq = 0
         self.temp = []                      # temporary effects (`lasting`, `until`)
@@ -496,6 +504,8 @@ class Game:
             if fname not in info["fields"]:
                 raise LeyError(f"`{inst.type}` has no field `{fname}`; {self._hint(fname, info['fields'])}", inst.line)
             obj.fields[fname] = self.eval(expr, Frame())
+        if "knows" not in obj.fields:
+            obj.fields["knows"] = OSet()       # every entity can know things: `ann.knows gains "secret"`
         self.instances[inst.name] = obj
         self.inst_order.append(obj)
         return obj
@@ -1311,9 +1321,16 @@ class Game:
             self.locked = [(self.render(o.text, fr), self.lock_reason(o.needs)) for o in shown if not any(o is a for a in avail)]
             if not avail:
                 raise LeyError("every option of this hub is switched off, locked or used up, so the player is stuck", s.line)
+            if self.hub_log is not None:
+                for o in s.options:
+                    self.hub_log["declared"].add((o.line, option_label(o.text)))
+                for o in avail:
+                    self.hub_log["offered"].add((o.line, option_label(o.text)))
             texts = [self.render(o.text, fr) for o in avail]
             self.hints = [self.render(o.hint, fr) if o.hint else None for o in avail]
             k = self.choose_option(texts)
+            if self.hub_log is not None:
+                self.hub_log["chosen"].add((avail[k].line, option_label(avail[k].text)))
             if avail[k].once:
                 self.used_options.add(id(avail[k]))
             self.exec_block(avail[k].body, fr)
@@ -2034,7 +2051,117 @@ def _simple(f):
 
 
 
+# ---- who knows what, what NPCs want, achievements ------------------------------------------------
+def _knows_set(o, line, what):
+    if not isinstance(o, Obj) or not isinstance(o.fields.get("knows"), OSet):
+        raise LeyError(f"`{what}` needs an entity with a `knows` set, not {fmt(o)}", line)
+    return o.fields["knows"]
+
+
+def b_who_knows(g, a, k, line):
+    if len(a) != 1:
+        raise LeyError("`who_knows(fact)` takes one fact", line)
+    return [o for o in g.inst_order if isinstance(o.fields.get("knows"), OSet) and a[0] in o.fields["knows"]]
+
+
+def b_tell(g, a, k, line):
+    if len(a) != 3:
+        raise LeyError("`tell(speaker, listener, fact)` takes three values", line)
+    speaker, listener = _knows_set(a[0], line, "tell"), _knows_set(a[1], line, "tell")
+    if a[2] not in speaker or a[2] in listener:
+        return False
+    listener.add(a[2])
+    return True
+
+
+def _obj_fn(g, o, name):
+    fn = g.types[o.type].get("fns", {}).get(name)
+    if fn is None:
+        for tn in o.extra:
+            fn = next((x for x in g.traits[tn].fns if x.name == name), None)
+            if fn:
+                break
+    return fn
+
+
+def _wants(g, o, line, what):
+    """[(name, score)] for every `want_<name>()` of this entity, sorted by name."""
+    if not isinstance(o, Obj):
+        raise LeyError(f"`{what}` needs an entity, not {fmt(o)}", line)
+    names = set(n for n in g.types[o.type].get("fns", {}) if n.startswith("want_"))
+    for tn in o.extra:
+        names.update(x.name for x in g.traits[tn].fns if x.name.startswith("want_"))
+    out = []
+    for n in sorted(names):
+        if _obj_fn(g, o, "do_" + n[5:]) is None:
+            raise LeyError(f"`{n}` has no matching `do_{n[5:]}` to carry the action out", line)
+        s = g.call_fn(_obj_fn(g, o, n), [], {}, Frame(self_obj=o), line)
+        if isinstance(s, bool) or not isinstance(s, (int, float)):
+            raise LeyError(f"`{n}` must give a number (higher means more wanted; 0 or less means not now), not {fmt(s)}", line)
+        out.append((n[5:], s))
+    return out
+
+
+def b_scores(g, a, k, line):
+    return [(n, s) for n, s in _wants(g, a[0], line, "scores")] if len(a) == 1 else _bad("scores(who)", line)
+
+
+def _bad(sig, line):
+    raise LeyError(f"`{sig}` takes one entity", line)
+
+
+def _best_want(g, o, line, what):
+    best = ("", 0)
+    for n, s in _wants(g, o, line, what):
+        if s > 0 and (best[0] == "" or s > best[1]):
+            best = (n, s)
+    return best[0]
+
+
+def b_best_action(g, a, k, line):
+    return _best_want(g, a[0], line, "best_action") if len(a) == 1 else _bad("best_action(who)", line)
+
+
+def b_act(g, a, k, line):
+    if len(a) != 1:
+        _bad("act(who)", line)
+    name = _best_want(g, a[0], line, "act")
+    if name:
+        g.call_fn(_obj_fn(g, a[0], "do_" + name), [], {}, Frame(self_obj=a[0]), line)
+    return name
+
+
+def _ach_name(g, a, line, what):
+    if len(a) != 1 or not isinstance(a[0], str):
+        raise LeyError(f"`{what}(\"name\")` takes the name of an achievement", line)
+    if a[0] not in g.cfg.achievements:
+        if g.cfg.achievements:
+            raise LeyError(f"no achievement called \"{a[0]}\" is declared in ley.toml; {g._hint(a[0], g.cfg.achievements)}", line)
+        raise LeyError(f"no achievement called \"{a[0]}\"; declare it as `{a[0]} = \"what it is for\"` under [achievements] in ley.toml", line)
+    return a[0]
+
+
+def b_achieve(g, a, k, line):
+    name = _ach_name(g, a, line, "achieve")
+    if name in g.unlocked:
+        return False
+    g.unlocked.append(name)
+    g.say(f"** Achievement unlocked: {name} - {g.cfg.achievements[name]}")
+    return True
+
+
+def b_achieved(g, a, k, line):
+    return _ach_name(g, a, line, "achieved") in g.unlocked
+
+
+def b_achievements(g, a, k, line):
+    return list(g.unlocked)
+
+
+
 BUILTINS = {
+    "who_knows": b_who_knows, "tell": b_tell, "act": b_act, "best_action": b_best_action, "scores": b_scores,
+    "achieve": b_achieve, "achieved": b_achieved, "achievements": b_achievements,
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,
     "count": b_count, "any": b_any, "all": b_all, "none": b_none, "average": b_average, "median": b_median,
     "sorted": b_sorted, "rand": b_rand, "bell": b_bell, "normal": b_normal, "poisson": b_poisson,

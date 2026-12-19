@@ -1,0 +1,40 @@
+# Wants can come from traits too, so every character with the trait gets the behaviour.
+# `scores(who)` shows every want with its score, `best_action(who)` names the winner without doing it.
+trait Greedy
+  fn want_steal()
+    return 5
+  fn do_steal()
+    "{name} pockets something."
+
+entity Npc has Greedy
+  name: text
+  mood: int = 50
+  fn want_sulk()
+    return 50 - mood
+  fn do_sulk()
+    mood += 20
+    "{name} sulks."
+
+Npc ann
+  name = "Ann"
+  mood = 10
+
+Npc bo
+  name = "Bo"
+
+scene morning
+  when true
+  once
+  "Ann: {scores(ann)}, best {best_action(ann)}"
+  "Bo: {scores(bo)}, best {best_action(bo)}"
+  for each n in Npc
+    "{n.name} did: {act(n)}"
+  for each n in Npc
+    "{n.name} did: {act(n)}"
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   Not practical: each character needs its own *if ladder comparing the numbers, repeated everywhere
+#   a character acts.

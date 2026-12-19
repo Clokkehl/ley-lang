@@ -1,0 +1,6 @@
+--- secrets (day 1) ---
+Who knows? Ann.
+Bo tells Cy: false
+Now: Ann, Bo and Cy.
+After Ann forgets: Bo and Cy.
+[stop=finished ending='Done' scenes=1]
