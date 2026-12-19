@@ -1,0 +1,10 @@
+[project]
+name = "the-last-ferry"
+seed = 11
+
+[time]
+tick = "day"
+units = { week = 7 }
+
+[checks]
+model = "linear"

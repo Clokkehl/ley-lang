@@ -1,0 +1,90 @@
+--- the_dock (day 1) ---
+You stand on the quay at dawn. Mr Pell waves a ledger at you.
+Fog sits on the water like wool. A gull calls once.
+ You have enough for the fare.
+  > Pay the fare (2.5 gold)
+Mr Pell stamps your ticket. He charges 8 gold for your 3 bundles.
+--- the_gangway (day 2) ---
+The gangway groans. Rin and Kit are already aboard.
+Two passengers, a lamp and the silk.
+--- storm (day 3) [triggered] ---
+A squall hits for 13!
+Ann braces: strength 8, hull 32.
+--- cast_off (day 3) ---
+The ferry casts off. Day 3.
+--- lamplight (day 4) [triggered] ---
+Fog thickens. You light the lamps. (Hull 32.)
+The crew take heart: Ann hits for 12, strength 10.
+--- voyage (day 4) ---
+Day 4. The weather is fog. 32 hull, speed 15, food 7.
+Ann is steady; Bo is steady.
+  > Rest
+You rest.
+--- after (day 5) ---
+(A fisherman sells you bread. Food 8.)
+--- voyage (day 5) ---
+Day 5. The weather is clear. 32 hull, speed 10, food 8.
+Ann is steady; Bo is steady.
+  > Sit with Kit
+You sit with Kit. Xe tells you about the stars.
+--- inspector (day 7) [triggered] ---
+The harbour inspector comes aboard: the inspector counts the cargo (3).
+--- watch_history (day 7) ---
+Day 7: the voyage has played 2 times; last on day 5, 2 days ago.
+The rumour event fired 3 times. The wages rule ran 0 times.
+--- voyage (day 8) ---
+Day 8. The weather is clear. 32 hull, speed 10, food 5.
+Ann is steady; Bo is steady.
+  > Talk to the passengers
+Ann is Bo's friend: true.
+Ann trusts Bo: 50
+Ann trusts Rin: 70
+Ann trusts Kit: 60
+Ann trusts Unit 7: 50
+Ann says: She is a sailor; She looks at herself. I am Ann.
+Bo says: He is a sailor; He looks at himself. I am Bo.
+Rin says: They are a merchant; They look at themself. I am Rin.
+Kit says: Xe is a pilgrim; Xe looks at xemself. I am Kit.
+(You thank xem. It is xyrs.)
+The loudest rumour: [(the captain's debts, 2)]
+--- voyage (day 9) ---
+Day 9. The weather is clear. 32 hull, speed 10, food 4.
+Ann is steady; Bo is steady.
+It is market day on the foredeck.
+  > Visit the captain's cabin
+[TODO: the captain's cabin: who is she, what does she hide?]
+--- watch_history (day 10) ---
+Day 10: the voyage has played 4 times; last on day 9, 1 day ago.
+The rumour event fired 4 times. The wages rule ran 1 time.
+--- voyage (day 11) ---
+Day 11. The weather is fog. 32 hull, speed 10, food 2.
+Ann is steady; Bo is steady.
+The larder is thin.
+  > Visit the captain's cabin
+[TODO: the captain's cabin: who is she, what does she hide?]
+--- voyage (day 12) ---
+Day 12. The weather is clear. 32 hull, speed 10, food 1.
+Ann is steady; Bo is steady.
+It is market day on the foredeck.
+The larder is thin.
+  > Talk to the passengers
+Ann is Bo's friend: true.
+Ann trusts Bo: 50
+Ann trusts Rin: 70
+Ann trusts Kit: 70
+Ann trusts Unit 7: 50
+Ann says: She is a sailor; She looks at herself. I am Ann.
+Bo says: He is a sailor; He looks at himself. I am Bo.
+Rin says: They are a merchant; They look at themself. I am Rin.
+Kit says: Xe is a pilgrim; Xe looks at xemself. I am Kit.
+(You thank xem. It is xyrs.)
+The loudest rumour: [(the captain's debts, 3)]
+--- watch_history (day 13) ---
+Day 13: the voyage has played 6 times; last on day 12, 1 day ago.
+The rumour event fired 6 times. The wages rule ran 1 time.
+--- arrival (day 14) ---
+Day 14: the far shore.
+Social scenes played: 1 of 2; romance: 1.
+Gold 19, food -1, hull 32; tolls paid 2; cast off.
+The ledger: Ann, Bo, Kit, Rin, Unit 7.
+[stop=finished ending='Safe harbour' scenes=16]

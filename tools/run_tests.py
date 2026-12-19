@@ -85,7 +85,7 @@ def with_timeout(seconds, fn, *a):
 def suite_golden():
     bad = 0
     n = 0
-    for d in projects("examples/reference/*/*", "tests/turing/*"):
+    for d in projects("examples/reference/*/*", "tests/turing/*", "tests/showcase/*"):
         n += 1
         name = rel(d).replace(os.sep, "__") + ".txt"
         gp = os.path.join(ROOT, "tests", "golden", name)
@@ -606,6 +606,26 @@ def _rust_play(exe, path, timeout=30):
     return None, r.stderr.strip().removeprefix("error: ")
 
 
+def suite_showcase():
+    """The big multi-file example game (tests/showcase/last-ferry) uses every feature. Many random playthroughs
+    must never hit an error, and every one of its scenes must be reachable (so every feature gets exercised)."""
+    bad = 0
+    for d in projects("tests/showcase/*"):
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "proto", "ley.py"), "test", d, "--runs", "300"], capture_output=True, text=True)
+        out = r.stdout
+        if r.returncode != 0 or "hit an error" in out:
+            bad += 1
+            print(f"  FAIL {rel(d)}: some playthroughs hit an error")
+        if "Never reached" in out:
+            bad += 1
+            print(f"  FAIL {rel(d)}: {[l for l in out.splitlines() if 'Never reached' in l][0]}")
+        for code in ("T0", "F0"):
+            if any(l.strip().startswith(code) for l in out.splitlines()):
+                bad += 1
+                print(f"  FAIL {rel(d)}: unexpected warning in `ley test` output")
+    return bad, f"{len(projects('tests/showcase/*'))} game(s), 300 playthroughs each"
+
+
 def suite_rustrun(per_file=12):
     """The Rust runtime must play every program exactly as the Python reference does: same transcript, same errors."""
     import tempfile
@@ -616,7 +636,7 @@ def suite_rustrun(per_file=12):
         return 0, "skipped"
     bad = n = 0
     # 1. every example and Turing program against its saved transcript
-    for d in projects("examples/reference/*/*", "tests/turing/*"):
+    for d in projects("examples/reference/*/*", "tests/turing/*", "tests/showcase/*"):
         n += 1
         name = rel(d).replace(os.sep, "__") + ".txt"
         want = open(os.path.join(ROOT, "tests", "golden", name), encoding="utf-8").read()
@@ -682,7 +702,7 @@ def suite_rustrun(per_file=12):
                 bad += 1
                 print(f"  FAIL {rel(d)}: `ley format` differs between Python and Rust")
     # 1e. `ley graph` (the branch map data) must be byte-identical, warnings included
-    for d in projects("examples/reference/*/*", "tests/turing/*"):
+    for d in projects("examples/reference/*/*", "tests/turing/*", "tests/showcase/*"):
         n += 1
         ra = subprocess.run([exe, "graph", d], capture_output=True, text=True)
         rb = subprocess.run([sys.executable, "-I", ley_py, "graph", d], capture_output=True, text=True)
@@ -793,7 +813,7 @@ def suite_rustrun(per_file=12):
     return bad, f"{n} programs"
 
 
-SUITES = {"golden": suite_golden, "turing": suite_turing, "determinism": suite_determinism, "errors": suite_errors,
+SUITES = {"showcase": suite_showcase, "golden": suite_golden, "turing": suite_turing, "determinism": suite_determinism, "errors": suite_errors,
           "fuzz": suite_fuzz, "differential": suite_differential, "limits": suite_limits, "tools": suite_tools, "rust": suite_rust, "rustrun": suite_rustrun, "saves": suite_saves, "bench": suite_bench}
 
 

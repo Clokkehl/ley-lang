@@ -1,0 +1,13 @@
+# A small library: the harbour office. Used from main as `port.toll(...)`, `port.tolls_paid`, `port.clerk`.
+tolls_paid: int = 0
+
+entity Official
+  name: text
+  pronouns: text = "he/him"
+
+Official clerk
+  name = "Mr Pell"
+
+fn toll(weight)
+  tolls_paid += 1
+  return 2 + weight * 2
