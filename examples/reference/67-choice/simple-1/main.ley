@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : `choice`: a one-time pick
+# SHOWS   : A `choice` shows its options once, runs the one picked, then the scene carries on with the next line. A `hub` repeats; a `choice` does not.
+# WHY     : a fork in the road that is decided once, like ChoiceScript `*choice`.
+# =============================================================================
+gold = 2
+
+scene fork
+  when true
+  once
+  "You reach a fork."
+  choice
+    "Go left"
+      "Left it is."
+    "Go right"
+      "Right it is."
+  "Either way, night falls."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+#
+# *choice
+#   #Go left
+#     Left it is.
+#     *goto night
+#   #Go right
+#     Right it is.
+#     *goto night
+# *label night
+# Either way, night falls.
+# *ending
+# (Ley needs no *goto: the lines under the choice run after it.)

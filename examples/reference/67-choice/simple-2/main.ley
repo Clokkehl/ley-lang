@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : `choice` with `if`, `unless` and `needs`
+# SHOWS   : The same option words as `hub` work in a `choice`.
+# WHY     : hide options, or show them locked with a reason.
+# =============================================================================
+gold = 2
+
+scene shop
+  when true
+  once
+  choice
+    "Buy bread" if gold > 1
+      gold -= 1
+      "Bread bought. Gold {gold}."
+    "Buy a sword" needs gold > 10
+      "Never happens."
+    "Haggle" unless gold > 5
+      "You haggle."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+#
+# WHY NOT: ChoiceScript has `*if` before an option (= Ley `if`) and `*selectable_if` (= Ley `needs`),
+# but no `unless`: write `*if (not (gold > 5))`.
+# *choice
+#   *if (gold > 1) #Buy bread
+#     *set gold -1
+#   *selectable_if (gold > 10) #Buy a sword
+#     Never happens.

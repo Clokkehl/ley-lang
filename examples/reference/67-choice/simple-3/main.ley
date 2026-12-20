@@ -1,0 +1,29 @@
+# =============================================================================
+# ELEMENT : `else` at the end of a `choice` or `hub`
+# SHOWS   : When no option can be picked, the `else` body runs instead of the game getting stuck.
+# WHY     : a safe ending when guards switch every option off.
+# =============================================================================
+gold = 0
+
+scene empty
+  when true
+  once
+  choice
+    "Pay the toll" if gold > 0
+      "Paid."
+    else
+      "You have nothing to pay with, so the guard waves you through."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+#
+# WHY NOT: ChoiceScript has no fallback; if every option is hidden the game stops with an error.
+# Workaround: test first with *if and *goto before the *choice.
+# *if (gold > 0)
+#   *choice
+#     #Pay the toll
+#       Paid.
+# *else
+#   You have nothing to pay with.

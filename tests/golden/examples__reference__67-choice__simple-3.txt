@@ -1,0 +1,3 @@
+--- empty (tick 1) ---
+You have nothing to pay with, so the guard waves you through.
+[stop=finished ending='Done' scenes=1]

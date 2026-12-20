@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : `once greyed`, `hub once each` and `choice` together
+# SHOWS   : A `once greyed` option stays on the menu but locked after use; `hub once each` makes every generated option one-shot; `else` ends it.
+# WHY     : ChoiceScript `*hide_reuse` / `*disable_reuse` and `*allow_reuse` per option.
+# =============================================================================
+items = ["red key", "blue key", "green key"]
+
+scene vault
+  when true
+  once
+  "The vault holds three keys."
+  hub once each
+    for each k in items
+      "Take the {k}"
+        "You take the {k}."
+    "Leave"
+      choice
+        "Lock up" once greyed
+          "Locked."
+        else
+          "Nothing more to do."
+      finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+#
+# WHY NOT: ChoiceScript sets reuse on the *choice (*hide_reuse #A) per option, and cannot build options from a list,
+# so each key is written by hand. `*disable_reuse` = Ley `once greyed`, `*hide_reuse` = Ley `once`.
+# *label vault
+# *choice
+#   *hide_reuse #Take the red key
+#     You take the red key.
+#     *goto vault

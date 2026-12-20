@@ -13,7 +13,7 @@ import sys
 
 RESERVED = {
     "scene", "once", "takes", "finish_game", "rule", "entity", "trait", "is",
-    "has", "requires", "hub", "call", "return", "continue", "when",
+    "has", "requires", "hub", "choice", "call", "return", "continue", "when",
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
     "true", "false", "import", "as", "first_time", "relation", "record",
@@ -764,7 +764,7 @@ class Parser:
             return self.block()
         if v == "match":
             return self.match()
-        if v == "hub":
+        if v in ("hub", "choice"):
             return self.hub()
         if v in RESERVED:
             self.fail(f"`{v}` cannot start a statement here")
@@ -838,12 +838,30 @@ class Parser:
         self.next()
 
     def hub(self):
+        word = self.val()
         self.next()
+        if self.is_kw("once"):
+            self.next()
+            self.expect_kw("each")
         self.newline()
         self.expect_kind("INDENT")
         if self.kind() == "DEDENT":
-            self.fail("a hub needs at least one option")
+            self.fail(f"a {word} needs at least one option")
+        n_options = 0
         while self.kind() != "DEDENT":
+            if self.is_kw("else"):
+                self.next()
+                self.newline()
+                self.expect_kind("INDENT")
+                while self.kind() != "DEDENT":
+                    self.stmt()
+                self.next()
+                if self.kind() != "DEDENT":
+                    self.fail("`else` must be the last option")
+                if not n_options:
+                    self.fail(f"`else` needs at least one option above it in the {word}")
+                break
+            n_options += 1
             if self.is_kw("for"):
                 self.next()
                 self.expect_kw("each")
@@ -880,6 +898,8 @@ class Parser:
             self.expr()
         if self.is_kw("once"):
             self.next()
+            if self.is_kw("greyed"):
+                self.next()
         self.newline()
         self.expect_kind("INDENT")
         if self.is_kw("hint") and self.kind(1) == "TEXT":     # optional flavour line
@@ -1250,6 +1270,8 @@ GOOD = {
 "hub needs once": 'scene s\n  hub\n    "Open" if x > 1 needs "key" in bag once\n      return\n    "Leave"\n      return\n',
 "hub for each": 'scene s\n  hub\n    for each d in District where d.open\n      "{d.name}" if d.wealth > 1 needs d.wealth > 3 once\n        you.district = d\n        return\n    "Leave"\n      return\n',
 "player declaration": 'entity Hero\n  name: text\n\nplayer Hero\n  name = "You"\n',
+"choice block": 'scene s\n  choice\n    "a" once greyed\n      gold += 1\n    "b" needs gold > 1\n      gold += 2\n    else\n      gold += 3\n  "after"\n',
+"hub once each": 'scene s\n  hub once each\n    "a"\n      return\n',
 "hub hint": 'scene s\n  hub\n    "Rest"\n      hint "A cold bed, but a bed."\n      takes 1 days\n    "Leave"\n      return\n',
 "whenever rule": 'rule dies\n  whenever p.hp <= 0, for each p in Npc\n    fire died(p)\n',
 "whenever scene": 'scene s\n  whenever gold <= 0\n  priority 5\n  "broke"\n  continue\nscene t(who)\n  on event died\n  "x"\n  continue\n',
@@ -1300,6 +1322,8 @@ BAD = {
 "unclosed brace in text": ('scene s\n  "Hello {name"\n', "closing quote"),
 "stray close brace": ('scene s\n  "oops }"\n', "no matching"),
 "empty hub": ('scene s\n  hub\n  "x"\n', "expected"),
+"else not last": ('scene s\n  choice\n    "a"\n      return\n    else\n      return\n    "b"\n      return\n', "last option"),
+"else alone": ('scene s\n  choice\n    else\n      return\n', "at least one option"),
 "hub non-text": ('scene s\n  hub\n    gold\n', "quoted text"),
 "hub for each empty": ('scene s\n  hub\n    for each d in District\n    "x"\n', "indent"),
 "requires outside trait": ('entity E\n  requires x: int\n', "only be used inside a trait"),

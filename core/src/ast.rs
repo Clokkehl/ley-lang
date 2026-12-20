@@ -103,6 +103,10 @@ pub struct HubOption {
     pub hint: Option<Rc<Text>>,
     pub needs: Option<Expr>,
     pub once: bool,
+    /// `once greyed`: after use it stays listed, locked
+    pub greyed: bool,
+    /// `else`: runs only when no other option can be picked
+    pub fallback: bool,
     /// inside `for each NAMES in SOURCE [where C]`: one option per item
     pub each: Option<Rc<HubEach>>,
 }
@@ -128,7 +132,7 @@ pub enum Stmt {
     If { cond: Expr, body: Block, orelse: Block, line: usize, unless: bool },
     ForEach { names: Vec<String>, iter: Expr, body: Block, line: usize, wher: Option<Expr> },
     Match { subject: Expr, arms: Vec<(Vec<Expr>, Block)>, orelse: Block },
-    Hub { options: Vec<HubOption>, line: usize },
+    Hub { options: Vec<HubOption>, line: usize, repeating: bool, once_each: bool },
     FirstTime { body: Block, orelse: Block, site: usize },
     ExprStmt(Expr),
     After { count: i64, unit: String, body: Block, line: usize },

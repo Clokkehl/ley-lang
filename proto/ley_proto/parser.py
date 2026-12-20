@@ -859,7 +859,7 @@ class Parser:
             return node
         if v == "match":
             return self.match()
-        if v == "hub":
+        if v in ("hub", "choice"):
             return self.hub()
         if v in RESERVED:
             self.fail(f"`{v}` cannot start a statement here")
@@ -972,13 +972,33 @@ class Parser:
 
     def hub(self):
         line = self.line()
-        self.next()
+        word = self.next()[1]
+        once_each = False
+        if self.is_kw("once"):
+            self.next()
+            self.expect_kw("each")
+            once_each = True
         self.newline()
         self.expect_kind("INDENT")
         if self.kind() == "DEDENT":
-            self.fail("a hub needs at least one option")
+            self.fail(f"a {word} needs at least one option")
         options = []
         while self.kind() != "DEDENT":
+            if self.is_kw("else"):
+                eline = self.line()
+                self.next()
+                self.newline()
+                self.expect_kind("INDENT")
+                body = []
+                while self.kind() != "DEDENT":
+                    body.append(self.stmt())
+                self.next()
+                if self.kind() != "DEDENT":
+                    self.fail("`else` must be the last option")
+                if not options:
+                    self.fail(f"`else` needs at least one option above it in the {word}")
+                options.append(A.HubOption(make_text("", eline), None, body, eline, fallback=True))
+                break
             if self.is_kw("for"):
                 self.next()
                 self.expect_kw("each")
@@ -1004,7 +1024,7 @@ class Parser:
             else:
                 options.append(self.hub_option())
         self.next()
-        return A.Hub(options, line)
+        return A.Hub(options, line, word == "hub", once_each)
 
     def hub_option(self):
         if self.kind() != "TEXT":
@@ -1021,9 +1041,13 @@ class Parser:
         if self.is_kw("needs"):
             self.next()
             needs = self.expr()
+        greyed = False
         if self.is_kw("once"):
             self.next()
             once = True
+            if self.is_kw("greyed"):
+                self.next()
+                greyed = True
         self.newline()
         self.expect_kind("INDENT")
         hint = None
@@ -1036,7 +1060,7 @@ class Parser:
         while self.kind() != "DEDENT":
             body.append(self.stmt())
         self.next()
-        return A.HubOption(make_text(raw, ln), guard, body, ln, hint, needs, once)
+        return A.HubOption(make_text(raw, ln), guard, body, ln, hint, needs, once, greyed)
 
     # expressions ----------------------------------------------------
     def expr(self):

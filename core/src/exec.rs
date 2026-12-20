@@ -471,97 +471,13 @@ impl Game {
                 self.depth = (self.depth - 1).max(0);
                 r.map(|_| ())
             }
-            Stmt::Hub { options, line } => {
+            Stmt::Hub { options, line, repeating, once_each } => {
+                if !*repeating {
+                    // `choice`: one pick, then the story goes on
+                    return self.menu_round(options, *line, false, *once_each, fr);
+                }
                 for _ in 0..self.cfg.hub_rounds {
-                    // the options as (option, bindings, key); a `for each` option is one entry per item that passes its `where`
-                    let mut entries: Vec<(&HubOption, Vec<(String, Value)>, (usize, Option<HKey>))> = vec![];
-                    for o in options {
-                        let ptr = o as *const HubOption as usize;
-                        match &o.each {
-                            None => entries.push((o, vec![], (ptr, None))),
-                            Some(e) => {
-                                for nm in &e.names {
-                                    self.check_loop_name(nm, o.text.line)?;
-                                }
-                                let src = self.eval(&e.iter, fr)?;
-                                for (idx, item) in self.source_items(&src, o.text.line)?.into_iter().enumerate() {
-                                    let mut b = vec![];
-                                    if e.names.len() == 1 {
-                                        b.push((e.names[0].clone(), item.clone()));
-                                    } else {
-                                        let parts = iterate(&item).map_err(|_| LeyError::new(format!("cannot unpack {} into {} names", fmt(&item), e.names.len()), o.text.line))?;
-                                        if parts.len() != e.names.len() {
-                                            return err(format!("cannot unpack {} values into {} names", parts.len(), e.names.len()), o.text.line);
-                                        }
-                                        for (nm, v) in e.names.iter().zip(parts) {
-                                            b.push((nm.clone(), v));
-                                        }
-                                    }
-                                    for (nm, v) in &b {
-                                        fr.set(nm, v.clone());
-                                    }
-                                    if let Some(w) = &e.wher {
-                                        if !truthy(&self.eval(w, fr)?) {
-                                            continue;
-                                        }
-                                    }
-                                    let key = hkey(&item).unwrap_or(HKey::Int(idx as i64));
-                                    entries.push((o, b, (ptr, Some(key))));
-                                }
-                            }
-                        }
-                    }
-                    let mut avail: Vec<(&HubOption, Vec<(String, Value)>, (usize, Option<HKey>), String, Option<String>)> = vec![];
-                    let mut locked = vec![];
-                    for (o, b, key) in entries {
-                        for (nm, v) in &b {
-                            fr.set(nm, v.clone());
-                        }
-                        let ok = match &o.guard {
-                            None => true,
-                            Some(g) => truthy(&self.eval(g, fr)?),
-                        };
-                        if !(ok && !(o.once && self.used_options.contains(&key))) {
-                            continue;
-                        }
-                        let open = match &o.needs {
-                            None => true,
-                            Some(n) => truthy(&self.eval(n, fr)?),
-                        };
-                        if open {
-                            let text = self.render(&o.text, fr)?;
-                            let hint = match &o.hint { Some(h) => Some(self.render(h, fr)?), None => None };
-                            avail.push((o, b, key, text, hint));
-                        } else {
-                            locked.push((self.render(&o.text, fr)?, lock_reason(o.needs.as_ref().unwrap())));
-                        }
-                    }
-                    self.locked = locked;
-                    if avail.is_empty() {
-                        return err("every option of this hub is switched off, locked or used up, so the player is stuck", *line);
-                    }
-                    if let Some(log) = self.hub_log.as_mut() {
-                        for o in options {
-                            log.declared.insert((o.text.line, option_label(&o.text)));
-                        }
-                        for a in &avail {
-                            log.offered.insert((a.0.text.line, option_label(&a.0.text)));
-                        }
-                    }
-                    let texts: Vec<String> = avail.iter().map(|a| a.3.clone()).collect();
-                    self.hints = avail.iter().map(|a| a.4.clone()).collect();
-                    let k = self.choose_option(&texts)?;
-                    let (o, b, key, _, _) = &avail[k];
-                    for (nm, v) in b {
-                        fr.set(nm, v.clone());
-                    }
-                    if let Some(log) = self.hub_log.as_mut() {
-                        log.chosen.insert((o.text.line, option_label(&o.text)));
-                    }
-                    if o.once {
-                        self.used_options.insert(key.clone());
-                    }
-                    self.exec_block(&o.body, fr)?;
+                    self.menu_round(options, *line, true, *once_each, fr)?;
                     self.settle()?;
                 }
                 err(
@@ -573,6 +489,120 @@ impl Game {
                 )
             }
         }
+    }
+
+    /// Show the options once and run the one that is picked (or the `else` when nothing can be picked). Mirror of `menu_round` in interp.py.
+    fn menu_round(&mut self, options: &[HubOption], line: usize, repeating: bool, once_each: bool, fr: &mut Frame) -> X<()> {
+        let word = if repeating { "hub" } else { "choice" };
+        type Key = (usize, Option<HKey>);
+        // the options as (option, bindings, key); a `for each` option is one entry per item that passes its `where`
+        let mut entries: Vec<(&HubOption, Vec<(String, Value)>, Key)> = vec![];
+        for o in options {
+            let ptr = o as *const HubOption as usize;
+            match &o.each {
+                None => entries.push((o, vec![], (ptr, None))),
+                Some(e) => {
+                    for nm in &e.names {
+                        self.check_loop_name(nm, o.text.line)?;
+                    }
+                    let src = self.eval(&e.iter, fr)?;
+                    for (idx, item) in self.source_items(&src, o.text.line)?.into_iter().enumerate() {
+                        let mut b = vec![];
+                        if e.names.len() == 1 {
+                            b.push((e.names[0].clone(), item.clone()));
+                        } else {
+                            let parts = iterate(&item).map_err(|_| LeyError::new(format!("cannot unpack {} into {} names", fmt(&item), e.names.len()), o.text.line))?;
+                            if parts.len() != e.names.len() {
+                                return err(format!("cannot unpack {} values into {} names", parts.len(), e.names.len()), o.text.line);
+                            }
+                            for (nm, v) in e.names.iter().zip(parts) {
+                                b.push((nm.clone(), v));
+                            }
+                        }
+                        for (nm, v) in &b {
+                            fr.set(nm, v.clone());
+                        }
+                        if let Some(w) = &e.wher {
+                            if !truthy(&self.eval(w, fr)?) {
+                                continue;
+                            }
+                        }
+                        let key = hkey(&item).unwrap_or(HKey::Int(idx as i64));
+                        entries.push((o, b, (ptr, Some(key))));
+                    }
+                }
+            }
+        }
+        let mut avail: Vec<(&HubOption, Vec<(String, Value)>, Key, String, Option<String>)> = vec![];
+        let mut locked = vec![];
+        let mut fallback: Option<&HubOption> = None;
+        for (o, b, key) in entries {
+            for (nm, v) in &b {
+                fr.set(nm, v.clone());
+            }
+            if o.fallback {
+                fallback = Some(o);
+                continue;
+            }
+            let ok = match &o.guard {
+                None => true,
+                Some(g) => truthy(&self.eval(g, fr)?),
+            };
+            if !ok {
+                continue;
+            }
+            if (o.once || once_each) && self.used_options.contains(&key) {
+                if o.greyed {
+                    locked.push((self.render(&o.text, fr)?, "used".to_string()));
+                }
+                continue;
+            }
+            let open = match &o.needs {
+                None => true,
+                Some(n) => truthy(&self.eval(n, fr)?),
+            };
+            if open {
+                let text = self.render(&o.text, fr)?;
+                let hint = match &o.hint { Some(h) => Some(self.render(h, fr)?), None => None };
+                avail.push((o, b, key, text, hint));
+            } else {
+                locked.push((self.render(&o.text, fr)?, lock_reason(o.needs.as_ref().unwrap())));
+            }
+        }
+        self.locked = locked;
+        if let Some(log) = self.hub_log.as_mut() {
+            for o in options {
+                if !o.fallback {
+                    log.declared.insert((o.text.line, option_label(&o.text)));
+                }
+            }
+            for a in &avail {
+                log.offered.insert((a.0.text.line, option_label(&a.0.text)));
+            }
+        }
+        if avail.is_empty() {
+            if let Some(f) = fallback {
+                return self.exec_block(&f.body, fr);
+            }
+            return err(
+                format!("every option of this {} is switched off, locked or used up, so the player is stuck (an `else` option at the end can say what happens then)", word),
+                line,
+            );
+        }
+        let texts: Vec<String> = avail.iter().map(|a| a.3.clone()).collect();
+        self.hints = avail.iter().map(|a| a.4.clone()).collect();
+        let k = self.choose_option(&texts)?;
+        let (o, b, key, _, _) = &avail[k];
+        for (nm, v) in b {
+            fr.set(nm, v.clone());
+        }
+        if let Some(log) = self.hub_log.as_mut() {
+            log.chosen.insert((o.text.line, option_label(&o.text)));
+        }
+        if o.once || once_each {
+            self.used_options.insert(key.clone());
+        }
+        self.exec_block(&o.body, fr)
     }
 
     fn gain_item(&mut self, subject: &Expr, item: &Expr, sign: i64, line: usize, fr: &mut Frame) -> X<()> {

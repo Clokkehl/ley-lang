@@ -214,8 +214,9 @@ match_arm     = expr ("," expr)* block
 else_arm      = "else" block
 
 first_time_stmt = "first_time" block ("else" block)?
-hub_stmt      = "hub" NEWLINE INDENT hub_option+ DEDENT
-hub_option    = TEXT (("if" | "unless") expr)? block
+hub_stmt      = ("hub" ["once" "each"] | "choice") NEWLINE INDENT hub_option+ else_option? DEDENT
+else_option   = "else" block          # runs only when no option can be picked; must be last
+hub_option    = TEXT (("if" | "unless") expr)? ("needs" expr)? ("once" ["greyed"])? block
               | "for" "each" NAME ("," NAME)* "in" expr ("where" expr)? NEWLINE INDENT hub_option+ DEDENT
 ```
 

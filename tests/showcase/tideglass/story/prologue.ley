@@ -129,3 +129,17 @@ scene haggle
   else
     "He will not move."
   coin += 10% of coin
+  call lamp_offer
+
+# ---- `choice`, `else`, `once greyed` -------------------------------------
+# WHAT: `choice` shows its options once and the scene then carries on (a `hub` repeats). `once greyed` keeps a used
+#       option on the menu, locked. `else` runs only when no option can be picked.
+# CHOICESCRIPT: `*choice` with `*disable_reuse`; there is no fallback, so the usual workaround is an `*if` before it.
+scene lamp_offer
+  choice
+    "Take the spare lamp" once greyed
+      "You take the spare lamp."
+    "Refuse" if coin > 1000
+      "You refuse."
+    else
+      "The boatman shrugs and sails on."

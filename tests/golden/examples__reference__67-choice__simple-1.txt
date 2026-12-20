@@ -1,0 +1,6 @@
+--- fork (tick 1) ---
+You reach a fork.
+  > Go left
+Left it is.
+Either way, night falls.
+[stop=finished ending='Done' scenes=1]

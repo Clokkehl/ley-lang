@@ -1,0 +1,10 @@
+--- vault (tick 1) ---
+The vault holds three keys.
+  > Take the red key
+You take the red key.
+  > Take the green key
+You take the green key.
+  > Leave
+  > Lock up
+Locked.
+[stop=finished ending='Done' scenes=1]

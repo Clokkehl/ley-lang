@@ -49,7 +49,7 @@ impl std::error::Error for LeyError {}
 pub type R<T = ()> = Result<T, LeyError>;
 
 pub const RESERVED: &[&str] = &[
-    "scene", "once", "takes", "finish_game", "rule", "entity", "trait", "is", "has", "requires", "hub", "call", "return",
+    "scene", "once", "takes", "finish_game", "rule", "entity", "trait", "is", "has", "requires", "hub", "choice", "call", "return",
     "continue", "when", "priority", "fn", "enum", "force", "sequence", "every", "on", "event", "fire", "if", "else", "for",
     "each", "in", "match", "and", "or", "not", "true", "false", "import", "as", "first_time", "relation", "record",
     "whenever", "modifier", "while", "after", "unless", "repeat", "stop", "skip", "todo", "gain", "gains", "lose", "loses",

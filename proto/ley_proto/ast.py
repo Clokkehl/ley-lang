@@ -243,6 +243,8 @@ class HubOption:
     hint: Any = None
     needs: Any = None        # `needs COND`: shown but locked until true
     once: bool = False       # `once`: gone after it has been chosen
+    greyed: bool = False     # `once greyed`: after use it stays listed, locked
+    fallback: bool = False   # `else`: runs only when no other option can be picked
     each: Any = None         # inside `for each NAMES in SOURCE [where C]`: (names, source, where); one option per item
 
 
@@ -250,6 +252,8 @@ class HubOption:
 class Hub:
     options: List[HubOption]
     line: int
+    loop: bool = True        # `hub` shows its options again; `choice` shows them once and the story goes on
+    once_each: bool = False  # `hub once each`: every option is once-only
 
 
 @dataclass

@@ -353,7 +353,7 @@ fn write_keys(stmts: &[Stmt], locals: &Keys) -> Keys {
 }
 
 fn ends_cleanly(body: &[Stmt]) -> bool {
-    walk_all(body).iter().any(|(st, _)| matches!(st, Stmt::Hub { .. } | Stmt::Continue | Stmt::Return(_) | Stmt::Finish(_) | Stmt::Force { .. }))
+    walk_all(body).iter().any(|(st, _)| matches!(st, Stmt::Hub { repeating: true, .. } | Stmt::Continue | Stmt::Return(_) | Stmt::Finish(_) | Stmt::Force { .. }))
 }
 
 fn sorted_json(k: &Keys) -> J {
@@ -450,7 +450,7 @@ pub fn build_graph(g: &mut Game) -> Graph {
             ("once".into(), J::Bool(sc.once)),
             ("call_only".into(), J::Bool(call_only)),
             ("trigger".into(), trigger),
-            ("has_hub".into(), J::Bool(body.iter().any(|(st, _)| matches!(st, Stmt::Hub { .. })))),
+            ("has_hub".into(), J::Bool(body.iter().any(|(st, _)| matches!(st, Stmt::Hub { repeating: true, .. })))),
             ("ends_game".into(), J::Bool(body.iter().any(|(st, _)| matches!(st, Stmt::Finish(_))))),
         ]));
         let from = format!("scene:{}", name);

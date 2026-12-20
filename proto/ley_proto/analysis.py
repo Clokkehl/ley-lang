@@ -155,7 +155,9 @@ def write_keys(stmts, locals_=()):
 def ends_cleanly(body):
     """True if the scene body visibly ends with a hub, continue, return, finish or force."""
     for s in walk(body):
-        if isinstance(s, (A.Hub, A.Continue, A.Return, A.Finish, A.Force)):
+        if isinstance(s, A.Hub) and s.loop:
+            return True
+        if isinstance(s, (A.Continue, A.Return, A.Finish, A.Force)):
             return True
     return False
 
@@ -202,7 +204,7 @@ def build_graph(game):
                 "priority": sc.priority, "once": sc.once,
                 "call_only": sc.when is None and sc.whenever is None and sc.on_event is None and not sc.sequence,
                 "trigger": "whenever" if sc.whenever is not None else ("event:" + sc.on_event if sc.on_event else None),
-                "has_hub": any(isinstance(s, A.Hub) for s in body),
+                "has_hub": any(isinstance(s, A.Hub) and s.loop for s in body),
                 "ends_game": any(isinstance(s, A.Finish) for s in body)}
         nodes.append(node)
         for s in body:

@@ -799,7 +799,7 @@ impl Parser {
                 return self.block();
             }
             "match" => return self.match_(),
-            "hub" => return self.hub(),
+            "hub" | "choice" => return self.hub(),
             _ => {}
         }
         if is_reserved(&v) {
@@ -895,13 +895,36 @@ impl Parser {
     }
 
     fn hub(&mut self) -> R {
+        let word = self.val(0).to_string();
         self.next();
+        if self.is_kw("once") {
+            self.next();
+            self.expect_kw("each")?;
+        }
         self.newline()?;
         self.expect_kind(Kind::Indent)?;
         if self.kind(0) == Kind::Dedent {
-            return self.fail("a hub needs at least one option");
+            return self.fail(format!("a {} needs at least one option", word));
         }
+        let mut n_options = 0;
         while self.kind(0) != Kind::Dedent {
+            if self.is_kw("else") {
+                self.next();
+                self.newline()?;
+                self.expect_kind(Kind::Indent)?;
+                while self.kind(0) != Kind::Dedent {
+                    self.stmt()?;
+                }
+                self.next();
+                if self.kind(0) != Kind::Dedent {
+                    return self.fail("`else` must be the last option");
+                }
+                if n_options == 0 {
+                    return self.fail(format!("`else` needs at least one option above it in the {}", word));
+                }
+                break;
+            }
+            n_options += 1;
             if self.is_kw("for") {
                 self.next();
                 self.expect_kw("each")?;
@@ -950,6 +973,9 @@ impl Parser {
         }
         if self.is_kw("once") {
             self.next();
+            if self.is_kw("greyed") {
+                self.next();
+            }
         }
         self.newline()?;
         self.expect_kind(Kind::Indent)?;

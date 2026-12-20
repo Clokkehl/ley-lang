@@ -1459,42 +1459,63 @@ class Game:
         return out
 
     def x_Hub(self, s, fr):
+        if not s.loop:                       # `choice`: one pick, then the story goes on
+            self.menu_round(s, fr)
+            return
         for _ in range(self.cfg.hub_rounds):
-            def at(e):                      # bind a generated option's item, then hand the entry back
-                if e[1]:
-                    fr.locals.update(e[1])
-                return e[0]
-            shown, avail, locked = [], [], []
-            for e in self.hub_entries(s, fr):
-                o = at(e)
-                if not ((o.guard is None or self.eval(o.guard, fr)) and not (o.once and e[2] in self.used_options)):
-                    continue
-                shown.append(e)
-                if o.needs is None or self.eval(o.needs, fr):
-                    avail.append((e, self.render(o.text, fr), self.render(o.hint, fr) if o.hint else None))
-                else:
-                    locked.append((self.render(o.text, fr), self.lock_reason(o.needs)))
-            self.locked = locked
-            if not avail:
-                raise LeyError("every option of this hub is switched off, locked or used up, so the player is stuck", s.line)
-            if self.hub_log is not None:
-                for o in s.options:
-                    self.hub_log["declared"].add((o.line, option_label(o.text)))
-                for e, _, _ in avail:
-                    self.hub_log["offered"].add((e[0].line, option_label(e[0].text)))
-            texts = [a[1] for a in avail]
-            self.hints = [a[2] for a in avail]
-            k = self.choose_option(texts)
-            e = avail[k][0]
-            o = at(e)
-            if self.hub_log is not None:
-                self.hub_log["chosen"].add((o.line, option_label(o.text)))
-            if o.once:
-                self.used_options.add(e[2])
-            self.exec_block(o.body, fr)
+            self.menu_round(s, fr)
             self.settle()
         raise LeyError(f"this hub has been shown {self.cfg.hub_rounds} times in a row; is there an option that ends it with `return`? "
                        f"(or raise `hub_rounds` under [limits] in ley.toml)", s.line)
+
+    def menu_round(self, s, fr):
+        """Show the options once and run the one that is picked (or the `else` when nothing can be picked)."""
+        word = "hub" if s.loop else "choice"
+
+        def at(e):                      # bind a generated option's item, then hand the entry back
+            if e[1]:
+                fr.locals.update(e[1])
+            return e[0]
+        avail, locked, fallback = [], [], None
+        for e in self.hub_entries(s, fr):
+            o = at(e)
+            if o.fallback:
+                fallback = o
+                continue
+            if not (o.guard is None or self.eval(o.guard, fr)):
+                continue
+            once = o.once or s.once_each
+            if once and e[2] in self.used_options:
+                if o.greyed:
+                    locked.append((self.render(o.text, fr), "used"))
+                continue
+            if o.needs is None or self.eval(o.needs, fr):
+                avail.append((e, self.render(o.text, fr), self.render(o.hint, fr) if o.hint else None))
+            else:
+                locked.append((self.render(o.text, fr), self.lock_reason(o.needs)))
+        self.locked = locked
+        if self.hub_log is not None:
+            for o in s.options:
+                if not o.fallback:
+                    self.hub_log["declared"].add((o.line, option_label(o.text)))
+            for e, _, _ in avail:
+                self.hub_log["offered"].add((e[0].line, option_label(e[0].text)))
+        if not avail:
+            if fallback is not None:
+                self.exec_block(fallback.body, fr)
+                return
+            raise LeyError(f"every option of this {word} is switched off, locked or used up, so the player is stuck "
+                           f"(an `else` option at the end can say what happens then)", s.line)
+        texts = [a[1] for a in avail]
+        self.hints = [a[2] for a in avail]
+        k = self.choose_option(texts)
+        e = avail[k][0]
+        o = at(e)
+        if self.hub_log is not None:
+            self.hub_log["chosen"].add((o.line, option_label(o.text)))
+        if o.once or s.once_each:
+            self.used_options.add(e[2])
+        self.exec_block(o.body, fr)
 
     @staticmethod
     def lock_reason(cond):

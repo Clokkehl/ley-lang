@@ -206,7 +206,9 @@ impl<'a> Tx<'a> {
                 arms: arms.iter().map(|(es, b)| (es.iter().map(|e| self.expr(e)).collect(), self.block(b))).collect(),
                 orelse: self.block(orelse),
             },
-            Stmt::Hub { options, line } => Stmt::Hub {
+            Stmt::Hub { options, line, repeating, once_each } => Stmt::Hub {
+                repeating: *repeating,
+                once_each: *once_each,
                 options: options
                     .iter()
                     .map(|o| HubOption {
@@ -216,6 +218,8 @@ impl<'a> Tx<'a> {
                         hint: o.hint.as_ref().map(|h| self.text(h)),
                         needs: o.needs.as_ref().map(|g| self.expr(g)),
                         once: o.once,
+                        greyed: o.greyed,
+                        fallback: o.fallback,
                         each: o.each.as_ref().map(|e| Rc::new(HubEach { names: e.names.clone(), iter: self.expr(&e.iter), wher: e.wher.as_ref().map(|w| self.expr(w)) })),
                     })
                     .collect(),

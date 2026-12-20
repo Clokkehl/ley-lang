@@ -1204,7 +1204,7 @@ impl Parser {
                 return Ok(Stmt::ForEach { names, iter, body: self.block()?, line, wher });
             }
             "match" => return self.match_(),
-            "hub" => return self.hub(),
+            "hub" | "choice" => return self.hub(),
             _ => {}
         }
         if is_reserved(&v) {
@@ -1284,14 +1284,40 @@ impl Parser {
 
     fn hub(&mut self) -> R<Stmt> {
         let line = self.line();
+        let word = self.val(0).to_string();
         self.next();
+        let mut once_each = false;
+        if self.is_kw("once") {
+            self.next();
+            self.expect_kw("each")?;
+            once_each = true;
+        }
         self.newline()?;
         self.expect_kind(Kind::Indent)?;
         if self.kind(0) == Kind::Dedent {
-            return self.fail("a hub needs at least one option");
+            return self.fail(format!("a {} needs at least one option", word));
         }
-        let mut options = Vec::new();
+        let mut options: Vec<HubOption> = Vec::new();
         while self.kind(0) != Kind::Dedent {
+            if self.is_kw("else") {
+                let eline = self.line();
+                self.next();
+                self.newline()?;
+                self.expect_kind(Kind::Indent)?;
+                let mut body = Vec::new();
+                while self.kind(0) != Kind::Dedent {
+                    body.push(self.stmt()?);
+                }
+                self.next();
+                if self.kind(0) != Kind::Dedent {
+                    return self.fail("`else` must be the last option");
+                }
+                if options.is_empty() {
+                    return self.fail(format!("`else` needs at least one option above it in the {}", word));
+                }
+                options.push(HubOption { text: make_text("", eline)?, guard: None, body: blk(body), hint: None, needs: None, once: false, greyed: false, fallback: true, each: None });
+                break;
+            }
             if self.is_kw("for") {
                 self.next();
                 self.expect_kw("each")?;
@@ -1324,7 +1350,7 @@ impl Parser {
             }
         }
         self.next();
-        Ok(Stmt::Hub { options, line })
+        Ok(Stmt::Hub { options, line, repeating: word == "hub", once_each })
     }
 
     fn hub_option(&mut self) -> R<HubOption> {
@@ -1346,9 +1372,14 @@ impl Parser {
             needs = Some(self.expr()?);
         }
         let mut once = false;
+        let mut greyed = false;
         if self.is_kw("once") {
             self.next();
             once = true;
+            if self.is_kw("greyed") {
+                self.next();
+                greyed = true;
+            }
         }
         self.newline()?;
         self.expect_kind(Kind::Indent)?;
@@ -1364,7 +1395,7 @@ impl Parser {
             body.push(self.stmt()?);
         }
         self.next();
-        Ok(HubOption { text: make_text(&t.val, t.line)?, guard, body: blk(body), hint, needs, once, each: None })
+        Ok(HubOption { text: make_text(&t.val, t.line)?, guard, body: blk(body), hint, needs, once, greyed, fallback: false, each: None })
     }
 
     // ---- expressions
