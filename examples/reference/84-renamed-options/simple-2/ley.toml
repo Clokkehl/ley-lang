@@ -1,0 +1,7 @@
+[project]
+name = "84-renamed-options"
+seed = 1
+
+[renamed]
+"Open the old door" = "Open the door"
+"Go away" = "Leave"

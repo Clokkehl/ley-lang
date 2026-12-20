@@ -151,14 +151,40 @@ pub fn json_str(s: &str) -> String {
     o
 }
 
+/// `save castle` keeps the save in the project's `.ley-saves` folder. A slot name is letters, digits, `-` and `_` only (up
+/// to 40), so typing at the game can never write anywhere else. Mirror of `slot_path` in ley.py.
+pub fn slot_path(project: &str, name: &str) -> Result<String, String> {
+    if name.is_empty() || name.chars().count() > 40 || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err("a save name is letters, digits, `-` and `_` (up to 40), for example `save castle`".into());
+    }
+    Ok(format!("{}/.ley-saves/{}.leysave", slot_root(project), name))
+}
+
+fn slot_root(project: &str) -> String {
+    let p = std::path::Path::new(project);
+    if p.is_dir() {
+        project.trim_end_matches('/').to_string()
+    } else {
+        p.parent().map(|d| d.to_string_lossy().to_string()).filter(|d| !d.is_empty()).unwrap_or_else(|| ".".into())
+    }
+}
+
+pub fn list_slots(project: &str) -> Vec<String> {
+    let dir = format!("{}/.ley-saves", slot_root(project));
+    let mut v: Vec<String> = fs::read_dir(dir).map(|d| d.filter_map(|e| e.ok()).filter_map(|e| e.file_name().to_str().and_then(|n| n.strip_suffix(".leysave")).map(String::from)).collect()).unwrap_or_default();
+    v.sort();
+    v
+}
+
 pub struct Save {
     pub seed: i64,
     pub choices: Vec<usize>,
     pub answers: Vec<String>,
+    pub picks: Vec<String>,
     pub program: String,
 }
 
-pub fn write_save(out: &str, project: &str, seed: i64, choices: &[usize], answers: &[String], tick: i64, scenes: i64, ending: &Option<String>) -> Result<(), String> {
+pub fn write_save(out: &str, project: &str, seed: i64, choices: &[usize], answers: &[String], picks: &[String], checkpoints: &[(String, usize, usize)], tick: i64, scenes: i64, ending: &Option<String>) -> Result<(), String> {
     let mut s = String::from("{\n");
     s.push_str(&format!("  \"ley_save\": {},\n  \"seed\": {},\n", SAVE_FORMAT, seed));
     if choices.is_empty() {
@@ -173,34 +199,26 @@ pub fn write_save(out: &str, project: &str, seed: i64, choices: &[usize], answer
         s.push_str(&answers.iter().map(|x| format!("    {}", json_str(x))).collect::<Vec<_>>().join(",\n"));
         s.push_str("\n  ],\n");
     }
+    s.push_str("  \"picks\": [");
+    s.push_str(&picks.iter().map(|x| format!("\n    {}", json_str(x))).collect::<Vec<_>>().join(","));
+    s.push_str(if picks.is_empty() { "],\n" } else { "\n  ],\n" });
+    if !checkpoints.is_empty() {
+        s.push_str("  \"checkpoints\": [");
+        s.push_str(&checkpoints.iter().map(|(n, c, a)| format!("\n    [\n      {},\n      {},\n      {}\n    ]", json_str(n), c, a)).collect::<Vec<_>>().join(","));
+        s.push_str("\n  ],\n");
+    }
     s.push_str(&format!("  \"program\": {},\n  \"tick\": {},\n  \"scenes\": {},\n", json_str(&program_fingerprint(project)), tick, scenes));
     s.push_str(&format!("  \"ending\": {}\n}}\n", match ending { Some(e) => json_str(e), None => "null".into() }));
     fs::write(out, s).map_err(|e| format!("cannot write {}: {}", out, e))
 }
 
-pub fn read_save(path: &str) -> Result<Save, String> {
-    let text = fs::read_to_string(path).map_err(|e| format!("cannot read {}: {}", path, e))?;
-    let not = || format!("{} is not a Ley save file this version understands", path);
-    let field = |key: &str| -> Option<usize> {
-        let k = format!("\"{}\"", key);
-        text.find(&k).map(|i| i + k.len())
-    };
-    let num_after = |key: &str| -> Option<i64> {
-        let i = field(key)?;
-        let rest = text[i..].trim_start_matches(|c: char| c == ':' || c.is_whitespace());
-        let end = rest.find(|c: char| !(c.is_ascii_digit() || c == '-')).unwrap_or(rest.len());
-        rest[..end].parse().ok()
-    };
-    if num_after("ley_save") != Some(SAVE_FORMAT) {
-        return Err(not());
-    }
-    let seed = num_after("seed").ok_or_else(not)?;
-    let ci = field("choices").ok_or_else(not)?;
-    let rest = &text[ci..];
-    let (a, b) = (rest.find('[').ok_or_else(not)?, rest.find(']').ok_or_else(not)?);
-    let choices = rest[a + 1..b].split(',').filter_map(|x| x.trim().parse().ok()).collect();
+/// The text items of a JSON array under `key` (empty when the key is missing).
+fn str_array(text: &str, key: &str) -> Result<Vec<String>, ()> {
+    let not = || ();
     let mut answers: Vec<String> = vec![];
-    if let Some(ai) = field("answers") {
+    let k = format!("\"{}\"", key);
+    let field = |_: &str| -> Option<usize> { text.find(&k).map(|i| i + k.len()) };
+    if let Some(ai) = field(key) {
         let rest = &text[ai..];
         let a = rest.find('[').ok_or_else(not)?;
         let mut chars = rest[a + 1..].chars().peekable();
@@ -243,11 +261,37 @@ pub fn read_save(path: &str) -> Result<Save, String> {
             }
         }
     }
+    Ok(answers)
+}
+
+pub fn read_save(path: &str) -> Result<Save, String> {
+    let text = fs::read_to_string(path).map_err(|e| format!("cannot read {}: {}", path, e))?;
+    let not = || format!("{} is not a Ley save file this version understands", path);
+    let field = |key: &str| -> Option<usize> {
+        let k = format!("\"{}\"", key);
+        text.find(&k).map(|i| i + k.len())
+    };
+    let num_after = |key: &str| -> Option<i64> {
+        let i = field(key)?;
+        let rest = text[i..].trim_start_matches(|c: char| c == ':' || c.is_whitespace());
+        let end = rest.find(|c: char| !(c.is_ascii_digit() || c == '-')).unwrap_or(rest.len());
+        rest[..end].parse().ok()
+    };
+    if num_after("ley_save") != Some(SAVE_FORMAT) {
+        return Err(not());
+    }
+    let seed = num_after("seed").ok_or_else(not)?;
+    let ci = field("choices").ok_or_else(not)?;
+    let rest = &text[ci..];
+    let (a, b) = (rest.find('[').ok_or_else(not)?, rest.find(']').ok_or_else(not)?);
+    let choices = rest[a + 1..b].split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    let answers = str_array(&text, "answers").map_err(|_| not())?;
+    let picks = str_array(&text, "picks").map_err(|_| not())?;
     let pi = field("program").ok_or_else(not)?;
     let rest = &text[pi..];
     let q1 = rest.find('"').ok_or_else(not)?;
     let q2 = rest[q1 + 1..].find('"').ok_or_else(not)? + q1 + 1;
-    Ok(Save { seed, choices, answers, program: rest[q1 + 1..q2].to_string() })
+    Ok(Save { seed, choices, answers, picks, program: rest[q1 + 1..q2].to_string() })
 }
 
 #[cfg(test)]

@@ -1,0 +1,6 @@
+[project]
+name = "85-answer-cleaning"
+seed = 1
+
+[limits]
+answer_chars = 10

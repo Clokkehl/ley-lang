@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : Rename plus a new option
+# SHOWS   : A save made before an option was added or reworded still loads, because choices are matched by their text. If an option is gone, the replay stops there and the player plays on.
+# WHY     : patching a live game.
+# =============================================================================
+scene s
+  when true
+  once
+  "A door."
+  choice
+    "Open the door"
+      "It creaks."
+    "Leave"
+      "You go."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript cannot migrate saves.
+# Workaround: none.

@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : `[renamed]` table
+# SHOWS   : When you reword an option, `[renamed]` maps the old text to the new, so older saves still line up.
+# WHY     : fixing a typo without breaking players' saves.
+# =============================================================================
+scene s
+  when true
+  once
+  "A door."
+  choice
+    "Open the door"
+      "It creaks."
+    "Leave"
+      "You go."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript saves are tied to the exact scene files; an edited game breaks old saves.
+# Workaround: none.

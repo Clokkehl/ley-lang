@@ -1,6 +1,6 @@
 --- shop (tick 1) ---
 Your name?
-  >   mara  
+  > mara
 Welcome, Mara (4 letters).
 Total with tax: 21. Code: MARA-4.
 [stop=finished ending='Paid' scenes=1]

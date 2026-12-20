@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 core/target/
 .ley-achievements
+.ley-saves/

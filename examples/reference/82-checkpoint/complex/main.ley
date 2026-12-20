@@ -1,0 +1,25 @@
+# =============================================================================
+# ELEMENT : Checkpoint before a risky choice
+# SHOWS   : The checkpoint comes before the choice; going back replays the story to that point, so gold and flags return to what they were.
+# WHY     : fair retries without cheating the numbers.
+# =============================================================================
+gold = 3
+
+scene gamble
+  when true
+  once
+  "A merchant offers a bet."
+  checkpoint("before_bet")
+  choice
+    "Bet everything"
+      gold = 0
+      "You lose it all."
+    "Keep your coins"
+      "You walk away with {gold} gold."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no named rewind points in ChoiceScript.
+# Workaround: `*save_checkpoint`-style slots are the player's choice, not the author's.

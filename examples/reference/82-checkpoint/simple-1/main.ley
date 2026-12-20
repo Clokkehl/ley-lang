@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : `checkpoint("name")`
+# SHOWS   : A checkpoint marks the point the player can return to by typing `back NAME` at a choice.
+# WHY     : a safe spot before a risky decision, chosen by the author.
+# =============================================================================
+scene s
+  when true
+  once
+  "You reach the gate."
+  checkpoint("gate")
+  choice
+    "Go in"
+      "Inside."
+    "Walk on"
+      "Outside."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has whole-game Save/Restore and Restart in its menu, but a game cannot name its own rewind points.
+# Workaround: a `*label` and `*goto` re-run the passage, but they cannot undo variable changes. A Ley checkpoint replays the story, so everything is undone.

@@ -378,6 +378,7 @@ rich = "Pick up the gold"
 | `ask("question", samples, allow_blank=true)` | Like `ask`, but an empty answer is allowed. |
 | `picked()` | The label (`"text" as label`) of the option last picked, or `""`. |
 | `picked_number()` | The position (1, 2, 3...) of the option last picked. |
+| `checkpoint("name")` | Marks a point the player can return to with `back NAME`; calling it again with the same name moves the point. |
 | `restart_game()` | Ends the run with ending `(restart)`; a human player starts again, automatic runs stop. |
 
 `pause` and `pause "Button"` are statements, not functions (see GRAMMAR).

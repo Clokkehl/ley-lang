@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : `answer_chars`
+# SHOWS   : Under [limits], `answer_chars` caps how long a typed answer can be (default 200).
+# WHY     : stop a pasted essay turning up in a name slot.
+# =============================================================================
+scene s
+  when true
+  once
+  let who = ask("Your name?", ["A very long name that keeps going"])
+  "Hello, {who}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript's *input_text has a fixed limit of its own, not set by the author.
+# Workaround: none needed.

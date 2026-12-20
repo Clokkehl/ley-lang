@@ -21,6 +21,23 @@ class ContinueSignal(Exception):
     pass
 
 
+# Typed answers are only ever text. They are never run, never read as a template, and never trusted: control characters
+# (terminal escape codes, backspaces), invisible direction-changing characters and over-long lines are removed.
+_INVISIBLE = set(range(0x200B, 0x2010)) | set(range(0x202A, 0x202F)) | set(range(0x2060, 0x2065)) | set(range(0x2066, 0x206A)) | {0xFEFF}
+
+
+def clean_answer(text, limit):
+    import unicodedata
+    kept = "".join(ch for ch in text if unicodedata.category(ch) != "Cc" and ord(ch) not in _INVISIBLE)
+    return kept.strip()[:limit]
+
+
+class ReloadSignal(BaseException):
+    """The player typed `back`, `back NAME` or `load NAME`: stop this run so the tool can replay up to a chosen point."""
+    def __init__(self, choices, picks, answers, migrate=False):
+        self.choices, self.picks, self.answers, self.migrate = choices, picks, answers, migrate
+
+
 class FinishSignal(Exception):
     pass
 
@@ -299,11 +316,14 @@ class Config:
         # Safety limits. Every one ends in a clear error (or a "runaway" stop), never a hang. Raise them in ley.toml
         # under [limits] when a game really needs more; there is no built-in ceiling on what a program can compute.
         self.loop_rounds = int(lim.get("loop_rounds", 100000))
+        self.answer_chars = int(lim.get("answer_chars", 200))
         self.hub_rounds = int(lim.get("hub_rounds", 500))
         self.settle_rounds = int(lim.get("settle_rounds", 100))
         self.call_depth = int(lim.get("call_depth", 200))
         self.scenes = int(lim.get("scenes", 2000))
         self.output_chars = int(lim.get("output_chars", 5_000_000))
+        self.allow_back = bool(d.get("project", {}).get("allow_back", True))
+        self.renamed = {str(k): str(v) for k, v in d.get("renamed", {}).items()}   # old option text -> new option text
         self.percent_mode = str(d.get("project", {}).get("percent_mode", "plain"))
         if self.percent_mode not in ("plain", "fairmath"):
             raise LeyError(f"`percent_mode` must be \"plain\" or \"fairmath\", not \"{self.percent_mode}\" (under [project] in ley.toml)", 0)
@@ -387,6 +407,9 @@ class Game:
         self.live_ask = False          # a person is typing: `ask` reads a line
         self.hub_log = None            # set by `ley test --every-option`: which hub options were declared, offered, chosen
         self.in_stats = False
+        self.pick_log = []             # the text of each option picked, so a save survives edits to the game
+        self.answer_marks = []         # how many typed answers had been given before each choice
+        self.checkpoints = []          # (name, choices so far, answers so far)
         self.restart = False           # `restart_game()` was called
         self.picked_label = ""         # label of the option last picked (`picked()`)
         self.picked_n = 0              # its number in the menu (`picked_number()`)
@@ -1595,6 +1618,8 @@ class Game:
             k = self.rngs["player"].randrange(len(texts))
         else:
             k = self.chooser(texts, self)
+        self.pick_log.append(texts[k])
+        self.answer_marks.append(len(self.answers_log))
         self.choice_log.append(k + 1)         # the save file is this list plus the seed (the language is deterministic)
         self.say("  > " + texts[k])
         return k
@@ -1618,6 +1643,9 @@ class Game:
                 print("  Please type something.")
         else:
             text = samples[self.rngs["player"].randrange(len(samples))]
+        text = clean_answer(text, self.cfg.answer_chars)
+        if not text and not blank:
+            text = samples[0]            # a saved or scripted answer that is empty once cleaned: use a sample instead of nothing
         self.answers_log.append(text)
         self.say("  > " + text)
         return text
@@ -2589,6 +2617,13 @@ def b_previous_value(g, a, k, line):
     return _enum_step(g, a, line, -1, "previous_value")
 
 
+def b_checkpoint(g, a, k, line):
+    if len(a) != 1 or not isinstance(a[0], str) or not a[0]:
+        raise LeyError("`checkpoint(\"name\")` takes the name of the point; the player can go back to it with `back NAME`", line)
+    g.checkpoints = [c for c in g.checkpoints if c[0] != a[0]] + [(a[0], len(g.choice_log), len(g.answers_log))]
+    return None
+
+
 def b_picked(g, a, k, line):
     if a:
         raise LeyError("`picked()` takes nothing; it gives the label (`\"text\" as label`) of the option the player last picked, or \"\" if it had none", line)
@@ -2681,7 +2716,7 @@ def b_choose_pronouns(g, a, k, line):
 
 
 BUILTINS = {
-    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "picked": b_picked, "achievement_points": b_achievement_points, "bar": b_bar, "ln": b_ln, "log": b_log, "next_value": b_next_value, "previous_value": b_previous_value, "restart_game": b_restart_game, "ask_number": b_ask_number, "picked_number": b_picked_number, "choose_pronouns": b_choose_pronouns,
+    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "picked": b_picked, "checkpoint": b_checkpoint, "achievement_points": b_achievement_points, "bar": b_bar, "ln": b_ln, "log": b_log, "next_value": b_next_value, "previous_value": b_previous_value, "restart_game": b_restart_game, "ask_number": b_ask_number, "picked_number": b_picked_number, "choose_pronouns": b_choose_pronouns,
     "who_knows": b_who_knows, "tell": b_tell, "act": b_act, "best_action": b_best_action, "scores": b_scores,
     "achieve": b_achieve, "achieved": b_achieved, "achievements": b_achievements,
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,

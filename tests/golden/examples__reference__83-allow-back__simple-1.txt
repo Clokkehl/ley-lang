@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+You reach the gate.
+  > Go in
+Inside.
+[stop=finished ending='Done' scenes=1]

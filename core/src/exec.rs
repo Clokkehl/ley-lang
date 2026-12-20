@@ -935,23 +935,58 @@ impl Game {
                 taken.push(c);
                 c
             }
-            Chooser::Interactive { project, seed, replay, idx, recap } => {
+            Chooser::Interactive { project, seed, replay, picks, migrate, idx, recap } => {
+                let mut k: Option<usize> = None;
                 if *idx < replay.len() {
-                    let k = replay[*idx];
-                    *idx += 1;
-                    *recap = *idx == replay.len();
-                    k.saturating_sub(1).min(n - 1)
-                } else {
-                    if *recap {
-                        *recap = false;
-                        self.print_recap(replay.len());
+                    let mut kk = replay[*idx];
+                    if *migrate && *idx < picks.len() {
+                        let mut want = picks[*idx].clone();
+                        if let Some((_, to)) = self.cfg.renamed.iter().find(|(from, _)| *from == want) {
+                            want = to.clone();
+                        }
+                        match texts.iter().position(|t| *t == want) {
+                            Some(p) => kk = p + 1,
+                            None => {
+                                println!("[the game has changed: the option \"{}\" is gone, so the replay stops here and you play on from this point]", want);
+                                let total = *idx;
+                                replay.clear();
+                                picks.clear();
+                                *migrate = false;
+                                *recap = false;
+                                self.print_recap(total);
+                                kk = 0;
+                            }
+                        }
                     }
-                    self.ask(texts, project, *seed)
+                    if kk != 0 {
+                        *idx += 1;
+                        *recap = *idx == replay.len();
+                        k = Some(kk.saturating_sub(1).min(n - 1));
+                    }
+                }
+                match k {
+                    Some(k) => k,
+                    None => {
+                        if *recap {
+                            *recap = false;
+                            self.print_recap(replay.len());
+                        }
+                        let (project, seed) = (project.clone(), *seed);
+                        match self.ask(texts, &project, seed) {
+                            Ok(k) => k,
+                            Err(sig) => {
+                                self.chooser = ch;
+                                return Err(sig);
+                            }
+                        }
+                    }
                 }
             }
             _ => self.rngs.get_mut("player").unwrap().below(n as u64) as usize,
         };
         self.chooser = ch;
+        self.pick_log.push(texts[k].clone());
+        self.answer_marks.push(self.answers_log.len());
         self.choice_log.push(k + 1);
         self.say(format!("  > {}", texts[k]))?;
         Ok(k)
@@ -972,7 +1007,7 @@ impl Game {
                 if std::io::stdin().lock().read_line(&mut line).unwrap_or(0) == 0 {
                     std::process::exit(0);
                 }
-                let line = line.trim().to_string();
+                let line = clean_answer(&line, self.cfg.answer_chars.max(1) as usize);
                 if line == "quit" {
                     std::process::exit(0);
                 }
@@ -985,6 +1020,10 @@ impl Game {
             let k = self.rngs.get_mut("player").unwrap().below(samples.len() as u64) as usize;
             samples[k].clone()
         };
+        let mut text = clean_answer(&text, self.cfg.answer_chars.max(1) as usize);
+        if text.is_empty() && !blank && !samples.is_empty() {
+            text = samples[0].clone();
+        }
         self.answers_log.push(text.clone());
         self.say(format!("  > {}", text))?;
         Ok(text)
@@ -1000,7 +1039,7 @@ impl Game {
     }
 
     /// The prompt: type a number to choose, `save FILE` to save at this exact moment, `quit` to stop.
-    fn ask(&mut self, texts: &[String], project: &str, seed: i64) -> usize {
+    fn ask(&mut self, texts: &[String], project: &str, seed: i64) -> X<usize> {
         use std::io::{BufRead, Write};
         for (i, t) in texts.iter().enumerate() {
             println!("  {}. {}", i + 1, t);
@@ -1019,14 +1058,71 @@ impl Game {
                 std::process::exit(0);
             }
             let line = line.trim();
+            if line == "saves" {
+                let slots = crate::save::list_slots(project);
+                println!("  saves: {}", if slots.is_empty() { "(none yet; type `save NAME`)".to_string() } else { slots.join(", ") });
+                continue;
+            }
             if line.starts_with("save") {
                 let t = line[4..].trim();
-                let target = if t.is_empty() { "game.leysave" } else { t };
-                match crate::save::write_save(target, project, seed, &self.choice_log, &self.answers_log, self.tick_no, self.scene_count, &self.ending) {
-                    Ok(()) => println!("  (saved to {}; load it with --load {})", target, target),
+                let name = if t.is_empty() { "game" } else { t };
+                let target = match crate::save::slot_path(project, name) {
+                    Ok(p) => p,
+                    Err(e) => { println!("  ({})", e); continue; }
+                };
+                if let Some(dir) = std::path::Path::new(&target).parent() {
+                    let _ = std::fs::create_dir_all(dir);
+                }
+                match crate::save::write_save(&target, project, seed, &self.choice_log, &self.answers_log, &self.pick_log, &self.checkpoints, self.tick_no, self.scene_count, &self.ending) {
+                    Ok(()) => println!("  (saved to {}; load it with `load {}` or --load {})", target, name, target),
                     Err(e) => println!("  ({})", e),
                 }
                 continue;
+            }
+            if let Some(name) = line.strip_prefix("load ") {
+                let name = name.trim();
+                let target = match crate::save::slot_path(project, name) {
+                    Ok(p) => p,
+                    Err(e) => { println!("  ({})", e); continue; }
+                };
+                if !std::path::Path::new(&target).exists() {
+                    println!("  (there is no save called {}; `saves` lists them)", name);
+                    continue;
+                }
+                match crate::save::read_save(&target) {
+                    Ok(d) => {
+                        self.reload = Some(Reload { choices: d.choices, picks: d.picks, answers: d.answers, migrate: d.program != crate::save::program_fingerprint(project) });
+                        return Err(Sig::Reload);
+                    }
+                    Err(e) => { println!("  ({})", e); continue; }
+                }
+            }
+            if line == "checkpoints" {
+                let names: Vec<String> = self.checkpoints.iter().map(|c| c.0.clone()).collect();
+                println!("  checkpoints: {}", if names.is_empty() { "(none yet)".to_string() } else { names.join(", ") });
+                continue;
+            }
+            if line == "back" || line.starts_with("back ") {
+                if !self.cfg.allow_back {
+                    println!("  (this game does not allow going back)");
+                    continue;
+                }
+                let want = line[4..].trim();
+                let (keep, keep_a) = if !want.is_empty() {
+                    match self.checkpoints.iter().rev().find(|c| c.0 == want) {
+                        Some(c) => (c.1, c.2),
+                        None => { println!("  (there is no checkpoint called {}; `checkpoints` lists them)", want); continue; }
+                    }
+                } else {
+                    if self.choice_log.is_empty() {
+                        println!("  (nothing to go back to yet)");
+                        continue;
+                    }
+                    let keep = self.choice_log.len() - 1;
+                    (keep, self.answer_marks[keep])
+                };
+                self.reload = Some(Reload { choices: self.choice_log[..keep].to_vec(), picks: self.pick_log[..keep].to_vec(), answers: self.answers_log[..keep_a].to_vec(), migrate: false });
+                return Err(Sig::Reload);
             }
             if line == "quit" {
                 std::process::exit(0);
@@ -1047,10 +1143,10 @@ impl Game {
             }
             if let Ok(k) = line.parse::<usize>() {
                 if k >= 1 && k <= texts.len() {
-                    return k - 1;
+                    return Ok(k - 1);
                 }
             }
-            println!("  Please type one of the numbers (or `stats`, `save FILE`, or `quit`).");
+            println!("  Please type one of the numbers (or `stats`, `back`, `save NAME`, `load NAME`, or `quit`).");
         }
     }
 
@@ -1507,6 +1603,7 @@ impl Game {
         match self.run_inner(max) {
             Ok(()) => Ok(()),
             Err(Sig::Err(e)) => Err(e),
+            Err(Sig::Reload) => Ok(()),
             Err(_) => Err(LeyError::new("`return`, `continue` or `finish_game` was used where it cannot be", 0)),
         }
     }
@@ -1649,4 +1746,17 @@ fn lock_reason(cond: &Expr) -> String {
         }
     }
     "locked".to_string()
+}
+
+/// Typed answers are only ever text: never run, never read as a template. Control characters (terminal escape codes,
+/// backspaces), invisible direction-changing characters and over-long lines are removed. Mirror of `clean_answer` in interp.py.
+pub fn clean_answer(text: &str, limit: usize) -> String {
+    let kept: String = text
+        .chars()
+        .filter(|c| {
+            let u = *c as u32;
+            !c.is_control() && !((0x200B..0x2010).contains(&u) || (0x202A..0x202F).contains(&u) || (0x2060..0x2065).contains(&u) || (0x2066..0x206A).contains(&u) || u == 0xFEFF)
+        })
+        .collect();
+    kept.trim().chars().take(limit).collect()
 }

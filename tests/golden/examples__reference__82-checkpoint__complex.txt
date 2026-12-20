@@ -1,0 +1,5 @@
+--- gamble (tick 1) ---
+A merchant offers a bet.
+  > Bet everything
+You lose it all.
+[stop=finished ending='Done' scenes=1]

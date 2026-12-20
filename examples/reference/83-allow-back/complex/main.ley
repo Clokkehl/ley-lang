@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : Back off, checkpoints still saved
+# SHOWS   : With back off, a save still keeps its checkpoints; only the `back` command is refused.
+# WHY     : saves and Back are separate things.
+# =============================================================================
+scene s
+  when true
+  once
+  "You reach the gate."
+  checkpoint("gate")
+  choice
+    "Go in"
+      "Inside."
+    "Walk on"
+      "Outside."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no Back command.
+# Workaround: none needed.

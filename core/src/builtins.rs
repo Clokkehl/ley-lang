@@ -16,7 +16,7 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "clamp", "round", "abs", "floor", "ceil", "sum", "sqrt", "pow", "upper", "lower", "capitalize", "trim", "replace",
     "starts_with", "ends_with", "split", "join", "text", "int", "double", "related", "assert", "type_of", "set", "stack",
     "queue", "deque", "pqueue", "counter", "grid", "who_knows", "tell", "act", "best_action", "scores", "achieve", "achieved",
-    "achievements", "ask", "choose_pronouns", "choose", "sheet", "picked", "picked_number", "achievement_points", "bar", "ln", "log", "next_value", "previous_value", "restart_game", "ask_number",
+    "achievements", "ask", "choose_pronouns", "choose", "sheet", "picked", "picked_number", "achievement_points", "bar", "ln", "log", "next_value", "previous_value", "restart_game", "ask_number", "checkpoint",
 ];
 
 pub fn is_builtin(n: &str) -> bool {
@@ -514,6 +514,17 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
                     }
                 }
                 g.say(format!("  Please type a whole number from {} to {}.", lo, hi))?;
+            }
+        }
+        "checkpoint" => {
+            match a.first() {
+                Some(Value::Str(s)) if a.len() == 1 && !s.is_empty() => {
+                    let s = s.to_string();
+                    g.checkpoints.retain(|c| c.0 != s);
+                    g.checkpoints.push((s, g.choice_log.len(), g.answers_log.len()));
+                    Ok(Value::None)
+                }
+                _ => err("`checkpoint(\"name\")` takes the name of the point; the player can go back to it with `back NAME`", line),
             }
         }
         "restart_game" => {

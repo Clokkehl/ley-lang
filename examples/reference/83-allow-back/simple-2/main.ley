@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : The default is on
+# SHOWS   : Without the setting, `back` works.
+# WHY     : friendly play by default.
+# =============================================================================
+scene s
+  when true
+  once
+  "You reach the gate."
+  choice
+    "Go in"
+      "Inside."
+    "Walk on"
+      "Outside."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no Back command.
+# Workaround: none needed.

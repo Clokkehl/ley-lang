@@ -1,0 +1,18 @@
+# =============================================================================
+# ELEMENT : Same name again
+# SHOWS   : Calling `checkpoint` again with the same name moves that point forward.
+# WHY     : a loop where the latest visit is the one that counts.
+# =============================================================================
+scene s
+  when true
+  once
+  repeat 2 times
+    checkpoint("round")
+    "A round passes."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no named rewind points in ChoiceScript.
+# Workaround: none needed; the player uses Save and Restore.

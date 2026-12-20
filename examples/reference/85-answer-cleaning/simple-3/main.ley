@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : Control characters removed
+# SHOWS   : Terminal escape codes, backspaces and invisible direction marks are dropped from typed answers.
+# WHY     : a name cannot recolour or scramble the screen.
+# =============================================================================
+scene s
+  when true
+  once
+  let who = ask("Your name?", ["Sam"])
+  "Hello, {who}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript runs in a browser, where this is not a problem.
+# Workaround: none needed.

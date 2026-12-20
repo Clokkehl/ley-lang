@@ -62,7 +62,7 @@ This is the point of the exercise. `ley test` found real problems within minutes
 - `import` is parsed but not run.
 - `sort(by=...)`, `import`, and `sequence` blocks are parsed but only lightly exercised.
 - Types are read but **not checked**; only ranges are enforced. The type checker is a separate job.
-- Saves are replay files (seed + choices); there are no snapshots yet, and no save migrations. No `ley build-rules`.
+- Saves are replay files (seed + choices + option texts); they migrate by option text (`[renamed]`), and there are no full-state snapshots. No `ley build-rules`.
 - The graph is an approximation: it matches fields by name (`.hunger`), not by which character, so two characters with the same field name look linked.
 - `ley test` uses a random player. A smarter player (greedy, or "try every option once") would find more.
 

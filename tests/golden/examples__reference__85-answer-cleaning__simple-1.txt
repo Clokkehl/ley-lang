@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Your name?
+  > A very lon
+Hello, A very lon.
+[stop=finished ending='Done' scenes=1]

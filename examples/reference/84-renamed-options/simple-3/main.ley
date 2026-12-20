@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : No renames needed
+# SHOWS   : Options that never changed need no entry; saves also match by their text, not their position.
+# WHY     : adding an option in the middle without breaking saves.
+# =============================================================================
+scene s
+  when true
+  once
+  "A door."
+  choice
+    "Open the door"
+      "It creaks."
+    "Leave"
+      "You go."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript saves record positions.
+# Workaround: none.

@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : Empty after cleaning
+# SHOWS   : If cleaning leaves nothing, the first sample is used, so a name is never empty.
+# WHY     : stories that print the name in many places.
+# =============================================================================
+scene s
+  when true
+  once
+  let who = ask("Your name?", ["Sam"])
+  "Hello, {who}. Goodbye, {who}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript keeps whatever was typed.
+# Workaround: `*if name = ""` then `*set name "Sam"`.

@@ -1,0 +1,18 @@
+# =============================================================================
+# ELEMENT : Answers are only text
+# SHOWS   : A typed answer is only ever text: it is never run and never read as a template, so a name like `{gold}` is printed as typed.
+# WHY     : a player cannot slip code into a name.
+# =============================================================================
+scene s
+  when true
+  once
+  let who = ask("Your name?", ["Sam"])
+  "Hello, {who}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *input_text name
+# Hello, ${name}.
+# *comment ChoiceScript also prints the typed text as it is.

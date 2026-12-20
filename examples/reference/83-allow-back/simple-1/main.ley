@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : `allow_back = false`
+# SHOWS   : Under [project], `allow_back = false` stops the player typing `back`.
+# WHY     : a game where choices must stick, like a roguelike.
+# =============================================================================
+scene s
+  when true
+  once
+  "You reach the gate."
+  choice
+    "Go in"
+      "Inside."
+    "Walk on"
+      "Outside."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no Back command, so its games are always like this.
+# Workaround: none needed.

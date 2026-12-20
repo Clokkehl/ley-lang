@@ -56,16 +56,24 @@ fn real_main() -> i32 {
     };
     let mut replay: Vec<usize> = vec![];
     let mut replay_answers: Vec<String> = vec![];
+    let mut replay_picks: Vec<String> = vec![];
+    let mut migrate = false;
     if let Some(path) = &load_from {
+        let slot = if !std::path::Path::new(path).exists() { ley_core::save::slot_path(project, path).ok() } else { None };
+        let path = slot.as_ref().unwrap_or(path);
         let data = match ley_core::save::read_save(path) {
             Ok(d) => d,
             Err(e) => { eprintln!("error: {}", e); return 2; }
         };
         if data.program != ley_core::save::program_fingerprint(project) && !force_load {
-            eprintln!("error: the game has changed since this save was made, so replaying it could go somewhere else. Use --force-load to try anyway.");
-            return 2;
+            if data.picks.is_empty() && !data.choices.is_empty() {
+                eprintln!("error: the game has changed since this save was made, so replaying it could go somewhere else. Use --force-load to try anyway.");
+                return 2;
+            }
+            migrate = true;
         }
         seed = Some(data.seed);
+        replay_picks = data.picks;
         replay = data.choices;
         replay_answers = data.answers;
         play = true;
@@ -96,7 +104,7 @@ fn real_main() -> i32 {
             Err(e) => { eprintln!("error: {}", e); return 2; }
         };
         if play {
-            g.chooser = Chooser::Interactive { project: project.clone(), seed: seed_used, replay: replay.clone(), idx: 0, recap: false };
+            g.chooser = Chooser::Interactive { project: project.clone(), seed: seed_used, replay: replay.clone(), picks: replay_picks.clone(), migrate, idx: 0, recap: false };
         } else if let Some(c) = &choices {
             g.chooser = Chooser::Scripted(c.split(',').filter_map(|x| x.trim().parse().ok()).collect(), 0);
         }
@@ -107,7 +115,7 @@ fn real_main() -> i32 {
         g.echo = !transcript && replay.is_empty();
         let r = g.run();
         if let Some(path) = &save_to {
-            match ley_core::save::write_save(path, project, seed_used, &g.choice_log, &g.answers_log, g.tick_no, g.scene_count, &g.ending) {
+            match ley_core::save::write_save(path, project, seed_used, &g.choice_log, &g.answers_log, &g.pick_log, &g.checkpoints, g.tick_no, g.scene_count, &g.ending) {
                 Ok(()) => println!("[save written to {}]", path),
                 Err(e) => eprintln!("error: {}", e),
             }
@@ -117,7 +125,16 @@ fn real_main() -> i32 {
                 let _ = std::fs::write(f, g.unlocked.join("\n") + "\n");
             }
         }
-        if !play || !replay.is_empty() || transcript || r.is_err() {
+        if let Some(rl) = g.reload.take() {
+            println!("\n[going back: replaying {} choices]\n", rl.choices.len());
+            replay = rl.choices;
+            replay_picks = rl.picks;
+            migrate = rl.migrate;
+            replay_answers = rl.answers;
+            kept = g.unlocked.clone();
+            continue;
+        }
+        if !play || load_from.is_some() || transcript || r.is_err() {
             break (g, r);
         }
         if g.restart && g.choice_log.is_empty() && g.answers_log.is_empty() {

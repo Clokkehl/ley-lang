@@ -102,6 +102,10 @@ Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.gi
 - The player character: `player Kind` (an instance always named `player`); `sheet()`, `ley run --sheet`, and the `stats` command at the play prompt.
 - `ask`, `choose_pronouns`, `sort(by=, reverse=)`, dotted `call alias.scene`.
 
+## Typed input is data (security rule)
+
+Whatever a player types (`ask`, `ask_number`, `ask_text`, save names, `--answer`) is plain text: never evaluate it, never use it as a template, never use it in a file path. Typed answers go through `clean_answer` (Python `interp.py`, Rust `exec.rs`); save names go through `slot_path` (letters, digits, `-`, `_`). Keep both in step when adding any new way to type.
+
 ## Still open
 
 Range clamp versus warn (PROTOTYPE-NOTES B); `ley build-rules` is not built (`import`, `ley format` and `ley fix` work: `proto/ley_proto/modules.py`, `formatter.py`); copy-on-assign for collections is not implemented.

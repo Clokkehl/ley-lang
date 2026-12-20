@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Chapter one.
+Chapter two.
+[stop=finished ending='Done' scenes=1]

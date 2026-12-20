@@ -595,11 +595,56 @@ def suite_saves():
     s0 = os.path.join(tmp, "s0.json")
     subprocess.run([sys.executable, "-I", ley, "run", proj, "--seed", "1", "--save", s0], capture_output=True, text=True)
     open(os.path.join(proj, "extra.ley"), "w").write("# changed\n")
+    # (a save that carries option texts is migrated instead; one without them, from an older version, is refused)
+    old_style = json.load(open(s0))
+    old_style.pop("picks", None)
+    json.dump(old_style, open(s0, "w"))
     r3 = subprocess.run([sys.executable, "-I", ley, "run", proj, "--load", s0], capture_output=True, text=True)
     n += 1
     if "has changed" not in r3.stderr:
         print("  FAIL a save for a changed game was not refused")
         bad += 1
+    # Back, named slots, checkpoints, migration and answer cleaning: Python and Rust must print the same
+    exe = rust_cli()
+    live = os.path.join(tmp, "live")
+    os.makedirs(live)
+    open(os.path.join(live, "ley.toml"), "w").write('[project]\nname = "live"\nseed = 1\n\n[renamed]\n"Old door" = "New door"\n')
+    open(os.path.join(live, "main.ley"), "w").write(
+        'scene start\n  when true\n  once\n  "You wake."\n  choice\n    "Left path"\n      "Left."\n    "Old door"\n      "Door."\n'
+        '  checkpoint("mid")\n  let who = ask("Name?", ["Sam"])\n  "Hi {who}."\n  choice\n    "Go on"\n      "On."\n    "Stay"\n      "Stay."\n  finish_game "Done"\n')
+    script = "2\nBob\x1b[31m\x07\nsave a\nsave ../evil\nsaves\ncheckpoints\nback\n1\nAl\nback mid\nNed\n1\nn\n"
+    outs = []
+    for cmd in ([sys.executable, "-I", ley, "run", live, "--play"], [exe, "run", live, "--play"] if exe else None):
+        if cmd is None:
+            continue
+        shutil.rmtree(os.path.join(live, ".ley-saves"), ignore_errors=True)
+        r4 = subprocess.run(cmd, input=script, capture_output=True, text=True)
+        outs.append((r4.stdout, open(os.path.join(live, ".ley-saves", "a.leysave")).read() if os.path.exists(os.path.join(live, ".ley-saves", "a.leysave")) else ""))
+    n += 1
+    out0 = outs[0][0]
+    if "\x1b" in out0 or "Hi Bob[31m" not in out0 or "letters, digits" not in out0 or "going back" not in out0 or "saves: a" not in out0 or "checkpoints: mid" not in out0:
+        print("  FAIL prompt commands (back, save NAME, checkpoints, answer cleaning) did not behave")
+        bad += 1
+    if len(outs) == 2:
+        n += 1
+        if outs[0] != outs[1]:
+            print("  FAIL Python and Rust differ on back, save slots and answer cleaning")
+            bad += 1
+    # an edited game: a renamed option follows [renamed]; a removed one stops the replay and hands control to the player
+    saved = os.path.join(live, ".ley-saves", "a.leysave")
+    text = open(os.path.join(live, "main.ley")).read()
+    for label, edit, want in (("renamed", text.replace('"Old door"', '"New door"'), "> New door"),
+                              ("removed", text.replace('"Old door"', '"Window"'), "the option")):
+        open(os.path.join(live, "main.ley"), "w").write(edit)
+        got = []
+        for cmd in ([sys.executable, "-I", ley, "run", live, "--load", saved], [exe, "run", live, "--load", saved] if exe else None):
+            if cmd is None:
+                continue
+            got.append(subprocess.run(cmd, input="1\n1\n", capture_output=True, text=True).stdout)
+        n += 1
+        if want not in got[0] or (len(got) == 2 and got[0] != got[1]):
+            print(f"  FAIL migrating a save after an option was {label}")
+            bad += 1
     shutil.rmtree(tmp)
     return bad, f"{n} save/load checks"
 

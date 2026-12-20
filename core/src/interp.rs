@@ -12,6 +12,8 @@ use std::rc::Rc;
 
 pub enum Sig {
     Err(LeyError),
+    /// the player typed `back` or `load`: stop so the tool can replay up to a chosen point
+    Reload,
     Return(Value),
     Continue,
     Finish,
@@ -112,7 +114,16 @@ pub enum Chooser {
     /// a person at the keyboard: choices to replay first (a loaded save), then numbers typed; `save FILE` writes a save
     /// goal search: forced choices first, then the seeded player; records how many options each choice had
     Search { prefix: Vec<usize>, sizes: Vec<usize>, taken: Vec<usize> },
-    Interactive { project: String, seed: i64, replay: Vec<usize>, idx: usize, recap: bool },
+    Interactive { project: String, seed: i64, replay: Vec<usize>, picks: Vec<String>, migrate: bool, idx: usize, recap: bool },
+}
+
+/// What the tool should replay after `back`, `back NAME` or `load NAME`.
+#[derive(Debug, Clone)]
+pub struct Reload {
+    pub choices: Vec<usize>,
+    pub picks: Vec<String>,
+    pub answers: Vec<String>,
+    pub migrate: bool,
 }
 
 /// Which hub options were declared, offered and chosen; filled in by `ley test --every-option`.
@@ -198,6 +209,10 @@ pub struct Game {
     pub locked: Vec<(String, String)>,
     pub restart: bool,
     pub in_stats: bool,
+    pub pick_log: Vec<String>,
+    pub answer_marks: Vec<usize>,
+    pub checkpoints: Vec<(String, usize, usize)>,
+    pub reload: Option<Reload>,
     pub picked_label: String,
     pub picked_n: i64,
 }
@@ -358,6 +373,10 @@ impl Game {
             locked: vec![],
             restart: false,
             in_stats: false,
+            pick_log: vec![],
+            answer_marks: vec![],
+            checkpoints: vec![],
+            reload: None,
             picked_label: String::new(),
             picked_n: 0,
         };

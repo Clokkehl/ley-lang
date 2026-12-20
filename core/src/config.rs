@@ -131,6 +131,9 @@ pub struct Config {
     pub output_chars: i64,
     pub allow_force: bool,
     pub percent_mode: String,
+    pub allow_back: bool,
+    pub answer_chars: i64,
+    pub renamed: Vec<(String, String)>,
     pub achievements: Vec<(String, String)>,
     pub ach_meta: Vec<(String, String, i64, bool)>,
     pub title: String,
@@ -154,6 +157,9 @@ impl Config {
             output_chars: 5_000_000,
             allow_force: false,
             percent_mode: "plain".to_string(),
+            allow_back: true,
+            answer_chars: 200,
+            renamed: vec![],
             achievements: vec![],
             ach_meta: vec![],
             title: String::new(),
@@ -206,6 +212,19 @@ impl Config {
             for (k, v) in tab {
                 if let Tv::Str(s) = v {
                     c.achievements.push((k.clone(), s.clone()));
+                }
+            }
+        }
+        if let Some(Tv::Bool(b)) = get("project", "allow_back") {
+            c.allow_back = b;
+        }
+        if let Some(i) = int(get("limits", "answer_chars")) {
+            c.answer_chars = i;
+        }
+        if let Some(tab) = t.get("renamed") {
+            for (k, v) in tab {
+                if let Tv::Str(s) = v {
+                    c.renamed.push((k.trim_matches('"').to_string(), s.clone()));
                 }
             }
         }

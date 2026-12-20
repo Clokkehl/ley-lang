@@ -152,8 +152,19 @@ function handle(msg) {
   }
 }
 
+// The Rust binary only plays games (`run`), so it is used for the player terminal when it has been built and the
+// `ley.cli` setting is empty; test, graph, symbols and rename stay on the Python tool.
+function playBase() {
+  const root = workspaceRoot();
+  if (!vscode.workspace.getConfiguration("ley").get("cli") && root) {
+    const rust = path.join(root, "core", "target", "release", process.platform === "win32" ? "ley.exe" : "ley");
+    if (fs.existsSync(rust)) return { cmd: rust, args: [], cwd: root };
+  }
+  return cliBase();
+}
+
 function playInTerminal(project, msg) {
-  const base = cliBase();
+  const base = playBase();
   if (!base) return vscode.window.showErrorMessage("Could not find the ley tool. Set `ley.cli` in settings.");
   const t = vscode.window.createTerminal({ name: "Ley", cwd: base.cwd });
   const quote = (s) => (/[\s"]/.test(s) ? `"${s.replace(/"/g, '\\"')}"` : s);

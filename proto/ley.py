@@ -18,7 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from ley_proto.analysis import build_graph  # noqa: E402
-from ley_proto.interp import Game, load_project, sheet_text, stats_text  # noqa: E402
+from ley_proto.interp import Game, load_project, sheet_text, stats_text, ReloadSignal  # noqa: E402
 from ley_proto.parser import LeyError  # noqa: E402
 
 
@@ -64,10 +64,31 @@ def write_save(path_out, project, g, seed):
     data = {"ley_save": SAVE_FORMAT, "seed": seed if seed is not None else g.cfg.seed, "choices": list(g.choice_log)}
     if g.answers_log:
         data["answers"] = list(g.answers_log)
+    data["picks"] = list(g.pick_log)
+    if g.checkpoints:
+        data["checkpoints"] = [list(c) for c in g.checkpoints]
     data |= {"program": program_fingerprint(project), "tick": g.tick_no, "scenes": g.scene_count, "ending": g.ending}
     with open(path_out, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
         f.write("\n")
+
+
+SLOT_RE = __import__("re").compile(r"[A-Za-z0-9_-]{1,40}")
+
+
+def slot_path(project, name):
+    """`save castle` keeps the save in the project's `.ley-saves` folder. A slot name is letters, digits, `-` and `_` only,
+    so typing at the game can never write anywhere else. (A file path can be given with `--save` and `--load`.)"""
+    if not SLOT_RE.fullmatch(name):
+        raise LeyError("a save name is letters, digits, `-` and `_` (up to 40), for example `save castle`", 0)
+    root = project if os.path.isdir(project) else os.path.dirname(project) or "."
+    return os.path.join(root, ".ley-saves", name + ".leysave")
+
+
+def list_slots(project):
+    root = project if os.path.isdir(project) else os.path.dirname(project) or "."
+    d = os.path.join(root, ".ley-saves")
+    return sorted(f[:-8] for f in os.listdir(d) if f.endswith(".leysave")) if os.path.isdir(d) else []
 
 
 def read_save(path_in):
@@ -92,11 +113,53 @@ def interactive_with_save(project, seed):
                 line = input("> ").strip()
             except EOFError:
                 raise SystemExit(0)
-            if line.startswith("save"):
-                target = line[4:].strip() or "game.leysave"
-                write_save(target, project, game, seed)
-                print(f"  (saved to {target}; load it with --load {target})")
+            if line == "saves":
+                slots = list_slots(project)
+                print("  saves: " + (", ".join(slots) if slots else "(none yet; type `save NAME`)"))
                 continue
+            if line.startswith("save"):
+                name = line[4:].strip() or "game"
+                try:
+                    target = slot_path(project, name)
+                except LeyError as e:
+                    print(f"  ({str(e).split(': ', 1)[-1]})")
+                    continue
+                os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+                write_save(target, project, game, seed)
+                print(f"  (saved to {target}; load it with `load {name}` or --load {target})")
+                continue
+            if line.startswith("load "):
+                try:
+                    target = slot_path(project, line[5:].strip())
+                except LeyError as e:
+                    print(f"  ({str(e).split(': ', 1)[-1]})")
+                    continue
+                if not os.path.exists(target):
+                    print(f"  (there is no save called {line[5:].strip()}; `saves` lists them)")
+                    continue
+                data = read_save(target)
+                raise ReloadSignal(list(data["choices"]), list(data.get("picks", [])), list(data.get("answers", [])), data["program"] != program_fingerprint(project))
+            if line == "checkpoints":
+                print("  checkpoints: " + (", ".join(c[0] for c in game.checkpoints) or "(none yet)"))
+                continue
+            if line == "back" or line.startswith("back "):
+                if not game.cfg.allow_back:
+                    print("  (this game does not allow going back)")
+                    continue
+                want = line[4:].strip()
+                if want:
+                    cp = [c for c in game.checkpoints if c[0] == want]
+                    if not cp:
+                        print(f"  (there is no checkpoint called {want}; `checkpoints` lists them)")
+                        continue
+                    keep, keep_a = cp[-1][1], cp[-1][2]
+                else:
+                    if not game.choice_log:
+                        print("  (nothing to go back to yet)")
+                        continue
+                    keep = len(game.choice_log) - 1
+                    keep_a = game.answer_marks[keep]
+                raise ReloadSignal(game.choice_log[:keep], game.pick_log[:keep], game.answers_log[:keep_a])
             if line == "quit":
                 raise SystemExit(0)
             if line in ("stats", "sheet", "inventory"):
@@ -109,7 +172,7 @@ def interactive_with_save(project, seed):
                     return k - 1
             except ValueError:
                 pass
-            print("  Please type one of the numbers (or `stats`, `save FILE`, or `quit`).")
+            print("  Please type one of the numbers (or `stats`, `back`, `save NAME`, `load NAME`, or `quit`).")
     return pick
 
 
@@ -119,33 +182,51 @@ def interactive(texts, game):
 
 def cmd_run(a):
     seed = a.seed
-    replay, replay_answers = [], []
+    replay, replay_answers, replay_picks, migrate = [], [], [], False
     if a.load:
-        data = read_save(a.load)
+        load_path = a.load if os.path.exists(a.load) or not SLOT_RE.fullmatch(a.load) else slot_path(a.project, a.load)
+        data = read_save(load_path)
         if data["program"] != program_fingerprint(a.project) and not a.force_load:
-            raise LeyError("the game has changed since this save was made, so replaying it could go somewhere else. "
-                           "Use --force-load to try anyway.", 0)
+            if "picks" not in data:
+                raise LeyError("the game has changed since this save was made, so replaying it could go somewhere else. "
+                               "Use --force-load to try anyway.", 0)
+            migrate = True
         seed = data["seed"]
         replay = list(data["choices"])
+        replay_picks = list(data.get("picks", []))
         replay_answers = list(data.get("answers", []))
         a.play = True
     live = interactive_with_save(a.project, seed) if a.play else None
     fixed = scripted([int(x) for x in a.choices.split(",")]) if a.choices else None
     base = live or fixed or (lambda t, g_: g_.rngs["player"].randrange(len(t)))
-    state = {"left": list(replay), "resume": False}
+    state = {"left": list(replay), "picks": list(replay_picks), "n": len(replay), "migrate": migrate, "resume": False}
+    renamed = {}
 
     def recap(g_):
         g_.echo = print
         start = max([i for i, l in enumerate(g_.out) if l.startswith("--- ")] or [0])
-        print(f"[resumed at {g_.cfg.tick_name} {g_.tick_no}, after {len(replay)} choices]")
+        print(f"[resumed at {g_.cfg.tick_name} {g_.tick_no}, after {state['n']} choices]")
         for l in g_.out[start:]:
             print(l)
 
     def chooser(texts, game):
         if state["left"]:
             k = state["left"].pop(0)
-            state["resume"] = not state["left"]
-            return min(max(k - 1, 0), len(texts) - 1)
+            want = state["picks"].pop(0) if state["picks"] else None
+            if state["migrate"] and want is not None:
+                want = game.cfg.renamed.get(want, want)
+                if want in texts:
+                    k = texts.index(want) + 1
+                else:
+                    print(f"[the game has changed: the option \"{want}\" is gone, so the replay stops here and you play on from this point]")
+                    state["left"].clear()
+                    state["picks"].clear()
+                    state["n"] = len(game.choice_log)
+                    state["resume"] = True
+                    k = None
+            if k is not None:
+                state["resume"] = not state["left"]
+                return min(max(k - 1, 0), len(texts) - 1)
         if state["resume"]:
             state["resume"] = False
             recap(game)
@@ -156,12 +237,20 @@ def cmd_run(a):
     if ach_file and os.path.exists(ach_file):
         kept = [l.strip() for l in open(ach_file, encoding="utf-8") if l.strip()]
     while True:
-        g = make_game(a.project, seed, chooser, echo=None if replay else print)
+        g = make_game(a.project, seed, chooser, echo=None if state["left"] else print)
         g.answer_queue = replay_answers + list(a.answer)
         g.live_ask = bool(a.play)
         g.unlocked = list(kept)
         try:
             g.run()
+        except ReloadSignal as sig:
+            print(f"\n[going back: replaying {len(sig.choices)} choices]\n")
+            state.update(left=list(sig.choices), picks=list(sig.picks), n=len(sig.choices), migrate=sig.migrate, resume=False)
+            replay = list(sig.choices)
+            replay_answers = list(sig.answers)
+            if not replay:
+                state["resume"] = False
+            continue
         finally:
             if a.save:
                 write_save(a.save, a.project, g, seed)
@@ -169,7 +258,7 @@ def cmd_run(a):
         if ach_file and g.unlocked:
             with open(ach_file, "w", encoding="utf-8") as f:
                 f.write("\n".join(g.unlocked) + "\n")
-        if not a.play or replay:
+        if not a.play or a.load:
             break
         if g.restart and not g.choice_log and not g.answers_log:
             print("\n[the game restarted before the player chose anything, so it stops here]")

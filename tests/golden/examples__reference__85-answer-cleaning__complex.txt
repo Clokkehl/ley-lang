@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Your name?
+  > Sam
+Hello, Sam. Goodbye, Sam.
+[stop=finished ending='Done' scenes=1]

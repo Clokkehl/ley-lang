@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : Explicitly on
+# SHOWS   : `allow_back = true` says the same as leaving it out.
+# WHY     : spelling the choice out for the next author.
+# =============================================================================
+scene s
+  when true
+  once
+  "You reach the gate."
+  checkpoint("gate")
+  choice
+    "Go in"
+      "Inside."
+    "Walk on"
+      "Outside."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no Back command.
+# Workaround: none needed.

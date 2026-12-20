@@ -1,0 +1,19 @@
+# =============================================================================
+# ELEMENT : Several checkpoints
+# SHOWS   : Each name is its own point; `checkpoints` at the prompt lists them.
+# WHY     : chapters the player can jump back to.
+# =============================================================================
+scene s
+  when true
+  once
+  checkpoint("start")
+  "Chapter one."
+  checkpoint("middle")
+  "Chapter two."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no named rewind points in ChoiceScript.
+# Workaround: `*label chapter_two` marks a place to `*goto`, without undoing anything.

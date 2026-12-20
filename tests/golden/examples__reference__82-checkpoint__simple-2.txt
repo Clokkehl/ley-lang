@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+A round passes.
+A round passes.
+[stop=finished ending='Done' scenes=1]

@@ -131,3 +131,7 @@ Apache 2.0. See [LICENSE](LICENSE).
 
 `ley symbols PROJECT` lists every global variable (type, start value, reads, changes, where it is declared, and warnings such as "never used").
 `ley rename PROJECT OLD NEW --dry-run` shows a project-wide rename; without `--dry-run` it makes it. It refuses when the name is also a field, scene or `let`, because it could not tell which you mean. In VS Code, press F2 on a variable, or use the Variables tab of the Ley panel.
+
+## Saving, going back and checkpoints
+
+At any choice you can type `save castle`, `load castle`, `saves`, `back` (undo the last choice), `checkpoints` and `back NAME`. Authors mark safe points with `checkpoint("name")`, and can switch `back` off with `allow_back = false` under `[project]`. Saves are kept in `.ley-saves/` and survive edits to the story: options are matched by their text, and `[renamed]` in `ley.toml` maps old text to new text. Whatever a player types is treated as plain text only, never as code.
