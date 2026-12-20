@@ -1,0 +1,18 @@
+# =============================================================================
+# ELEMENT : `pause`
+# SHOWS   : `pause` shows a Next button and waits. It is a one-option `choice`, so replays and tests treat it as a normal pick.
+# WHY     : a page break the reader taps through.
+# =============================================================================
+scene s
+  when true
+  once
+  "First page."
+  pause
+  "Second page."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *page_break
+# Second page.

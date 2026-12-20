@@ -1,0 +1,6 @@
+--- gate (tick 1) ---
+The guard blocks the road.
+  > Threaten him
+He flinches. Mood -3.
+Picked threaten, option 1. Mood -3.
+[stop=finished ending='Through' scenes=1]

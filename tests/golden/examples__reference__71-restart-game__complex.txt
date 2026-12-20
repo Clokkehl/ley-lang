@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+  > Win
+[stop=finished ending='Won' scenes=1]

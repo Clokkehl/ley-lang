@@ -1,0 +1,5 @@
+--- fork (tick 1) ---
+  > A
+a
+Option number 1.
+[stop=finished ending='Done' scenes=1]

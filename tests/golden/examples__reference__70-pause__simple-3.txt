@@ -1,0 +1,8 @@
+--- s (tick 1) ---
+Page 1.
+  > Next
+Page 2.
+  > Next
+Page 3.
+  > Next
+[stop=finished ending='Done' scenes=1]

@@ -370,6 +370,9 @@ class Game:
         self.answers_log = []          # every answer given so far; saved next to the choices
         self.live_ask = False          # a person is typing: `ask` reads a line
         self.hub_log = None            # set by `ley test --every-option`: which hub options were declared, offered, chosen
+        self.restart = False           # `restart_game()` was called
+        self.picked_label = ""         # label of the option last picked (`picked()`)
+        self.picked_n = 0              # its number in the menu (`picked_number()`)
         self.locked = []               # (text, reason) of the options shown locked at the current hub
         self.sched_seq = 0
         self.temp = []                      # temporary effects (`lasting`, `until`)
@@ -1067,9 +1070,11 @@ class Game:
             if nm not in names:
                 raise LeyError(f"`{fn.name}` has no parameter `{nm}`; {self._hint(nm, names)}", line)
             fr.locals[nm] = v
-        missing = [x for x in names if x not in fr.locals]
-        if missing:
-            raise LeyError(f"`{fn.name}` needs a value for `{missing[0]}`", line)
+        for p in fn.params:
+            if p.name not in fr.locals:
+                if p.default is None:
+                    raise LeyError(f"`{fn.name}` needs a value for `{p.name}`", line)
+                fr.locals[p.name] = self.eval(p.default, fr)
         self.depth += 1
         if self.depth > self.cfg.call_depth:
             self.depth = 0
@@ -1515,6 +1520,8 @@ class Game:
             self.hub_log["chosen"].add((o.line, option_label(o.text)))
         if o.once or s.once_each:
             self.used_options.add(e[2])
+        self.picked_label = o.label or ""
+        self.picked_n = k + 1
         self.exec_block(o.body, fr)
 
     @staticmethod
@@ -1533,7 +1540,7 @@ class Game:
         self.say("  > " + texts[k])
         return k
 
-    def ask_text(self, prompt, samples):
+    def ask_text(self, prompt, samples, blank=False):
         """Ask the player to type something. A saved or scripted answer is used first; a person at the keyboard is asked;
         otherwise the seeded player picks one of `samples`."""
         self.say(prompt)
@@ -1547,7 +1554,7 @@ class Game:
                     raise SystemExit(0)
                 if text == "quit":
                     raise SystemExit(0)
-                if text:
+                if text or blank:
                     break
                 print("  Please type something.")
         else:
@@ -1568,9 +1575,11 @@ class Game:
             if nm not in names:
                 raise LeyError(f"scene `{scene.name}` has no parameter `{nm}`; {self._hint(nm, names)}", line)
             fr.locals[nm] = v
-        for nm in names:
-            if nm not in fr.locals:
-                raise LeyError(f"scene `{scene.name}` needs a value for `{nm}`", line)
+        for p in scene.params:
+            if p.name not in fr.locals:
+                if p.default is None:
+                    raise LeyError(f"scene `{scene.name}` needs a value for `{p.name}`", line)
+                fr.locals[p.name] = self.eval(p.default, fr)
         if scene.takes is None:
             if not self.in_call:
                 self.cost += 1          # only scenes the director picks cost a tick by default
@@ -2445,6 +2454,27 @@ def sheet_text(g, o):
     return "\n".join(lines)
 
 
+def b_restart_game(g, a, k, line):
+    if a:
+        raise LeyError("`restart_game()` takes nothing; it ends this run and, when a person is playing, starts the story again from the top", line)
+    g.restart = True
+    g.ending = "(restart)"
+    g.finished = True
+    raise FinishSignal()
+
+
+def b_picked(g, a, k, line):
+    if a:
+        raise LeyError("`picked()` takes nothing; it gives the label (`\"text\" as label`) of the option the player last picked, or \"\" if it had none", line)
+    return g.picked_label
+
+
+def b_picked_number(g, a, k, line):
+    if a:
+        raise LeyError("`picked_number()` takes nothing; it gives the position (1, 2, 3...) of the option the player last picked", line)
+    return g.picked_n
+
+
 def b_sheet(g, a, k, line):
     if len(a) > 1:
         raise LeyError("`sheet(who)` takes one character; with nothing in the brackets it shows the player", line)
@@ -2465,7 +2495,25 @@ def b_ask(g, a, k, line):
         if not isinstance(a[1], list) or not a[1] or not all(isinstance(x, str) and x for x in a[1]):
             raise LeyError("the second part of `ask` is a list of sample answers (text), for automatic players", line)
         samples = a[1]
-    return g.ask_text(a[0], samples)
+    return g.ask_text(a[0], samples, bool(k.get("allow_blank", False)))
+
+
+def b_ask_number(g, a, k, line):
+    if len(a) != 3 or not isinstance(a[0], str) or not all(isinstance(x, int) and not isinstance(x, bool) for x in a[1:]):
+        raise LeyError("`ask_number(\"question\", lowest, highest)` takes the question and the two whole numbers the answer must lie between", line)
+    q, lo, hi = a
+    if lo > hi:
+        raise LeyError(f"`ask_number`: the lowest number ({lo}) is above the highest ({hi})", line)
+    samples = [str(lo), str((lo + hi) // 2), str(hi)]
+    while True:
+        text = g.ask_text(q, samples)
+        try:
+            n = int(text)
+        except ValueError:
+            n = None
+        if n is not None and lo <= n <= hi:
+            return n
+        g.say(f"  Please type a whole number from {lo} to {hi}.")
 
 
 def _pronouns_ok(text):
@@ -2507,7 +2555,7 @@ def b_choose_pronouns(g, a, k, line):
 
 
 BUILTINS = {
-    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "choose_pronouns": b_choose_pronouns,
+    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "picked": b_picked, "restart_game": b_restart_game, "ask_number": b_ask_number, "picked_number": b_picked_number, "choose_pronouns": b_choose_pronouns,
     "who_knows": b_who_knows, "tell": b_tell, "act": b_act, "best_action": b_best_action, "scores": b_scores,
     "achieve": b_achieve, "achieved": b_achieved, "achievements": b_achievements,
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,

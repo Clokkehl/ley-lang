@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : `ask_number(question, lowest, highest)`
+# SHOWS   : Asks until the player types a whole number inside the range.
+# WHY     : ages, counts, amounts.
+# =============================================================================
+scene s
+  when true
+  once
+  let age = ask_number("How old are you?", 5, 99)
+  "You are {age}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *input_number age 5 99

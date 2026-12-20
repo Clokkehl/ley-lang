@@ -1,0 +1,20 @@
+# =============================================================================
+# ELEMENT : `"text" as label`
+# SHOWS   : A label gives an option a stable id that survives rewording and reordering.
+# WHY     : code that names the choice, not its position.
+# =============================================================================
+scene fork
+  when true
+  once
+  choice
+    "Go left" as left
+      "Left."
+    "Go right" as right
+      "Right."
+  "You chose {picked()}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript options are unnamed; authors *set a flag by hand inside each option.

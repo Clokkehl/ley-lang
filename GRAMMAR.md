@@ -173,7 +173,7 @@ change        = target ("=" | "+=" | "-=" | "*=" | "/=") expr NEWLINE
 
 ```
 block         = NEWLINE INDENT statement+ DEDENT
-statement     = narration | assignment | call_stmt | fire_stmt | return_stmt
+statement     = narration | assignment | pause_stmt | call_stmt | fire_stmt | return_stmt
               | continue_stmt | finish_stmt | force_stmt | takes | if_stmt
               | unless_stmt | for_stmt | repeat_stmt | while_stmt | stop_stmt | skip_stmt
               | after_stmt | gain_stmt | todo_stmt
@@ -186,6 +186,8 @@ duration      = "lasting" INT NAME | "until" expr
 target        = NAME ("." NAME | "[" expr "]")*
 assign_op     = "=" | "+=" | "-=" | "*=" | "/="
 call_stmt     = "call" NAME args? NEWLINE
+pause_stmt    = "pause" TEXT? NEWLINE     # a one-option choice; the button says "Next" unless you give text
+param         = NAME (":" type)? ("=" expr)?      # defaults go last
 fire_stmt     = "fire" NAME args? ("after" INT NAME | "at" NAME sum)? NEWLINE
 after_stmt    = "after" INT NAME block
 unless_stmt   = "unless" expr block ("else" block)?
@@ -216,7 +218,7 @@ else_arm      = "else" block
 first_time_stmt = "first_time" block ("else" block)?
 hub_stmt      = ("hub" ["once" "each"] | "choice") NEWLINE INDENT hub_option+ else_option? DEDENT
 else_option   = "else" block          # runs only when no option can be picked; must be last
-hub_option    = TEXT (("if" | "unless") expr)? ("needs" expr)? ("once" ["greyed"])? block
+hub_option    = TEXT ("as" NAME)? (("if" | "unless") expr)? ("needs" expr)? ("once" ["greyed"])? block
               | "for" "each" NAME ("," NAME)* "in" expr ("where" expr)? NEWLINE INDENT hub_option+ DEDENT
 ```
 

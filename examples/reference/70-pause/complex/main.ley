@@ -1,0 +1,20 @@
+# =============================================================================
+# ELEMENT : `pause` between story beats
+# SHOWS   : A longer scene with pauses; automatic players pick the only button.
+# WHY     : pacing.
+# =============================================================================
+scene s
+  when true
+  once
+  "The storm builds."
+  pause "Wait"
+  "Rain starts."
+  pause "Run"
+  "You reach the barn."
+  finish_game "Safe"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *page_break Wait
+# *page_break Run

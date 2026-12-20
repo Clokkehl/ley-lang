@@ -1,0 +1,4 @@
+--- start (tick 1) ---
+You charm. Loud: false.
+You threaten. Loud: true.
+[stop=finished ending='Done' scenes=1]

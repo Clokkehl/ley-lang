@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : `pause "Button text"`
+# SHOWS   : Give the button your own words.
+# WHY     : a button that says what happens.
+# =============================================================================
+scene s
+  when true
+  once
+  "The door creaks."
+  pause "Step inside"
+  "It is dark."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *page_break Step inside

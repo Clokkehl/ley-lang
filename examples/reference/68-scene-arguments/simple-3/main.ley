@@ -1,0 +1,20 @@
+# =============================================================================
+# ELEMENT : Default values
+# SHOWS   : `scene talk(approach, loud = false)`: a parameter with `= value` may be left out. Parameters with defaults go last. Works for `fn` too.
+# WHY     : optional extras without a second scene.
+# =============================================================================
+scene start
+  when true
+  once
+  call talk("charm")
+  call talk("threaten", loud=true)
+  finish_game "Done"
+
+scene talk(approach, loud = false)
+  "You {approach}. Loud: {loud}."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no default parameters; a missing *params value is an error.
+# Workaround: set a *temp before every *gosub, or branch on a flag.

@@ -375,11 +375,20 @@ impl Parser {
 
     fn params(&mut self) -> R {
         self.expect_op("(")?;
+        let mut seen_default = false;
         while !self.is_op(")") {
+            let pname = self.val(0).to_string();
             self.ident()?;
             if self.is_op(":") {
                 self.next();
                 self.type_()?;
+            }
+            if self.is_op("=") {
+                self.next();
+                self.expr()?;
+                seen_default = true;
+            } else if seen_default {
+                return self.fail(format!("`{}` has no default, but the parameter before it has one; put the parameters with defaults last", pname));
             }
             if self.is_op(",") {
                 self.next();
@@ -748,6 +757,15 @@ impl Parser {
                 self.next();
                 return self.newline();
             }
+            "pause" => {
+                self.next();
+                if self.kind(0) == Kind::Text {
+                    let t = self.val(0).to_string();
+                    self.text(&t)?;
+                    self.next();
+                }
+                return self.newline();
+            }
             "finish_game" => {
                 self.next();
                 if self.kind(0) == Kind::Text {
@@ -963,6 +981,10 @@ impl Parser {
         let t = self.val(0).to_string();
         self.text(&t)?;
         self.next();
+        if self.is_kw("as") {
+            self.next();
+            self.ident()?;
+        }
         if self.is_kw("if") || self.is_kw("unless") {
             self.next();
             self.expr()?;

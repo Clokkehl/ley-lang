@@ -1,0 +1,6 @@
+--- market (tick 1) ---
+  > Buy fruit
+You buy fruit.
+That was fruit.
+  > Leave
+[stop=finished ending='Done' scenes=1]

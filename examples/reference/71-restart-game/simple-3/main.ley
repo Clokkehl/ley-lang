@@ -1,0 +1,18 @@
+# =============================================================================
+# ELEMENT : Everything resets
+# SHOWS   : A restart builds a brand-new game: variables, time and seeded random streams all start again.
+# WHY     : no half-reset states.
+# =============================================================================
+n = 0
+
+scene s
+  when true
+  once
+  n += 1
+  "n is {n}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript `*restart` shows a button and keeps nothing; Ley keeps achievements only.

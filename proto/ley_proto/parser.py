@@ -435,10 +435,16 @@ class Parser:
         self.expect_op("(")
         out = []
         while not self.is_op(")"):
-            out.append(A.Param(self.ident()))
+            prm = A.Param(self.ident())
+            out.append(prm)
             if self.is_op(":"):
                 self.next()
                 self.type()
+            if self.is_op("="):
+                self.next()
+                prm.default = self.expr()
+            elif out[:-1] and out[-2].default is not None:
+                self.fail(f"`{prm.name}` has no default, but the parameter before it has one; put the parameters with defaults last")
             if self.is_op(","):
                 self.next()
             elif not self.is_op(")"):
@@ -814,6 +820,13 @@ class Parser:
             self.next()
             self.newline()
             return A.Continue(line)
+        if v == "pause":
+            self.next()
+            raw, pln = "Next", line
+            if self.kind() == "TEXT":
+                _, raw, pln = self.next()
+            self.newline()
+            return A.Hub([A.HubOption(make_text(raw, pln), None, [], pln)], line, False, False)
         if v == "finish_game":
             self.next()
             txt = None
@@ -1030,6 +1043,10 @@ class Parser:
         if self.kind() != "TEXT":
             self.fail(f"a hub option starts with quoted text or `for each`, found {self.describe()}")
         _, raw, ln = self.next()
+        label = None
+        if self.is_kw("as"):
+            self.next()
+            label = self.ident()
         guard = None
         if self.is_kw("if"):
             self.next()
@@ -1060,7 +1077,7 @@ class Parser:
         while self.kind() != "DEDENT":
             body.append(self.stmt())
         self.next()
-        return A.HubOption(make_text(raw, ln), guard, body, ln, hint, needs, once, greyed)
+        return A.HubOption(make_text(raw, ln), guard, body, ln, hint, needs, once, greyed, label=label)
 
     # expressions ----------------------------------------------------
     def expr(self):

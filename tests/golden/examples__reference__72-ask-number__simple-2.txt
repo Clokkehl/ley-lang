@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Nickname? (blank to skip)
+  > Bo
+Nick: [Bo].
+[stop=finished ending='Done' scenes=1]

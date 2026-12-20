@@ -1,0 +1,7 @@
+--- s (tick 1) ---
+The storm builds.
+  > Wait
+Rain starts.
+  > Run
+You reach the barn.
+[stop=finished ending='Safe' scenes=1]

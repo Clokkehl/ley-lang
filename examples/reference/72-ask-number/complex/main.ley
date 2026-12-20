@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : Using the number
+# SHOWS   : Use the number in the story.
+# WHY     : stats from player input.
+# =============================================================================
+scene s
+  when true
+  once
+  let coins = ask_number("How many coins to bring?", 0, 100)
+  if coins > 50
+    "A heavy purse."
+  else
+    "Travelling light."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *input_number coins 0 100
+# *if coins > 50
+#   A heavy purse.

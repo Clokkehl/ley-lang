@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : Restart after an ending
+# SHOWS   : Endings can offer a restart.
+# WHY     : replayable stories.
+# =============================================================================
+runs = 0
+
+scene s
+  when true
+  once
+  runs += 1
+  choice
+    "Win" as win
+      finish_game "Won"
+    "Give up" as quit
+      restart_game()
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript restarts from the app's own button; Ley lets the story decide.

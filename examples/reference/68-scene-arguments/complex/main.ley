@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : Passing the choice made into the next scene
+# SHOWS   : Options carry an id with `as`; `picked()` gives it, and `call` hands it on as an argument along with extra values.
+# WHY     : a whole conversation per choice, in its own scene.
+# =============================================================================
+mood = 0
+
+scene gate
+  when true
+  once
+  "The guard blocks the road."
+  choice
+    "Threaten him" as threaten
+      call guard_talk(approach=picked(), weight=3)
+    "Charm him" as charm
+      call guard_talk(approach=picked())
+  "Picked {picked()}, option {picked_number()}. Mood {mood}."
+  finish_game "Through"
+
+scene guard_talk(approach, weight = 1)
+  match approach
+    "threaten"
+      mood -= weight
+      "He flinches. Mood {mood}."
+    else
+      mood += weight
+      "He smiles. Mood {mood}."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript can only pass values by setting global or *temp variables before *gosub_scene,
+# and there is no built-in 'which option was picked'. Workaround: *set choice "threaten" in each option, then *gosub_scene talk.

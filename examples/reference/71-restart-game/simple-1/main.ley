@@ -1,0 +1,15 @@
+# =============================================================================
+# ELEMENT : `restart_game()`
+# SHOWS   : Ends the run with the ending "(restart)"; a person playing starts again from the top.
+# WHY     : a Play again button inside the story.
+# =============================================================================
+scene s
+  when true
+  once
+  "The end."
+  restart_game()
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *restart

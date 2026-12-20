@@ -74,26 +74,56 @@ fn real_main() -> i32 {
         cfg.seed = s;
     }
     let seed_used = cfg.seed;
-    let mut g = match Game::new(cfg, items) {
-        Ok(g) => g,
-        Err(e) => { eprintln!("error: {}", e); return 2; }
-    };
-    if play {
-        g.chooser = Chooser::Interactive { project: project.clone(), seed: seed_used, replay: replay.clone(), idx: 0, recap: false };
-    } else if let Some(c) = choices {
-        g.chooser = Chooser::Scripted(c.split(',').filter_map(|x| x.trim().parse().ok()).collect(), 0);
-    }
-    replay_answers.extend(answers.iter().cloned());
-    g.answer_queue = replay_answers;
-    g.live_ask = play;
-    g.echo = !transcript && replay.is_empty();
-    let r = g.run();
-    if let Some(path) = &save_to {
-        match ley_core::save::write_save(path, project, seed_used, &g.choice_log, &g.answers_log, g.tick_no, g.scene_count, &g.ending) {
-            Ok(()) => println!("[save written to {}]", path),
-            Err(e) => eprintln!("error: {}", e),
+    let mut kept: Vec<String> = vec![];
+    let mut first = Some((cfg, items));
+    let mut replay_answers = replay_answers;
+    let (mut g, r) = loop {
+        let (cfg, items) = match first.take() {
+            Some(x) => x,
+            None => match load_project(project) {
+                Ok((mut c, i)) => { if let Some(s) = seed { c.seed = s; } (c, i) }
+                Err(e) => { eprintln!("error: {}", e); return 2; }
+            },
+        };
+        let mut g = match Game::new(cfg, items) {
+            Ok(g) => g,
+            Err(e) => { eprintln!("error: {}", e); return 2; }
+        };
+        if play {
+            g.chooser = Chooser::Interactive { project: project.clone(), seed: seed_used, replay: replay.clone(), idx: 0, recap: false };
+        } else if let Some(c) = &choices {
+            g.chooser = Chooser::Scripted(c.split(',').filter_map(|x| x.trim().parse().ok()).collect(), 0);
         }
-    }
+        replay_answers.extend(answers.iter().cloned());
+        g.answer_queue = replay_answers.clone();
+        g.unlocked = kept.clone();
+        g.live_ask = play;
+        g.echo = !transcript && replay.is_empty();
+        let r = g.run();
+        if let Some(path) = &save_to {
+            match ley_core::save::write_save(path, project, seed_used, &g.choice_log, &g.answers_log, g.tick_no, g.scene_count, &g.ending) {
+                Ok(()) => println!("[save written to {}]", path),
+                Err(e) => eprintln!("error: {}", e),
+            }
+        }
+        if !play || !replay.is_empty() || transcript || r.is_err() {
+            break (g, r);
+        }
+        if g.restart {
+            println!("\n[restarting]\n");
+        } else {
+            use std::io::{BufRead, Write};
+            print!("\nPlay again? (y/n) ");
+            let _ = std::io::stdout().flush();
+            let mut line = String::new();
+            let n = std::io::stdin().lock().read_line(&mut line).unwrap_or(0);
+            if n == 0 || !matches!(line.trim().to_lowercase().as_str(), "y" | "yes") {
+                break (g, r);
+            }
+        }
+        kept = g.unlocked.clone();
+        replay_answers = vec![];
+    };
     if !replay.is_empty() && !g.echo && r.is_ok() && !transcript {
         // the game ended while the save was still replaying: show where it ended
         let start = g.out.iter().rposition(|l| l.starts_with("--- ")).unwrap_or(0);

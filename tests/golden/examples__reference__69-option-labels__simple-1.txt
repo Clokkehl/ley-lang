@@ -1,0 +1,5 @@
+--- fork (tick 1) ---
+  > Go left
+Left.
+You chose left.
+[stop=finished ending='Done' scenes=1]

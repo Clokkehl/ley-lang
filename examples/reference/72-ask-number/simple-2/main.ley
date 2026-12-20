@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : `ask(..., allow_blank=true)`
+# SHOWS   : With `allow_blank=true` an empty answer is allowed.
+# WHY     : optional fields.
+# =============================================================================
+scene s
+  when true
+  once
+  let nick = ask("Nickname? (blank to skip)", ["Bo"], allow_blank=true)
+  "Nick: [{nick}]."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript *input_text accepts a blank answer only if you check it afterwards.

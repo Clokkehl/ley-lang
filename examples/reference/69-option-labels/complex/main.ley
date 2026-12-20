@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : Labels drive later scenes
+# SHOWS   : The label picked early is remembered in a variable and used later.
+# WHY     : branching on past choices.
+# =============================================================================
+path = ""
+
+scene fork
+  when true
+  once
+  choice
+    "Take the road" as road
+      path = picked()
+    "Take the river" as river
+      path = picked()
+  "You travelled by {path}."
+
+scene arrive
+  when path != ""
+  once
+  match path
+    "road"
+      "Dusty."
+    else
+      "Wet."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *set path "road" in each option, tested later with *if (path = "road").

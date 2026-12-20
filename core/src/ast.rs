@@ -105,6 +105,8 @@ pub struct HubOption {
     pub once: bool,
     /// `once greyed`: after use it stays listed, locked
     pub greyed: bool,
+    /// `"text" as name`: a stable id for the option
+    pub label: Option<String>,
     /// `else`: runs only when no other option can be picked
     pub fallback: bool,
     /// inside `for each NAMES in SOURCE [where C]`: one option per item
@@ -162,6 +164,7 @@ pub struct FieldDecl {
 pub struct FnDecl {
     pub name: String,
     pub params: Vec<String>,
+    pub defaults: Vec<(String, Expr)>,
     pub body: Block,
     pub line: usize,
 }
@@ -240,6 +243,7 @@ pub struct RelationDecl {
 pub struct SceneDecl {
     pub name: String,
     pub params: Vec<String>,
+    pub defaults: Vec<(String, Expr)>,
     pub when: Option<Expr>,
     pub priority: i64,
     pub once: bool,

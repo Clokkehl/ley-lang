@@ -16,7 +16,7 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "clamp", "round", "abs", "floor", "ceil", "sum", "sqrt", "pow", "upper", "lower", "capitalize", "trim", "replace",
     "starts_with", "ends_with", "split", "join", "text", "int", "double", "related", "assert", "type_of", "set", "stack",
     "queue", "deque", "pqueue", "counter", "grid", "who_knows", "tell", "act", "best_action", "scores", "achieve", "achieved",
-    "achievements", "ask", "choose_pronouns", "choose", "sheet",
+    "achievements", "ask", "choose_pronouns", "choose", "sheet", "picked", "picked_number", "restart_game", "ask_number",
 ];
 
 pub fn is_builtin(n: &str) -> bool {
@@ -441,7 +441,8 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
                     None => return err("the second part of `ask` is a list of sample answers (text), for automatic players", line),
                 }
             }
-            Ok(str_v(g.ask_text(&prompt, &samples)?))
+            let blank = matches!(kw(k, "allow_blank"), Some(Value::Bool(true)));
+            Ok(str_v(g.ask_text(&prompt, &samples, blank)?))
         }
         "choose" => {
             let prompt = match a.get(1) {
@@ -487,6 +488,50 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
             let k = g.choose_option(&labels)?;
             Ok(items[k].clone())
         }
+        "ask_number" => {
+            let bad = || err::<Value>("`ask_number(\"question\", lowest, highest)` takes the question and the two whole numbers the answer must lie between", line);
+            if a.len() != 3 {
+                return bad();
+            }
+            let (q, lo, hi) = match (&a[0], &a[1], &a[2]) {
+                (Value::Str(s), Value::Int(lo), Value::Int(hi)) => (s.to_string(), *lo, *hi),
+                _ => return bad(),
+            };
+            if lo > hi {
+                return err(format!("`ask_number`: the lowest number ({}) is above the highest ({})", lo, hi), line);
+            }
+            let samples = vec![lo.to_string(), ((lo + hi).div_euclid(2)).to_string(), hi.to_string()];
+            loop {
+                let text = g.ask_text(&q, &samples, false)?;
+                if let Ok(n) = text.trim().parse::<i64>() {
+                    if n >= lo && n <= hi {
+                        return Ok(Value::Int(n));
+                    }
+                }
+                g.say(format!("  Please type a whole number from {} to {}.", lo, hi))?;
+            }
+        }
+        "restart_game" => {
+            if !a.is_empty() {
+                return err("`restart_game()` takes nothing; it ends this run and, when a person is playing, starts the story again from the top", line);
+            }
+            g.restart = true;
+            g.ending = Some("(restart)".to_string());
+            g.finished = true;
+            Err(Sig::Finish)
+        }
+        "picked" => {
+            if !a.is_empty() {
+                return err("`picked()` takes nothing; it gives the label (`\"text\" as label`) of the option the player last picked, or \"\" if it had none", line);
+            }
+            Ok(Value::Str(g.picked_label.clone().into()))
+        }
+        "picked_number" => {
+            if !a.is_empty() {
+                return err("`picked_number()` takes nothing; it gives the position (1, 2, 3...) of the option the player last picked", line);
+            }
+            Ok(Value::Int(g.picked_n))
+        }
         "sheet" => {
             if a.len() > 1 {
                 return err("`sheet(who)` takes one character; with nothing in the brackets it shows the player", line);
@@ -528,7 +573,7 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
             } else {
                 let mut got = None;
                 for _ in 0..5 {
-                    let t = g.ask_text("Type your pronouns as five forms, like xe/xem/xyr/xyrs/xemself (add /plural if they take plural verbs, like \"they are\").", &["xe/xem/xyr/xyrs/xemself".to_string()])?;
+                    let t = g.ask_text("Type your pronouns as five forms, like xe/xem/xyr/xyrs/xemself (add /plural if they take plural verbs, like \"they are\").", &["xe/xem/xyr/xyrs/xemself".to_string()], false)?;
                     if crate::interp::parse_pronouns(&t, 0).is_ok() {
                         got = Some(t);
                         break;

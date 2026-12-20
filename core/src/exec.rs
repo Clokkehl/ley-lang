@@ -233,8 +233,16 @@ impl Game {
             }
             fr.set(&nm, v);
         }
-        if let Some(m) = names.iter().find(|x| !fr.has(x)) {
-            return err(format!("`{}` needs a value for `{}`", f.name, m), line);
+        for nm in names {
+            if !fr.has(nm) {
+                match f.defaults.iter().find(|(n, _)| n == nm) {
+                    Some((_, e)) => {
+                        let v = self.eval(e, &mut fr)?;
+                        fr.set(nm, v);
+                    }
+                    None => return err(format!("`{}` needs a value for `{}`", f.name, nm), line),
+                }
+            }
         }
         self.depth += 1;
         if self.depth > self.cfg.call_depth {
@@ -602,6 +610,8 @@ impl Game {
         if o.once || once_each {
             self.used_options.insert(key.clone());
         }
+        self.picked_label = o.label.clone().unwrap_or_default();
+        self.picked_n = k as i64 + 1;
         self.exec_block(&o.body, fr)
     }
 
@@ -863,7 +873,7 @@ impl Game {
 
     /// Ask the player to type something. A saved or scripted answer is used first; a person at the keyboard is asked;
     /// otherwise the seeded player picks one of `samples`. Mirror of `ask_text` in interp.py.
-    pub fn ask_text(&mut self, prompt: &str, samples: &[String]) -> X<String> {
+    pub fn ask_text(&mut self, prompt: &str, samples: &[String], blank: bool) -> X<String> {
         self.say(prompt.to_string())?;
         let text = if !self.answer_queue.is_empty() {
             self.answer_queue.remove(0)
@@ -880,7 +890,7 @@ impl Game {
                 if line == "quit" {
                     std::process::exit(0);
                 }
-                if !line.is_empty() {
+                if !line.is_empty() || blank {
                     break line;
                 }
                 println!("  Please type something.");
@@ -970,7 +980,13 @@ impl Game {
         }
         for nm in names {
             if !fr.has(nm) {
-                return err(format!("scene `{}` needs a value for `{}`", scene.name, nm), line);
+                match scene.defaults.iter().find(|(n, _)| n == nm) {
+                    Some((_, e)) => {
+                        let v = self.eval(e, &mut fr)?;
+                        fr.set(nm, v);
+                    }
+                    None => return err(format!("scene `{}` needs a value for `{}`", scene.name, nm), line),
+                }
             }
         }
         match &scene.takes {

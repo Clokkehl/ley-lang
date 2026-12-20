@@ -13,7 +13,7 @@ import sys
 
 RESERVED = {
     "scene", "once", "takes", "finish_game", "rule", "entity", "trait", "is",
-    "has", "requires", "hub", "choice", "call", "return", "continue", "when",
+    "has", "requires", "hub", "choice", "pause", "call", "return", "continue", "when",
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
     "true", "false", "import", "as", "first_time", "relation", "record",
@@ -427,11 +427,18 @@ class Parser:
 
     def params(self):
         self.expect_op("(")
+        seen_default = False
         while not self.is_op(")"):
-            self.ident()
+            pname = self.ident()
             if self.is_op(":"):
                 self.next()
                 self.type()
+            if self.is_op("="):
+                self.next()
+                self.expr()
+                seen_default = True
+            elif seen_default:
+                self.fail(f"`{pname}` has no default, but the parameter before it has one; put the parameters with defaults last")
             if self.is_op(","):
                 self.next()
             elif not self.is_op(")"):
@@ -764,6 +771,12 @@ class Parser:
             return self.block()
         if v == "match":
             return self.match()
+        if v == "pause":
+            self.next()
+            if self.kind() == "TEXT":
+                self.text(self.val())
+                self.next()
+            return self.newline()
         if v in ("hub", "choice"):
             return self.hub()
         if v in RESERVED:
@@ -890,6 +903,9 @@ class Parser:
             self.fail(f"a hub option starts with quoted text or `for each`, found {self.describe()}")
         self.text(self.val())
         self.next()
+        if self.is_kw("as"):
+            self.next()
+            self.ident()
         if self.is_kw("if") or self.is_kw("unless"):
             self.next()
             self.expr()

@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : Automatic players
+# SHOWS   : Test runs answer with the lowest, middle or highest number.
+# WHY     : tests that cover edges.
+# =============================================================================
+scene s
+  when true
+  once
+  let n = ask_number("Pick 1 to 10", 1, 10)
+  "Got {n}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no automatic players that know the range.

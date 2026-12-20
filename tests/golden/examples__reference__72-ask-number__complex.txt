@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+How many coins to bring?
+  > 0
+Travelling light.
+[stop=finished ending='Done' scenes=1]

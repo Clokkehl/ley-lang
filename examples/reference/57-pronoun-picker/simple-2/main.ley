@@ -13,13 +13,13 @@ entity Person
 Person you
   name = "Sam"
 
-picked: text = ""
+chosen_forms: text = ""
 
 scene start
   when true
   once
-  picked = choose_pronouns(you, "How should the guide refer to you?")
-  "The guide sees {you.name} and says: {you.They} {you.have} arrived. Chosen: {picked}."
+  chosen_forms = choose_pronouns(you, "How should the guide refer to you?")
+  "The guide sees {you.name} and says: {you.They} {you.have} arrived. Chosen: {chosen_forms}."
   finish_game "Done"
 
 # -----------------------------------------------------------------------------

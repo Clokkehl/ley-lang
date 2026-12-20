@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Pick 1 to 10
+  > 1
+Got 1.
+[stop=finished ending='Done' scenes=1]

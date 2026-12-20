@@ -195,6 +195,9 @@ pub struct Game {
     pub answers_log: Vec<String>,
     pub live_ask: bool,
     pub locked: Vec<(String, String)>,
+    pub restart: bool,
+    pub picked_label: String,
+    pub picked_n: i64,
 }
 
 pub fn pyrepr_str(s: &str) -> String {
@@ -350,6 +353,9 @@ impl Game {
             answers_log: vec![],
             live_ask: false,
             locked: vec![],
+            restart: false,
+            picked_label: String::new(),
+            picked_n: 0,
         };
         g.build(items).map_err(|s| match s {
             Sig::Err(e) => e,

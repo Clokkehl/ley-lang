@@ -1,0 +1,6 @@
+--- fork (tick 1) ---
+  > Take the road
+You travelled by road.
+--- arrive (tick 2) ---
+Dusty.
+[stop=finished ending='Done' scenes=2]

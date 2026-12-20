@@ -1,0 +1,19 @@
+# =============================================================================
+# ELEMENT : Named arguments
+# SHOWS   : Arguments can be named: `call fight(foe="troll", rounds=3)`. Names make the call readable and let you skip ones that have defaults.
+# WHY     : calls that explain themselves.
+# =============================================================================
+scene start
+  when true
+  once
+  call fight(foe="troll", rounds=3)
+  finish_game "Done"
+
+scene fight(rounds, foe)
+  "{foe} fights for {rounds} rounds."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript passes arguments by position only, in the order given to *gosub.
+# *gosub fight "troll" 3

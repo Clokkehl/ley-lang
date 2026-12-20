@@ -219,6 +219,7 @@ impl<'a> Tx<'a> {
                         needs: o.needs.as_ref().map(|g| self.expr(g)),
                         once: o.once,
                         greyed: o.greyed,
+                        label: o.label.clone(),
                         fallback: o.fallback,
                         each: o.each.as_ref().map(|e| Rc::new(HubEach { names: e.names.clone(), iter: self.expr(&e.iter), wher: e.wher.as_ref().map(|w| self.expr(w)) })),
                     })
@@ -249,7 +250,7 @@ impl<'a> Tx<'a> {
         for p in &f.params {
             self.local(p, 0);
         }
-        Rc::new(FnDecl { name: self.s(&f.name), params: f.params.clone(), body: self.block(&f.body), line: f.line })
+        Rc::new(FnDecl { name: self.s(&f.name), params: f.params.clone(), defaults: f.defaults.iter().map(|(n, e)| (n.clone(), self.expr(e))).collect(), body: self.block(&f.body), line: f.line })
     }
 
     fn trigger(&mut self, t: &Rc<Trigger>) -> Rc<Trigger> {
@@ -328,6 +329,7 @@ impl<'a> Tx<'a> {
                     file: s.file.clone(),
                     name: self.s(&s.name),
                     params: s.params.clone(),
+                    defaults: s.defaults.iter().map(|(n, e)| (n.clone(), self.expr(e))).collect(),
                     when: s.when.as_ref().map(|e| self.expr(e)),
                     priority: s.priority,
                     once: s.once,

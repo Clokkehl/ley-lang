@@ -137,8 +137,9 @@ scene haggle
 # CHOICESCRIPT: `*choice` with `*disable_reuse`; there is no fallback, so the usual workaround is an `*if` before it.
 scene lamp_offer
   choice
-    "Take the spare lamp" once greyed
-      "You take the spare lamp."
+    "Take the spare lamp" as lamp once greyed
+      "You take the spare lamp ({picked()}, option {picked_number()})."
+      pause "Light it"
     "Refuse" if coin > 1000
       "You refuse."
     else

@@ -368,3 +368,16 @@ rich = "Pick up the gold"
 2. Whether a `priority queue` should support changing an item's priority after adding it.
 3. Whether maps may be iterated while being changed (current proposal: no, an error).
 4. A maximum size for collections, to protect the browser and save files from runaway growth (proposal: a project-wide limit in `ley.toml`, high by default).
+
+
+## 13d. Typed numbers, pages, labels, restart
+
+| Function | What it does |
+|---|---|
+| `ask_number("question", lo, hi)` | Asks until the player types a whole number from `lo` to `hi`; returns it. Automatic players answer `lo`, the middle or `hi`. |
+| `ask("question", samples, allow_blank=true)` | Like `ask`, but an empty answer is allowed. |
+| `picked()` | The label (`"text" as label`) of the option last picked, or `""`. |
+| `picked_number()` | The position (1, 2, 3...) of the option last picked. |
+| `restart_game()` | Ends the run with ending `(restart)`; a human player starts again, automatic runs stop. |
+
+`pause` and `pause "Button"` are statements, not functions (see GRAMMAR).

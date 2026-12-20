@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : `pause` in a loop
+# SHOWS   : Each pass of a loop can end with a pause.
+# WHY     : one page per item.
+# =============================================================================
+scene s
+  when true
+  once
+  for each n in [1, 2, 3]
+    "Page {n}."
+    pause
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no loops; write the page and *page_break three times.

@@ -151,15 +151,31 @@ def cmd_run(a):
             recap(game)
         return base(texts, game)
 
-    g = make_game(a.project, seed, chooser, echo=None if replay else print)
-    g.answer_queue = replay_answers + list(a.answer)
-    g.live_ask = bool(a.play)
-    try:
-        g.run()
-    finally:
-        if a.save:
-            write_save(a.save, a.project, g, seed)
-            print(f"[save written to {a.save}]")
+    kept = []
+    while True:
+        g = make_game(a.project, seed, chooser, echo=None if replay else print)
+        g.answer_queue = replay_answers + list(a.answer)
+        g.live_ask = bool(a.play)
+        g.unlocked = list(kept)
+        try:
+            g.run()
+        finally:
+            if a.save:
+                write_save(a.save, a.project, g, seed)
+                print(f"[save written to {a.save}]")
+        if not a.play or replay:
+            break
+        if g.restart:
+            print("\n[restarting]\n")
+        else:
+            try:
+                again = input("\nPlay again? (y/n) ").strip().lower()
+            except EOFError:
+                again = "n"
+            if again not in ("y", "yes"):
+                break
+        kept = list(g.unlocked)       # achievements survive a restart
+        replay_answers = []
     if replay and g.echo is None:
         recap(g)
     print(f"\n[{g.stop}] ending: {g.ending}  ticks: {g.tick_no}  scenes: {g.scene_count}")

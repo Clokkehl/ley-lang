@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+How old are you?
+  > 5
+You are 5.
+[stop=finished ending='Done' scenes=1]

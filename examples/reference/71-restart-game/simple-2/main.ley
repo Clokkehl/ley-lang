@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : `restart_game()` from a menu option
+# SHOWS   : Offer it as an option.
+# WHY     : a choice to start over.
+# =============================================================================
+scene s
+  when true
+  once
+  choice
+    "Start over"
+      restart_game()
+    "Stop here"
+      finish_game "Stopped"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *choice
+#   #Start over
+#     *restart
+#   #Stop here
+#     *finish

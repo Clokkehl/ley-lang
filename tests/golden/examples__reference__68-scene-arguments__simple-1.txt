@@ -1,0 +1,4 @@
+--- start (tick 1) ---
+Hello, Ann!
+Hello, Bo!
+[stop=finished ending='Done' scenes=1]

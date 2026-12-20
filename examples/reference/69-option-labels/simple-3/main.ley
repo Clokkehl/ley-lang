@@ -1,0 +1,19 @@
+# =============================================================================
+# ELEMENT : Labels in a hub
+# SHOWS   : `picked()` works after `hub` options too, so a hub body can share one follow-up.
+# WHY     : one line for every option.
+# =============================================================================
+scene market
+  when true
+  once
+  hub
+    "Buy fruit" as fruit
+      "You buy fruit."
+      "That was {picked()}."
+    "Leave" as leave
+      finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript: set a variable inside each #option and test it after *goto.

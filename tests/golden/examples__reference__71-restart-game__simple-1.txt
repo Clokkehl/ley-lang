@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+The end.
+[stop=finished ending='(restart)' scenes=1]

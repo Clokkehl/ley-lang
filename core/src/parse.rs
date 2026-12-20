@@ -579,23 +579,36 @@ impl Parser {
         let line = self.line();
         self.next();
         let name = self.ident()?;
-        let params = self.params()?;
+        let (params, defaults) = self.params_d()?;
         if self.is_op("->") {
             self.next();
             self.type_()?;
         }
         let body = self.block()?;
-        Ok(FnDecl { name, params, body, line })
+        Ok(FnDecl { name, params, defaults, body, line })
     }
 
     fn params(&mut self) -> R<Vec<String>> {
+        Ok(self.params_d()?.0)
+    }
+
+    fn params_d(&mut self) -> R<(Vec<String>, Vec<(String, Expr)>)> {
         self.expect_op("(")?;
-        let mut out = Vec::new();
+        let mut out: Vec<String> = Vec::new();
+        let mut defaults: Vec<(String, Expr)> = Vec::new();
         while !self.is_op(")") {
-            out.push(self.ident()?);
+            let pname = self.ident()?;
+            out.push(pname.clone());
             if self.is_op(":") {
                 self.next();
                 self.type_()?;
+            }
+            if self.is_op("=") {
+                self.next();
+                let e = self.expr()?;
+                defaults.push((pname, e));
+            } else if !defaults.is_empty() {
+                return self.fail(format!("`{}` has no default, but the parameter before it has one; put the parameters with defaults last", pname));
             }
             if self.is_op(",") {
                 self.next();
@@ -604,7 +617,7 @@ impl Parser {
             }
         }
         self.next();
-        Ok(out)
+        Ok((out, defaults))
     }
 
     fn type_(&mut self) -> R<TypeRef> {
@@ -711,7 +724,7 @@ impl Parser {
         let line = self.line();
         self.next();
         let name = self.ident()?;
-        let params = if self.is_op("(") { self.params()? } else { vec![] };
+        let (params, defaults) = if self.is_op("(") { self.params_d()? } else { (vec![], vec![]) };
         self.newline()?;
         self.expect_kind(Kind::Indent)?;
         let (mut when, mut priority, mut once, mut takes): (Option<Expr>, i64, bool, Option<(i64, String)>) = (None, 0, false, None);
@@ -789,7 +802,7 @@ impl Parser {
             body.push(self.stmt()?);
         }
         self.next();
-        Ok(SceneDecl { name, params, when, priority, once, takes, body: blk(body), line, sequence: None, whenever, on_event, cooldown, chance, tags, file: self.filename.clone() })
+        Ok(SceneDecl { name, params, defaults, when, priority, once, takes, body: blk(body), line, sequence: None, whenever, on_event, cooldown, chance, tags, file: self.filename.clone() })
     }
 
     fn modifier(&mut self) -> R<Item> {
@@ -1156,6 +1169,18 @@ impl Parser {
                 self.newline()?;
                 return Ok(Stmt::Continue);
             }
+            "pause" => {
+                self.next();
+                let (mut raw, mut pln) = ("Next".to_string(), line);
+                if self.kind(0) == Kind::Text {
+                    let t = self.next();
+                    raw = t.val.to_string();
+                    pln = t.line;
+                }
+                self.newline()?;
+                let o = HubOption { text: make_text(&raw, pln)?, guard: None, body: blk(vec![]), hint: None, needs: None, once: false, greyed: false, label: None, fallback: false, each: None };
+                return Ok(Stmt::Hub { options: vec![o], line, repeating: false, once_each: false });
+            }
             "finish_game" => {
                 self.next();
                 let mut txt = None;
@@ -1315,7 +1340,7 @@ impl Parser {
                 if options.is_empty() {
                     return self.fail(format!("`else` needs at least one option above it in the {}", word));
                 }
-                options.push(HubOption { text: make_text("", eline)?, guard: None, body: blk(body), hint: None, needs: None, once: false, greyed: false, fallback: true, each: None });
+                options.push(HubOption { text: make_text("", eline)?, guard: None, body: blk(body), hint: None, needs: None, once: false, greyed: false, label: None, fallback: true, each: None });
                 break;
             }
             if self.is_kw("for") {
@@ -1358,6 +1383,11 @@ impl Parser {
             return self.fail(format!("a hub option starts with quoted text or `for each`, found {}", self.describe()));
         }
         let t = self.next();
+        let mut label = None;
+        if self.is_kw("as") {
+            self.next();
+            label = Some(self.ident()?);
+        }
         let mut guard = None;
         if self.is_kw("if") {
             self.next();
@@ -1395,7 +1425,7 @@ impl Parser {
             body.push(self.stmt()?);
         }
         self.next();
-        Ok(HubOption { text: make_text(&t.val, t.line)?, guard, body: blk(body), hint, needs, once, greyed, fallback: false, each: None })
+        Ok(HubOption { text: make_text(&t.val, t.line)?, guard, body: blk(body), hint, needs, once, greyed, label, fallback: false, each: None })
     }
 
     // ---- expressions

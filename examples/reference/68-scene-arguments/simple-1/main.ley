@@ -1,0 +1,25 @@
+# =============================================================================
+# ELEMENT : Scene parameters and `call` with values
+# SHOWS   : `scene greet(name)` takes a value; `call greet("Ann")` passes it. The value is a local of that scene.
+# WHY     : reuse one scene for many cases.
+# =============================================================================
+scene start
+  when true
+  once
+  call greet("Ann")
+  call greet("Bo")
+  finish_game "Done"
+
+scene greet(name)
+  "Hello, {name}!"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *gosub_scene is the closest: `*gosub_scene scene_name label arg`; inside, the value is named with `*params name`.
+# *temp name "Ann"
+# *gosub greet name
+# *label greet
+# *params who
+# Hello, ${who}!
+# *return
