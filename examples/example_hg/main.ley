@@ -1,0 +1,49 @@
+# =============================================================================
+# example_hg : build a cast at the start, then let the player pick one
+# SHOWS   : a list of 80 names, 12 men and 12 women made with random stats
+#           (`record`, `random_int`, `shuffle`, a list of records), then the
+#           player types a number (1-12), picks Male or Female, and is given
+#           that character.
+# NOTE    : characters are `record`s, not `entity`s, because Ley cannot make
+#           entities while the game is running yet.
+# =============================================================================
+record Person
+  name: text
+  sex: text
+  height: int
+  weight: int
+  strength: int
+  speed: int
+  dexterity: int
+  charisma: int
+
+names: list[text] = ["Alder", "Birch", "Cedar", "Dune", "Ember", "Fern", "Gale", "Heath", "Iris", "Juno", "Kite", "Lark", "Moss", "Nova", "Onyx", "Pike", "Quill", "Reed", "Sage", "Tarn", "Umber", "Vale", "Wren", "Xan", "Yarrow", "Zeph", "Ash", "Briar", "Clay", "Dove", "Elm", "Finch", "Grove", "Hazel", "Ivy", "Jade", "Kelp", "Linden", "Marsh", "Nettle", "Oak", "Pine", "Quartz", "Rowan", "Slate", "Thorn", "Uma", "Vine", "Willow", "Yew", "Zinnia", "Arden", "Basil", "Cove", "Dell", "Eve", "Flint", "Glen", "Hart", "Isle", "Jet", "Knoll", "Loam", "Mica", "Nile", "Opal", "Pearl", "Quin", "Rain", "Sky", "Tide", "Ursa", "Vesper", "Wolf", "Yara", "Zora", "Ayla", "Bram", "Cleo", "Dara"]
+men: list[Person] = []
+women: list[Person] = []
+me: Person = Person("", "", 0, 0, 0, 0, 0, 0)
+
+fn make(name, sex)
+  return Person(name, sex, random_int(155, 195), random_int(50, 100), random_int(1, 10), random_int(1, 10), random_int(1, 10), random_int(1, 10))
+
+scene setup
+  once
+  names.shuffle()
+  for each i in 0..11
+    men.append(make(names[i], "male"))
+    women.append(make(names[i + 12], "female"))
+  continue
+
+scene pick
+  when me.name == ""
+  priority -1
+  let n = ask_number("Pick a number from 1 to 12", 1, 12)
+  let sex = "male"
+  choice
+    "Male"
+      sex = "male"
+    "Female"
+      sex = "female"
+  me = men[n - 1] if sex == "male" else women[n - 1]
+  "You are {me.name}, {me.sex}. Height {me.height} cm, weight {me.weight} kg."
+  "Strength {me.strength}, speed {me.speed}, dexterity {me.dexterity}, charisma {me.charisma}."
+  finish_game "Done"
