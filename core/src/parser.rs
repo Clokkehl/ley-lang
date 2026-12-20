@@ -483,11 +483,23 @@ impl Parser {
         if self.is_op("(") {
             self.params()?;
         }
+        if self.is_kw("always") || self.is_kw("once") {
+            self.next();
+        } else if self.is_kw("when") {
+            self.next();
+            self.expr()?;
+            if self.is_kw("once") {
+                self.next();
+            }
+        }
         self.newline()?;
         self.expect_kind(Kind::Indent)?;
         loop {
             self.check_not_used_as_name()?;
-            if self.is_kw("when") {
+            if self.is_kw("always") {
+                self.next();
+                self.newline()?;
+            } else if self.is_kw("when") {
                 self.next();
                 self.expr()?;
                 self.newline()?;

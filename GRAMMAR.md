@@ -118,8 +118,10 @@ param         = NAME (":" type)?
 ## 4. Scenes
 
 ```
-scene_decl    = "scene" NAME params? NEWLINE INDENT scene_clause* statement* DEDENT
-scene_clause  = "when" expr NEWLINE
+scene_decl    = "scene" NAME params? scene_head? NEWLINE INDENT scene_clause* statement* DEDENT
+scene_head    = "always" | "once" | "when" expr ("once")?     # same words as the clauses, on the scene line
+scene_clause  = "always" NEWLINE
+              | "when" expr NEWLINE
               | "priority" INT NEWLINE
               | "once" NEWLINE
               | "whenever" expr NEWLINE
@@ -134,6 +136,7 @@ takes         = "takes" INT NAME NEWLINE
 sequence_decl = "sequence" NAME NEWLINE INDENT scene_decl+ DEDENT
 ```
 
+- `always` means "eligible every time" and replaces `when true`. A scene whose only trigger is `once` (no `when`, `whenever` or `on event`) is eligible as soon as it can be, one time. Both are the same as `when true` (plus `once`). The head words and the clause lines mean the same thing and can be mixed. `always` together with any other trigger is an error. Inside a `sequence` a bare `once` adds nothing, because the sequence already orders the scenes.
 - Clauses come first, in any order, then the body. Each clause may appear at most once (checked after parsing).
 - `takes 3 ticks` and `takes 2 days`: the `NAME` is a time unit, checked against `ley.toml`. `tick`, `ticks`, and a trailing plural `s` are accepted for every unit.
 - A scene with parameters is run with `call name(args)`.
@@ -338,7 +341,7 @@ The `query` phrases (`scene`, `hub`, `rule`, `entity`, `variable`, `group of boo
 ## 11. Reserved words
 
 ```
-scene once first_time takes finish_game rule entity trait is has requires hub call
+scene once always first_time takes finish_game rule entity trait is has requires hub call
 return continue when priority fn enum force sequence every on event fire
 whenever modifier while
 after unless repeat stop skip todo gain gains lose loses lasting until cooldown where by

@@ -535,25 +535,43 @@ class Parser:
         while self.kind() != "DEDENT":
             if not self.is_kw("scene"):
                 self.fail("only scenes can go inside a sequence")
-            s = self.scene()
+            s = self.scene(in_sequence=True)
             s.sequence = name
             scenes.append(s)
         self.next()
         return scenes
 
-    def scene(self):
+    def scene(self, in_sequence=False):
         line = self.line()
         self.next()
         name = self.ident()
         params = self.params() if self.is_op("(") else []
-        self.newline()
-        self.expect_kind("INDENT")
         when, priority, once, takes = None, 0, False, None
         whenever, on_event = None, None
         cooldown, chance, tags = None, None, []
+        always = False
+        # one-line header: `scene s always`, `scene s once`, `scene s when COND [once]`
+        if self.is_kw("always"):
+            self.next()
+            always = True
+        elif self.is_kw("once"):
+            self.next()
+            once = True
+        elif self.is_kw("when"):
+            self.next()
+            when = self.expr()
+            if self.is_kw("once"):
+                self.next()
+                once = True
+        self.newline()
+        self.expect_kind("INDENT")
         while True:
             self.reserved_as_name()
-            if self.is_kw("when"):
+            if self.is_kw("always"):
+                self.next()
+                always = True
+                self.newline()
+            elif self.is_kw("when"):
                 self.next()
                 when = self.expr()
                 self.newline()
@@ -600,6 +618,11 @@ class Parser:
                 self.newline()
             else:
                 break
+        if always and (when is not None or whenever is not None or on_event):
+            raise LeyError(f"scene `{name}` says `always` but also has its own trigger. Use one or the other", line)
+        # `always`, or a bare `once`, means "eligible as soon as it can be"
+        if not in_sequence and when is None and whenever is None and on_event is None and (always or once):
+            when = A.Bool(True)
         if when is not None and (whenever is not None or on_event):
             raise LeyError(f"scene `{name}` has both `when` and a trigger. A scene is either picked by `when` "
                            f"or started by `whenever` / `on event`, not both", line)

@@ -117,3 +117,6 @@ Whatever a player types (`ask`, `ask_number`, `ask_text`, save names, `--answer`
 ## Still open
 
 Range clamp versus warn (PROTOTYPE-NOTES B); (`import`, `ley format` and `ley fix` work: `proto/ley_proto/modules.py`, `formatter.py`); copy-on-assign for collections is not implemented.
+
+## Scene headers
+`scene s once`, `scene s always`, `scene s when COND [once]` (head on the scene line or as clause lines). `always` and a bare `once` become `when true` in the parser (not inside a `sequence`). All four parsers must keep doing this; `always` is reserved.

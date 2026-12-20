@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : Every scene header form together
+# SHOWS   : `once`, `always`, `when C`, `when C once`, the second-line form, and
+#           a scene that is only called (no header at all).
+# WHY     : the rule is simple: a scene with no trigger and no caller is a
+#           mistake (F001), and anything else is picked by its header.
+# =============================================================================
+lamps = 0
+
+scene wake once
+  priority 10
+  "You wake."
+  continue
+
+scene light always
+  lamps += 1
+  "A lamp is lit."
+  continue
+
+scene dusk when lamps >= 2 once
+  "Dusk falls."
+  call tidy
+  continue
+
+scene late
+  when lamps >= 3
+  once
+  "Late."
+  finish_game "Done"
+
+scene tidy
+  "You tidy up."
+  return
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no triggers; each jump is written by hand.
+# Workaround: put *if lamps >= 2 *goto_scene dusk at the end of the lamp scene.

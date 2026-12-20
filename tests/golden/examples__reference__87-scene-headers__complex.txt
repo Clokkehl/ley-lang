@@ -1,0 +1,14 @@
+--- wake (tick 1) ---
+You wake.
+--- light (tick 2) ---
+A lamp is lit.
+--- light (tick 3) ---
+A lamp is lit.
+--- dusk (tick 4) ---
+Dusk falls.
+You tidy up.
+--- light (tick 5) ---
+A lamp is lit.
+--- late (tick 6) ---
+Late.
+[stop=finished ending='Done' scenes=6]

@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : `scene NAME once`
+# SHOWS   : `once` on its own means "play as soon as you can, one time".
+#           No `when true` needed.
+# WHY     : very small scenes should be one line of setup, not three.
+# =============================================================================
+scene hello once
+  "Hello."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript plays its scenes in the order of the files, once each:
+#   Hello.
+#   *ending

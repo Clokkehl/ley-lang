@@ -1,0 +1,7 @@
+--- drip (tick 1) ---
+Drip.
+--- drip (tick 2) ---
+Drip.
+--- drip (tick 3) ---
+Drip.
+[stop=finished ending='Done' scenes=3]

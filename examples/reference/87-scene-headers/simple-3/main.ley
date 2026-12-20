@@ -1,0 +1,24 @@
+# =============================================================================
+# ELEMENT : One-line headers, and the second-line form
+# SHOWS   : `when CONDITION once` fits on the scene line. The same words also
+#           work on the line below, so both styles can be mixed.
+# WHY     : short scenes stay short; long scenes can keep a tidy header block.
+# =============================================================================
+day = 1
+
+scene morning when day == 1 once
+  "The sun comes up."
+  day += 1
+  continue
+
+scene noon
+  when day == 2
+  once
+  "It is noon."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript scenes are files that you jump to; there is no `when`.
+# Workaround: *if day = 1 *goto_scene morning, written where you want to jump.

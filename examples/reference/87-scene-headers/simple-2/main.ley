@@ -1,0 +1,20 @@
+# =============================================================================
+# ELEMENT : `scene NAME always`
+# SHOWS   : `always` means "eligible every time", with no condition.
+#           It replaces `when true`. The ending scene stops the loop.
+# WHY     : a repeating beat that reads as plain words.
+# =============================================================================
+beats = 0
+
+scene drip always
+  beats += 1
+  "Drip."
+  if beats >= 3
+    finish_game "Done"
+  continue
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no scene picker. The author wires every jump by hand.
+# Workaround: a *label drip with *if beats < 3 *goto drip.

@@ -1,0 +1,5 @@
+--- morning (tick 1) ---
+The sun comes up.
+--- noon (tick 2) ---
+It is noon.
+[stop=finished ending='Done' scenes=2]

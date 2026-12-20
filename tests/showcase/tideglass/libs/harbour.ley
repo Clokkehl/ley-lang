@@ -38,9 +38,7 @@ fn berth_fee(d: int) -> int
   return 3
 
 # A library scene with its own `when`. It reads the game clock, `day`, like any other code.
-scene pell_rounds
-  when tolls_paid >= 1 and day >= 4
-  once
+scene pell_rounds when tolls_paid >= 1 and day >= 4 once
   "{clerk.name} rows out in a boat as flat as a tray. {clerk.They} collect{clerk.s} the dues: {berth_fee(day)} coin for the berth."
   dues_owed += berth_fee(day)
   continue

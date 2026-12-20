@@ -12,7 +12,7 @@ Usage:  python3 tools/check_grammar.py FILE [FILE ...]
 import sys
 
 RESERVED = {
-    "scene", "once", "takes", "finish_game", "rule", "entity", "trait", "is",
+    "scene", "once", "always", "takes", "finish_game", "rule", "entity", "trait", "is",
     "has", "requires", "hub", "choice", "pause", "toward", "call", "return", "continue", "when",
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
@@ -508,11 +508,22 @@ class Parser:
         self.ident()
         if self.is_op("("):
             self.params()
+        # one-line header: `scene s always`, `scene s once`, `scene s when COND [once]`
+        if self.is_kw("always") or self.is_kw("once"):
+            self.next()
+        elif self.is_kw("when"):
+            self.next()
+            self.expr()
+            if self.is_kw("once"):
+                self.next()
         self.newline()
         self.expect_kind("INDENT")
         while True:
             self.check_not_used_as_name()
-            if self.is_kw("when"):
+            if self.is_kw("always"):
+                self.next()
+                self.newline()
+            elif self.is_kw("when"):
                 self.next()
                 self.expr()
                 self.newline()
@@ -1312,6 +1323,7 @@ GOOD = {
 "event rule": 'event faction_attacked(attacker, victim)\nrule betrayal\n  on event faction_attacked(attacker, victim)\n    for each ally in victim.allies\n      ally.trust -= 20\n  priority 3\n',
 "tick rule": 'rule r\n  every 3 days, for each p in Npc\n    if p.hunger > 6\n      p.trust -= 2\n    else if p.hunger > 3\n      p.trust -= 1\n    else\n      p.trust += 1\n',
 "sequence": 'sequence prologue\n  scene wake_up\n    "You wake to the smell of smoke."\n  scene find_door\n    "The door is warm to the touch."\n',
+"scene one-line headers": 'scene a once\n  "x"\nscene b always\n  "y"\nscene c(n) when n > 1 once\n  "z"\nscene d\n  always\n  "w"\n',
 "scene clauses": 'scene s\n  when a and not b or c\n  priority 5\n  once\n  takes 3 ticks\n  "hi"\n',
 "scene params": 'scene greet(who: Npc)\n  "Hello, {who.name}."\n  return\n',
 "percentages": 'scene s\n  when chance(30%)\n  gold -= 10%\n  gold += 25% of base\n  gold = 50% of (a + b)\n  "{gold}%"\n  continue\n',

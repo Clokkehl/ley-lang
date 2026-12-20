@@ -45,7 +45,7 @@
     "header-clause": {
       "patterns": [
         {
-          "match": "^\\s*(when|whenever|priority|once|cooldown|chance|tag|takes|unless|on\\s+event|every)\\b",
+          "match": "^\\s*(when|whenever|always|priority|once|cooldown|chance|tag|takes|unless|on\\s+event|every)\\b",
           "name": "keyword.other.clause.ley"
         }
       ]

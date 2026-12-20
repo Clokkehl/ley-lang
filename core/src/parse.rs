@@ -355,7 +355,7 @@ impl Parser {
             "entity" => out.push(self.entity()?),
             "trait" => out.push(self.trait_()?),
             "fn" => out.push(Item::Fn(Rc::new(self.fn_()?))),
-            "scene" => out.push(Item::Scene(Rc::new(self.scene()?))),
+            "scene" => out.push(Item::Scene(Rc::new(self.scene(false)?))),
             "sequence" => {
                 for s in self.sequence()? {
                     out.push(Item::Scene(Rc::new(s)));
@@ -754,7 +754,7 @@ impl Parser {
             if !self.is_kw("scene") {
                 return self.fail("only scenes can go inside a sequence");
             }
-            let mut s = self.scene()?;
+            let mut s = self.scene(true)?;
             s.sequence = Some(name.clone());
             scenes.push(s);
         }
@@ -780,19 +780,38 @@ impl Parser {
         self.kind(k + 1) == Kind::Indent
     }
 
-    fn scene(&mut self) -> R<SceneDecl> {
+    fn scene(&mut self, in_sequence: bool) -> R<SceneDecl> {
         let line = self.line();
         self.next();
         let name = self.ident()?;
         let (params, defaults) = if self.is_op("(") { self.params_d()? } else { (vec![], vec![]) };
-        self.newline()?;
-        self.expect_kind(Kind::Indent)?;
         let (mut when, mut priority, mut once, mut takes): (Option<Expr>, i64, bool, Option<(i64, String)>) = (None, 0, false, None);
         let (mut whenever, mut on_event): (Option<Expr>, Option<String>) = (None, None);
         let (mut cooldown, mut chance, mut tags): (Option<Dur>, Option<f64>, Vec<String>) = (None, None, vec![]);
+        let mut always = false;
+        if self.is_kw("always") {
+            self.next();
+            always = true;
+        } else if self.is_kw("once") {
+            self.next();
+            once = true;
+        } else if self.is_kw("when") {
+            self.next();
+            when = Some(self.expr()?);
+            if self.is_kw("once") {
+                self.next();
+                once = true;
+            }
+        }
+        self.newline()?;
+        self.expect_kind(Kind::Indent)?;
         loop {
             self.reserved_as_name()?;
-            if self.is_kw("when") {
+            if self.is_kw("always") {
+                self.next();
+                always = true;
+                self.newline()?;
+            } else if self.is_kw("when") {
                 self.next();
                 when = Some(self.expr()?);
                 self.newline()?;
@@ -847,6 +866,12 @@ impl Parser {
             } else {
                 break;
             }
+        }
+        if always && (when.is_some() || whenever.is_some() || on_event.is_some()) {
+            return err(format!("scene `{}` says `always` but also has its own trigger. Use one or the other", name), line);
+        }
+        if !in_sequence && when.is_none() && whenever.is_none() && on_event.is_none() && (always || once) {
+            when = Some(Expr::Bool(true));
         }
         if when.is_some() && (whenever.is_some() || on_event.is_some()) {
             return err(
