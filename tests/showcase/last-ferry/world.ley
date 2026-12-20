@@ -7,7 +7,7 @@ import harbour as port
 grammar sea_view
   start = "The water is {water} and the sky {sky}."
   water = "flat as a plate" | "dark and restless" | "green and slow"
-  sky = "is low and grey" | "{article(clouds)} gathering" 30% | "is bright with gulls" 20%
+  sky = "is low and grey" | "has {article(clouds)} gathering" 30% | "is bright with gulls" 20%
   clouds = "cloud bank" | "angry storm front"
 
 # ---- enums and records ------------------------------------------------
