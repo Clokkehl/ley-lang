@@ -110,7 +110,7 @@ scene talk
   for each other, value in related(trust, ann).items()
     "Ann trusts {other.name}: {value}"
   for each p in Person where p.role != stowaway
-    "{p.name} says: {p.They} {p.are} a {p.role}; {p.They} look{p.s} at {p.themself}. {p.greet()}."
+    "{p.name} says: {p.They} {p.are} {article(p.role)}; {p.They} look{p.s} at {p.themself}. {p.greet()}."
   "(You thank {kit.them}. It is {kit.theirs}.)"
   "The loudest rumour: {rumours.most_common(1)}"
   tags_seen += 1
