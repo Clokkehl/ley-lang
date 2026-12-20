@@ -4,7 +4,7 @@ use crate::lexer::tokenize;
 use crate::{LeyError, R};
 use std::path::{Path, PathBuf};
 
-const DECLS: &[&str] = &["scene", "rule", "entity", "fn", "event", "enum", "trait", "record", "relation", "modifier", "whenever"];
+const DECLS: &[&str] = &["scene", "rule", "entity", "fn", "event", "enum", "trait", "record", "relation", "modifier", "whenever", "grammar"];
 
 fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'

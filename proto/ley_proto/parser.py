@@ -190,7 +190,7 @@ class Parser:
                     "trait": self.trait, "fn": self.fn, "scene": self.scene,
                     "sequence": self.sequence, "rule": self.rule, "event": self.event_decl,
                     "relation": self.relation, "record": self.record,
-                    "modifier": self.modifier}
+                    "modifier": self.modifier, "grammar": self.grammar}
         if v in handlers:
             return handlers[v]()
         if v in RESERVED:
@@ -224,6 +224,33 @@ class Parser:
             vals.append(self.ident())
         self.newline()
         return A.EnumDecl(name, vals, line)
+
+    def grammar(self):
+        line = self.line()
+        self.next()
+        name = self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        if self.kind() == "DEDENT":
+            self.fail("a grammar needs at least one rule, for example `start = \"...\"`")
+        rules = []
+        while self.kind() != "DEDENT":
+            rline = self.line()
+            rname = self.ident()
+            self.expect_op("=")
+            alts = []
+            while True:
+                if self.kind() != "TEXT":
+                    self.fail(f"a grammar rule is quoted text, or several joined with `|`, found {self.describe()}")
+                _, raw, ln = self.next()
+                alts.append(make_text(raw, ln))
+                if not self.is_op("|"):
+                    break
+                self.next()
+            self.newline()
+            rules.append(A.GrammarRule(rname, alts, rline))
+        self.next()
+        return A.GrammarDecl(name, rules, line)
 
     def event_decl(self):
         line = self.line()

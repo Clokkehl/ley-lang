@@ -19,7 +19,7 @@ from . import ast as A
 # which string fields of which node refer to a top-level name
 STR_FIELDS = {
     "Name": ["id"], "CallScene": ["name"], "Fire": ["name"], "Force": ["name"], "TypeRef": ["name"],
-    "EnumDecl": ["name"], "VarDecl": ["name"], "FnDecl": ["name"], "TraitDecl": ["name"], "RecordDecl": ["name"],
+    "EnumDecl": ["name"], "GrammarDecl": ["name"], "VarDecl": ["name"], "FnDecl": ["name"], "TraitDecl": ["name"], "RecordDecl": ["name"],
     "EventDecl": ["name"], "RuleDecl": ["name"], "ModifierDecl": ["name"], "RelationDecl": ["name", "a", "b"],
     "EntityDecl": ["name", "parent"], "InstanceDecl": ["type", "name"],
     "SceneDecl": ["name", "sequence", "on_event"], "Trigger": ["event", "rule"],
@@ -32,7 +32,7 @@ def exports(items):
     out = set()
     for it in items:
         k = type(it).__name__
-        if k in ("EnumDecl", "VarDecl", "FnDecl", "TraitDecl", "RecordDecl", "EventDecl", "RuleDecl", "ModifierDecl",
+        if k in ("EnumDecl", "GrammarDecl", "VarDecl", "FnDecl", "TraitDecl", "RecordDecl", "EventDecl", "RuleDecl", "ModifierDecl",
                  "RelationDecl", "EntityDecl", "SceneDecl", "InstanceDecl"):
             out.add(it.name)
         if k == "EnumDecl":

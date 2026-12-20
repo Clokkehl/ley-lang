@@ -25,7 +25,7 @@
           "captures": { "1": { "name": "keyword.declaration.ley" }, "2": { "name": "entity.name.function.ley" } }
         },
         {
-          "match": "^\\s*(entity|trait|record|enum|relation)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "^\\s*(entity|trait|record|enum|relation|grammar)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": { "1": { "name": "keyword.declaration.type.ley" }, "2": { "name": "entity.name.type.ley" } }
         },
         {

@@ -3,6 +3,13 @@
 # ======================================================================
 import harbour as port
 
+# ---- generated text ----------------------------------------------------
+grammar sea_view
+  start = "The water is {water} and the sky {sky}."
+  water = "flat as a plate" | "dark and restless" | "green and slow"
+  sky = "is low and grey" | "{article(clouds)} gathering" | "is bright with gulls"
+  clouds = "cloud bank" | "angry storm front"
+
 # ---- enums and records ------------------------------------------------
 enum Role = sailor | merchant | pilgrim | stowaway
 

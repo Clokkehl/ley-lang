@@ -36,7 +36,7 @@ sequence prologue
     ann.mood += 5
     visited gains "gangway"
   scene cast_off
-    "The ferry casts off. Day {day}."
+    "The ferry casts off. Day {day}. {sea_view}"
     achieve("first_voyage")
     started = true
     logbook.push("cast off")

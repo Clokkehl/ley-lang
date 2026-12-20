@@ -403,6 +403,8 @@ class Game:
         self.pending = []
         self.settling = False
         self.seq = {}
+        self.grammars = {}            # name -> {rule name: GrammarRule}
+        self.gram_last = {}           # (grammar, rule) -> index of the alternative used last time
         self._build(items)
 
     # ------------------------------------------------------------ build
@@ -411,6 +413,10 @@ class Game:
         for it in items:
             by[type(it).__name__].append(it)
         self.check_names(items)
+        for gd in by["GrammarDecl"]:
+            self.grammars[gd.name] = {r.name: r for r in gd.rules}
+            if "start" not in self.grammars[gd.name]:
+                raise LeyError(f"grammar `{gd.name}` needs a rule called `start`, which is what `{{{gd.name}}}` writes", gd.line)
         for e in by["EnumDecl"]:
             self.enums[e.name] = e
             for v in e.values:
@@ -566,6 +572,8 @@ class Game:
             return self.tick_no + self.cfg.start     # the game clock, named after the tick: `day`, `turn`, ...
         if name in self.instances:
             return self.instances[name]
+        if name in self.grammars:
+            return self.expand(name, "start", fr, line, 0)
         if name in self.relations:
             return self.relations[name]
         if name in self.types and self.types[name]["kind"] == "entity":
@@ -578,6 +586,52 @@ class Game:
         pool = (list(fr.locals) + list(self.globals) + list(self.enum_vals) + list(self.instances)
                 + list(BUILTINS))
         raise LeyError(f"I don't know the name `{name}`; {self._hint(name, pool)}", line)
+
+    def expand(self, gname, rule, fr, line, depth):
+        """Write one piece of text from a grammar: pick an alternative of `rule` (never the one used last time, when there is a
+        choice) and fill in any rule it mentions."""
+        if depth > 30:
+            raise LeyError(f"grammar `{gname}` goes too deep at rule `{rule}`: does a rule use itself with no way out?", line)
+        rules = self.grammars[gname]
+        alts = rules[rule].alts
+        last = self.gram_last.get((gname, rule))
+        if len(alts) > 1 and last is not None:
+            k = self.rngs["text"].randrange(len(alts) - 1)
+            if k >= last:
+                k += 1
+        else:
+            k = self.rngs["text"].randrange(len(alts))
+        self.gram_last[(gname, rule)] = k
+        alt = alts[k]
+        found = set()
+        for p in alt.parts:
+            self._rule_names_in(p, rules, found)
+        loc = dict(fr.locals)
+        for n in rules:                    # the rules it mentions are written in the order they are defined
+            if n in found:
+                loc[n] = self.expand(gname, n, fr, line, depth + 1)
+        return self.render(alt, Frame(loc, fr.self_obj))
+
+    def _rule_names_in(self, part, rules, found):
+        from .analysis import exprs_in
+
+        def note(expr):
+            for n in exprs_in(expr):
+                if isinstance(n, A.Name) and n.id in rules:
+                    found.add(n.id)
+        if isinstance(part, A.Interp):
+            note(part.expr)
+        elif isinstance(part, A.CondText):
+            for cond, ps in part.branches:
+                note(cond)
+                for q in ps:
+                    self._rule_names_in(q, rules, found)
+            for q in part.otherwise or []:
+                self._rule_names_in(q, rules, found)
+        elif isinstance(part, A.Variants):
+            for alt in part.alts:
+                for q in alt:
+                    self._rule_names_in(q, rules, found)
 
     def assign_name(self, name, value, fr, line):
         if name in fr.locals:
@@ -597,7 +651,7 @@ class Game:
         """One name, one meaning. A name cannot be a builtin, the game clock, or declared twice, even as a different kind of thing."""
         kinds = {"SceneDecl": "scene", "EventDecl": "event", "RuleDecl": "rule", "EntityDecl": "kind", "TraitDecl": "trait",
                  "RecordDecl": "record", "EnumDecl": "enum", "FnDecl": "function", "VarDecl": "variable",
-                 "InstanceDecl": "character or thing", "RelationDecl": "relation"}
+                 "InstanceDecl": "character or thing", "RelationDecl": "relation", "GrammarDecl": "grammar"}
         seen = {}
         reserved_names = {self.cfg.tick_name: "the game clock", "tick": "the game clock"}
         for b in BUILTINS:
@@ -618,6 +672,11 @@ class Game:
             if k == "enum":
                 for v in it.values:
                     claim(v, "value of enum " + it.name, getattr(it, "line", 0))
+        for it in items:                      # a grammar's rule names are read as plain names inside its texts, so they must be free
+            if type(it).__name__ == "GrammarDecl":
+                for r in it.rules:
+                    if r.name in seen:
+                        raise LeyError(f"`{r.name}` is a rule of grammar `{it.name}` and also a {seen[r.name][0]} (line {seen[r.name][1]}). Pick another name for one of them", r.line)
 
     def check_loop_name(self, name, fr, line):
         if name in self.globals or name in self.instances or name in self.enum_vals or name == self.cfg.tick_name \

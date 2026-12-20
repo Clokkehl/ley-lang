@@ -1,0 +1,5 @@
+--- inside (day 1) ---
+It is small, thick with pipe smoke.
+It is cramped, full of the smell of wet dog.
+It is long and low, thick with pipe smoke.
+[stop=finished ending='Done' scenes=1]

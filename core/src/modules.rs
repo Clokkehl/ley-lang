@@ -20,6 +20,7 @@ pub fn exports(items: &[Item]) -> HashSet<String> {
                 out.insert(e.name.clone());
                 out.extend(e.values.iter().cloned());
             }
+            Item::Grammar(g) => { out.insert(g.name.clone()); }
             Item::Var(v) => { out.insert(v.name.clone()); }
             Item::Fn(f) => { out.insert(f.name.clone()); }
             Item::Trait(t) => { out.insert(t.name.clone()); }
@@ -268,6 +269,11 @@ impl<'a> Tx<'a> {
         match it {
             Item::Import(i) => Item::Import(ImportDecl { path: i.path.clone(), alias: i.alias.clone(), line: i.line }),
             Item::Enum(e) => Item::Enum(EnumDecl { name: self.s(&e.name), values: e.values.iter().map(|v| self.s(v)).collect(), line: e.line }),
+            Item::Grammar(g) => Item::Grammar(Rc::new(GrammarDecl {
+                name: self.s(&g.name),
+                rules: g.rules.iter().map(|r| GrammarRule { name: r.name.clone(), alts: r.alts.iter().map(|a| self.text(a)).collect(), line: r.line }).collect(),
+                line: g.line,
+            })),
             Item::Var(v) => Item::Var(VarDecl { name: self.s(&v.name), typ: v.typ.as_ref().map(|t| self.typ(t)), value: self.expr(&v.value), line: v.line }),
             Item::Entity(e) => Item::Entity(Rc::new(EntityDecl {
                 name: self.s(&e.name),

@@ -1,0 +1,29 @@
+# Rules can use other rules, texts inside a grammar can use `{article(...)}`, `{name}` values and `{a|b}` text,
+# and several grammars can sit side by side. Rules may refer to each other as long as they end somewhere.
+# `ley graph` suggests a grammar (S006) where a scene writes three lines that start the same way, or one text with
+# three `{a|b}` choices.
+hero: text = "Mara"
+
+grammar arrival
+  start = "{hero} {step} into {place}."
+  step = "walks" | "stumbles" | "slips"
+  place = "{article(adjective)} {noun}"
+  adjective = "quiet" | "old" | "empty" | "ugly"
+  noun = "inn" | "hall" | "hovel"
+
+grammar farewell
+  start = "{hero} leaves, {mood}."
+  mood = "smiling" | "in tears" | "without a word"
+
+scene arrivals
+  when true
+  once
+  repeat 4 times
+    "{arrival}"
+  "{farewell}"
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   (no practical equivalent: every alternative needs its own *rand and *if ladder, and nesting rules multiplies them)

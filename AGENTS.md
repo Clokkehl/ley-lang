@@ -88,6 +88,12 @@ python3 proto/ley.py words PROJECT                     # words a player can read
 
 Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.github.com` (their GitHub noreply address; the plain `noreply@users.noreply.github.com` does not link to their account). Do not add other identities. Do not push without being asked, and never force-push unless the owner asks. The repo uses standard SHA-1 hashes (the first version used SHA-256, which GitHub Actions cannot fetch; never create a repo with `--object-format=sha256`).
 
+## Core rule when expanding the language (from the project owner)
+
+1. Every new feature gets examples under `examples/reference/NN-name/{simple,complex}`, each with a ChoiceScript-equivalent comment block.
+2. When a batch of features is finished, use at least one of them in the full showcase game (`tests/showcase/last-ferry`), so it is exercised in a real multi-scene project (the `showcase` suite plays it 300 times).
+3. Change Python and Rust together, and prove they agree in `tools/run_tests.py`.
+
 ## Built-in names that exist for authors (keep them in both implementations)
 
 - Every entity instance gets a `knows` set; `who_knows`, `tell`; NPC goals via `want_X()` / `do_X()` with `act`, `best_action`, `scores`; achievements via `[achievements]` in `ley.toml` with `achieve`, `achieved`, `achievements`. A new built-in function must be added to `BUILTINS` (Python) and `BUILTIN_NAMES` plus `call_builtin` (Rust), and a helper name in `interp.py` must not collide with an existing `_helper` (a clash once broke `min`/`max`).

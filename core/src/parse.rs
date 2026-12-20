@@ -271,6 +271,7 @@ impl Parser {
         match v.as_str() {
             "import" => out.push(self.import()?),
             "enum" => out.push(self.enum_()?),
+            "grammar" => out.push(self.grammar()?),
             "entity" => out.push(self.entity()?),
             "trait" => out.push(self.trait_()?),
             "fn" => out.push(Item::Fn(Rc::new(self.fn_()?))),
@@ -314,6 +315,39 @@ impl Parser {
         }
         self.newline()?;
         Ok(Item::Import(ImportDecl { path: parts.join("."), alias, line }))
+    }
+
+    fn grammar(&mut self) -> R<Item> {
+        let line = self.line();
+        self.next();
+        let name = self.ident()?;
+        self.newline()?;
+        self.expect_kind(Kind::Indent)?;
+        if self.kind(0) == Kind::Dedent {
+            return self.fail("a grammar needs at least one rule, for example `start = \"...\"`".to_string());
+        }
+        let mut rules = vec![];
+        while self.kind(0) != Kind::Dedent {
+            let rline = self.line();
+            let rname = self.ident()?;
+            self.expect_op("=")?;
+            let mut alts = vec![];
+            loop {
+                if self.kind(0) != Kind::Text {
+                    return self.fail(format!("a grammar rule is quoted text, or several joined with `|`, found {}", self.describe()));
+                }
+                let t = self.next();
+                alts.push(make_text(&t.val, t.line)?);
+                if !self.is_op("|") {
+                    break;
+                }
+                self.next();
+            }
+            self.newline()?;
+            rules.push(GrammarRule { name: rname, alts, line: rline });
+        }
+        self.next();
+        Ok(Item::Grammar(Rc::new(GrammarDecl { name, rules, line })))
     }
 
     fn enum_(&mut self) -> R<Item> {

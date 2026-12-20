@@ -39,6 +39,48 @@ pub enum WRef {
 
 impl Game {
     // ---------------------------------------------------------- text
+    /// Write one piece of text from a grammar: pick an alternative of `rule` (never the one used last time, when there is a
+    /// choice) and fill in any rule it mentions. Mirror of `expand` in interp.py.
+    pub fn expand(&mut self, gname: &str, rule: &str, fr: &Frame, line: usize, depth: usize) -> X<String> {
+        if depth > 30 {
+            return err(format!("grammar `{}` goes too deep at rule `{}`: does a rule use itself with no way out?", gname, rule), line);
+        }
+        let g = self.grammars[gname].clone();
+        let r = g.rules.iter().find(|r| r.name == rule).unwrap();
+        let n = r.alts.len();
+        let key = (gname.to_string(), rule.to_string());
+        let last = self.gram_last.get(&key).copied();
+        let k = if n > 1 && last.is_some() {
+            let mut k = self.rngs.get_mut("text").unwrap().below((n - 1) as u64) as usize;
+            if k >= last.unwrap() {
+                k += 1;
+            }
+            k
+        } else {
+            self.rngs.get_mut("text").unwrap().below(n as u64) as usize
+        };
+        self.gram_last.insert(key, k);
+        let alt = r.alts[k].clone();
+        let mut found: std::collections::HashSet<String> = std::collections::HashSet::new();
+        crate::analysis::visit_parts_pub(&alt.parts, &mut |e| {
+            if let Expr::Name(id, _) = e {
+                if g.rules.iter().any(|x| x.name == *id) {
+                    found.insert(id.clone());
+                }
+            }
+        });
+        let mut loc: Vec<(Rc<str>, Value)> = fr.locals.clone();
+        for x in &g.rules {
+            if found.contains(&x.name) {
+                let v = str_v(self.expand(gname, &x.name, fr, line, depth + 1)?);
+                loc.retain(|(k, _)| &**k != x.name.as_str());
+                loc.push((x.name.as_str().into(), v));
+            }
+        }
+        let nf = Frame { locals: loc, self_obj: fr.self_obj.clone(), lets: vec![] };
+        self.render(&alt, &nf)
+    }
+
     pub fn render(&mut self, t: &Text, fr: &Frame) -> X<String> {
         let mut out = String::new();
         self.render_parts(&t.parts, fr, &mut out)?;

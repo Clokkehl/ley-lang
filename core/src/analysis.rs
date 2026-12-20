@@ -139,6 +139,10 @@ fn walk_all(stmts: &[Stmt]) -> Vec<(&Stmt, bool)> {
     v
 }
 
+pub fn visit_parts_pub<'a>(parts: &'a [Part], f: &mut dyn FnMut(&'a Expr)) {
+    visit_parts(parts, f)
+}
+
 fn visit_parts<'a>(parts: &'a [Part], f: &mut dyn FnMut(&'a Expr)) {
     for p in parts {
         match p {
@@ -647,6 +651,33 @@ pub fn lint_scene(g: &Game, name: &str, sc: &SceneDecl) -> Vec<Warning> {
                         }
                     }
                 }
+            }
+        }
+    }
+    {
+        let mut openings: Vec<(String, usize, usize)> = Vec::new();
+        for (st, _) in &all {
+            if let Stmt::Narrate(t) = st {
+                let ln = if t.line != 0 { t.line } else { sc.line };
+                let n_var = t.parts.iter().filter(|p| matches!(p, Part::Variants { .. })).count();
+                if n_var >= 3 {
+                    out.push(mk("S006", ln, format!("this text has {} {{a|b}} choices. Writing it as a `grammar` keeps the alternatives in one place, and a grammar never gives the same pick twice in a row", n_var)));
+                }
+                let flat: String = t.parts.iter().map(|p| match p { Part::Lit(s) => s.as_str(), Part::Interp(_) => "#", _ => "" }).collect::<String>().to_lowercase();
+                let words: Vec<&str> = flat.split_whitespace().collect();
+                if words.len() >= 4 {
+                    let key = words[..3].join(" ");
+                    if let Some(e) = openings.iter_mut().find(|e| e.0 == key) {
+                        e.2 += 1;
+                    } else {
+                        openings.push((key, ln, 1));
+                    }
+                }
+            }
+        }
+        for (key, ln, n) in openings {
+            if n >= 3 {
+                out.push(mk("S006", ln, format!("{} lines in this scene start with \"{} ...\". If they are variations on one idea, write it once as a `grammar` and let the game pick", n, key)));
             }
         }
     }

@@ -18,7 +18,7 @@ RESERVED = {
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
     "true", "false", "import", "as", "first_time", "relation", "record",
     "whenever", "modifier", "while", "after", "unless", "repeat", "stop", "skip", "todo",
-    "gain", "gains", "lose", "loses", "lasting", "until", "cooldown", "where", "by", "let",
+    "gain", "gains", "lose", "loses", "lasting", "until", "cooldown", "where", "by", "let", "grammar",
 }
 
 
@@ -238,7 +238,8 @@ class Parser:
         handlers = {"import": self.import_, "enum": self.enum, "entity": self.entity,
                     "trait": self.trait, "fn": self.fn, "scene": self.scene,
                     "sequence": self.sequence, "rule": self.rule, "event": self.event_decl,
-                    "relation": self.relation, "record": self.record, "modifier": self.modifier}
+                    "relation": self.relation, "record": self.record, "modifier": self.modifier,
+                    "grammar": self.grammar}
         if v in handlers:
             return handlers[v]()
         if v in RESERVED:
@@ -267,6 +268,27 @@ class Parser:
             self.next()
             self.ident()
         self.newline()
+
+    def grammar(self):
+        self.next()
+        self.ident()
+        self.newline()
+        self.expect_kind("INDENT")
+        if self.kind() == "DEDENT":
+            self.fail("a grammar needs at least one rule, for example `start = \"...\"`")
+        while self.kind() != "DEDENT":
+            self.ident()
+            self.expect_op("=")
+            while True:
+                if self.kind() != "TEXT":
+                    self.fail(f"a grammar rule is quoted text, or several joined with `|`, found {self.describe()}")
+                self.text(self.val())
+                self.next()
+                if not self.is_op("|"):
+                    break
+                self.next()
+            self.newline()
+        self.next()
 
     def event_decl(self):
         self.next()
@@ -1191,6 +1213,7 @@ GOOD = {
 "scene params": 'scene greet(who: Npc)\n  "Hello, {who.name}."\n  return\n',
 "percentages": 'scene s\n  when chance(30%)\n  gold -= 10%\n  gold += 25% of base\n  gold = 50% of (a + b)\n  "{gold}%"\n  continue\n',
 "modulo still works": 'x = 7 % 3\ny = 10%3\nz = x % y\n',
+"grammar": 'grammar g\n  start = "a {b}" | "c"\n  b = "x"\n',
 "let local": 'scene s\n  let x = 3\n  x += 1\n',
 "hub needs once": 'scene s\n  hub\n    "Open" if x > 1 needs "key" in bag once\n      return\n    "Leave"\n      return\n',
 "hub hint": 'scene s\n  hub\n    "Rest"\n      hint "A cold bed, but a bed."\n      takes 1 days\n    "Leave"\n      return\n',
@@ -1218,6 +1241,8 @@ GOOD = {
 }
 
 BAD = {
+"grammar needs a rule": ('grammar g\n', "expected"),
+"grammar rule needs text": ('grammar g\n  start = 5\n', "quoted text"),
 "let needs a value": ('scene s\n  let x\n', "expected"),
 "needs needs a condition": ('scene s\n  hub\n    "Open" needs\n      return\n', "expected"),
 "after needs a unit": ('scene s\n  after 3\n    gold += 1\n', "expected"),

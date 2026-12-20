@@ -266,6 +266,20 @@ pub struct EnumDecl {
 }
 
 #[derive(Debug)]
+pub struct GrammarRule {
+    pub name: String,
+    pub alts: Vec<Rc<Text>>,
+    pub line: usize,
+}
+
+#[derive(Debug)]
+pub struct GrammarDecl {
+    pub name: String,
+    pub rules: Vec<GrammarRule>,
+    pub line: usize,
+}
+
+#[derive(Debug)]
 pub struct VarDecl {
     pub name: String,
     pub typ: Option<TypeRef>,
@@ -299,6 +313,7 @@ pub struct ImportDecl {
 pub enum Item {
     Import(ImportDecl),
     Enum(EnumDecl),
+    Grammar(Rc<GrammarDecl>),
     Var(VarDecl),
     Entity(Rc<EntityDecl>),
     Trait(Rc<TraitDecl>),

@@ -224,6 +224,7 @@ Notes:
 - Every hub option needs at least one line of body. An option that should do nothing visible can show a line of text or use `continue`.
 - `return` inside a scene ends the scene and takes no value. Inside a `fn` it may carry a value. This is checked after parsing.
 - `takes` may appear as the first line of a hub option's block, to give that choice a time cost.
+- `grammar NAME` then an indented block of rules `RULE = "text" | "text" ...`. It needs a rule called `start`. `grammar` is reserved (SPEC decision 71).
 - `let NAME = EXPR` is a statement that makes a local value (see SPEC decision 69). `let` is reserved.
 - A hub option's first line is `"text" [if COND | unless COND] [needs COND] [once]`. `if` hides the option when false. `needs` shows it but locks it: it cannot be picked, and the interactive prompt lists it as `(locked) text  [needs key]` (the reason is `needs X` for `"X" in collection`, otherwise `locked`). `once` hides the option for good after it has been picked. If no option can be picked (all hidden, locked or used up) the game stops with a "player is stuck" error. `needs` and `once` are only keywords in that position, so they are still free as names elsewhere.
 - A hub option may start with `hint "text"` (before any other line, `takes` after it). It is extra flavour shown with the option, under its label, before the player picks. The text may use `{ }` like any other text. `hint` is an ordinary word everywhere else.

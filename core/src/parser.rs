@@ -122,6 +122,7 @@ impl Parser {
         match v.as_str() {
             "import" => return self.import(),
             "enum" => return self.enum_(),
+            "grammar" => return self.grammar(),
             "entity" => return self.entity(),
             "trait" => return self.trait_(),
             "fn" => return self.fn_(),
@@ -167,6 +168,35 @@ impl Parser {
             self.ident()?;
         }
         self.newline()
+    }
+
+    fn grammar(&mut self) -> R {
+        self.next();
+        self.ident()?;
+        self.newline()?;
+        self.expect_kind(Kind::Indent)?;
+        if self.kind(0) == Kind::Dedent {
+            return self.fail("a grammar needs at least one rule, for example `start = \"...\"`".to_string());
+        }
+        while self.kind(0) != Kind::Dedent {
+            self.ident()?;
+            self.expect_op("=")?;
+            loop {
+                if self.kind(0) != Kind::Text {
+                    return self.fail(format!("a grammar rule is quoted text, or several joined with `|`, found {}", self.describe()));
+                }
+                let v = self.val(0).to_string();
+                self.text(&v)?;
+                self.next();
+                if !self.is_op("|") {
+                    break;
+                }
+                self.next();
+            }
+            self.newline()?;
+        }
+        self.next();
+        Ok(())
     }
 
     fn event_decl(&mut self) -> R {

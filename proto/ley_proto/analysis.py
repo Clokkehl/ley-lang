@@ -301,7 +301,7 @@ def _same_target(a, b):
 
 def lint_scene(g, name, sc):
     """Suggestions: S001 loop-with-if -> where, S002 counting loop -> count, S003 if/else assign -> `a if c else b`,
-    S004 `if not` with no else -> unless, S005 hard-coded a/an before an inserted value. T020 unknown tag in scenes()."""
+    S004 `if not` with no else -> unless, S005 hard-coded a/an before an inserted value, S006 repeated narration patterns -> `grammar`. T020 unknown tag in scenes()."""
     out = []
     known_tags = {t for s_ in g.scenes.values() for t in s_.tags}
 
@@ -337,6 +337,26 @@ def lint_scene(g, name, sc):
                 and _same_target(st.body[0].targets, st.orelse[0].targets)):
             warn("S003", getattr(st, "line", 0) or sc.line, "both branches set the same thing. You can write it on one line: "
                                   "`x = <a> if <condition> else <b>`")
+    openings = {}
+    for st in walk(sc.body):
+        if not isinstance(st, A.Narrate):
+            continue
+        parts = st.text.parts
+        ln = st.text.line or sc.line
+        n_var = sum(1 for p in parts if isinstance(p, A.Variants))
+        if n_var >= 3:
+            warn("S006", ln, f"this text has {n_var} {{a|b}} choices. Writing it as a `grammar` keeps the alternatives in one place, "
+                 f"and a grammar never gives the same pick twice in a row")
+        flat = "".join(p.s if isinstance(p, A.Lit) else "#" if isinstance(p, A.Interp) else "" for p in parts).lower().split()
+        if len(flat) >= 4:
+            key = " ".join(flat[:3])
+            if key not in openings:
+                openings[key] = [ln, 0]
+            openings[key][1] += 1
+    for key, (ln, n) in openings.items():
+        if n >= 3:
+            warn("S006", ln, f"{n} lines in this scene start with \"{key} ...\". If they are variations on one idea, "
+                 f"write it once as a `grammar` and let the game pick")
     for st in walk(sc.body):
         for root in stmt_exprs(st):
             for n in exprs_in(root):

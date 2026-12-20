@@ -1,0 +1,7 @@
+--- arrivals (day 1) ---
+Mara walks into an empty hall.
+Mara slips into an old inn.
+Mara stumbles into an empty hall.
+Mara walks into an ugly inn.
+Mara leaves, smiling.
+[stop=finished ending='Done' scenes=1]

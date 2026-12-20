@@ -150,6 +150,8 @@ pub struct Game {
     pub globals: HashMap<String, Value>,
     pub gtypes: HashMap<String, String>,
     pub enums: HashMap<String, Rc<EnumDecl>>,
+    pub grammars: HashMap<String, Rc<GrammarDecl>>,
+    pub gram_last: HashMap<(String, String), usize>,
     pub enum_vals: HashMap<String, Value>,
     pub types: HashMap<String, TypeInfo>,
     pub type_order: Vec<String>,
@@ -256,6 +258,8 @@ impl Game {
             globals: HashMap::new(),
             gtypes: HashMap::new(),
             enums: HashMap::new(),
+            grammars: HashMap::new(),
+            gram_last: HashMap::new(),
             enum_vals: HashMap::new(),
             types: HashMap::new(),
             type_order: vec![],
@@ -314,6 +318,12 @@ impl Game {
         let mut entities = vec![];
         for it in items {
             match it {
+                Item::Grammar(g) => {
+                    if !g.rules.iter().any(|r| r.name == "start") {
+                        return err(format!("grammar `{}` needs a rule called `start`, which is what `{{{}}}` writes", g.name, g.name), g.line);
+                    }
+                    self.grammars.insert(g.name.clone(), g);
+                }
                 Item::Enum(e) => {
                     let e = Rc::new(e);
                     for v in &e.values {
@@ -645,6 +655,9 @@ impl Game {
                 return Ok(list_v(self.instances_of(name)));
             }
         }
+        if self.grammars.contains_key(name) {
+            return Ok(str_v(self.expand(name, "start", fr, line, 0)?));
+        }
         if self.scenes.contains_key(name) {
             return Ok(Value::Happening("scene".into(), name.into()));
         }
@@ -726,6 +739,7 @@ impl Game {
                 Item::Var(v) => (&v.name, "variable", v.line),
                 Item::Instance(i) => (&i.name, "character or thing", i.line),
                 Item::Relation(r) => (&r.name, "relation", r.line),
+                Item::Grammar(g) => (&g.name, "grammar", g.line),
                 _ => continue,
             };
             claim(name, kind, line, &mut seen2)?;
@@ -733,6 +747,15 @@ impl Game {
                 for v in &e.values {
                     let k: &'static str = Box::leak(format!("value of enum {}", e.name).into_boxed_str());
                     claim(v, k, e.line, &mut seen2)?;
+                }
+            }
+        }
+        for it in items {
+            if let Item::Grammar(g) = it {
+                for r in &g.rules {
+                    if let Some((k, l)) = seen2.get(r.name.as_str()) {
+                        return err(format!("`{}` is a rule of grammar `{}` and also a {} (line {}). Pick another name for one of them", r.name, g.name, k, l), r.line);
+                    }
                 }
             }
         }

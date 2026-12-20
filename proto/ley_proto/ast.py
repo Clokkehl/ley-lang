@@ -277,6 +277,20 @@ class EnumDecl:
 
 
 @dataclass
+class GrammarRule:
+    name: str
+    alts: list           # list of Text
+    line: int
+
+
+@dataclass
+class GrammarDecl:
+    name: str
+    rules: list          # list of GrammarRule
+    line: int
+
+
+@dataclass
 class VarDecl:
     name: str
     type: Any
