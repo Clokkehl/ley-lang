@@ -75,6 +75,10 @@
         "title": "Ley: Check this file"
       },
       {
+        "command": "ley.lintProject",
+        "title": "Ley: Find typos and problems in this project"
+      },
+      {
         "command": "ley.openPanel",
         "title": "Ley: Open control panel"
       },

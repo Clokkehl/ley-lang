@@ -67,4 +67,4 @@ function register(context) {
   context.subscriptions.push(vscode.languages.registerRenameProvider({ language: "ley" }, provider));
 }
 
-module.exports = { register };
+module.exports = { register, cli, projectOf };

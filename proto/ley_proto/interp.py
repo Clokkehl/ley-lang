@@ -383,10 +383,12 @@ def load_project(path):
             except LeyError as e:
                 raise LeyError(f"{os.path.relpath(fp)}: {e}".split(": ", 1)[-1], e.line) from None
         for it in parsed:
-            if isinstance(it, list):
-                items.extend(it)
-            else:
-                items.append(it)
+            for one in (it if isinstance(it, list) else [it]):
+                try:
+                    one._src = os.path.relpath(fp, path if os.path.isdir(path) else os.path.dirname(path) or ".")
+                except (AttributeError, TypeError):
+                    pass
+                items.append(one)
     root = path if os.path.isdir(path) else os.path.dirname(path) or "."
     if any(type(i).__name__ == "ImportDecl" for i in items):
         from .modules import resolve_imports

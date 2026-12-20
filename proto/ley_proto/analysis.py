@@ -373,3 +373,68 @@ def lint_scene(g, name, sc):
                             tip = f" Did you mean \"{close[0]}\"?" if close else ""
                             warn("T020", getattr(st, "line", 0) or sc.line, f"no scene has the tag \"{tag}\".{tip}")
     return out
+
+
+# ---------------------------------------------------------------- undefined names (N001)
+_BINDER_FIELDS = ("names", "var", "each_var", "event_params", "label")
+
+
+def _nodes(obj):
+    """Every dataclass node under `obj`, depth first."""
+    stack = [obj]
+    while stack:
+        n = stack.pop()
+        if isinstance(n, (list, tuple)):
+            stack.extend(n)
+        elif hasattr(n, "__dataclass_fields__"):
+            yield n
+            stack.extend(getattr(n, f) for f in n.__dataclass_fields__)
+
+
+def undefined_names(g, items):
+    """A name that is read or assigned somewhere but is not defined anywhere in the project: a global, a constant, an
+    instance, a scene, a function, a built-in, the clock, a field (rules and methods read their own fields bare), or a
+    name bound anywhere (`let`, `for each`, a parameter, a comprehension). That is deliberately generous, so a hit is a
+    typo and never a scoping opinion. Returns [{file, line, name, message}]. Library code is not reported."""
+    from .interp import BUILTINS
+    known = (set(g.globals) | set(g.enum_vals) | set(g.instances) | set(g.grammars) | set(g.relations) | set(g.types)
+             | set(g.scenes) | set(g.events) | set(g.rule_names) | set(g.fns) | set(BUILTINS) | set(g.traits)
+             | {g.cfg.tick_name, "tick", "knows"})      # every entity has a `knows` set built in
+    bound = set()
+    for node in (n for it in items for n in _nodes(it)):
+        for f in _BINDER_FIELDS:
+            v = getattr(node, f, None)
+            if isinstance(v, str):
+                bound.add(v)
+            elif isinstance(v, (list, tuple)):
+                bound.update(x for x in v if isinstance(x, str))
+        if isinstance(node, (A.Param, A.FieldDecl, A.GrammarRule)):
+            bound.add(node.name)        # (a grammar's rules refer to each other by name inside their text)
+        if isinstance(node, A.ModifierDecl):
+            bound.update(c[1] for c in node.clauses if isinstance(c[1], str))
+        if isinstance(node, A.HubOption) and node.each:
+            bound.update(x for x in node.each[0] if isinstance(x, str))
+        if isinstance(node, A.Assign) and node.let:
+            for t in node.targets:
+                bound.update(x.id for x in _nodes(t) if isinstance(x, A.Name))
+    known |= bound
+    out, seen = [], set()
+    for it in items:
+        src = getattr(it, "_src", None)
+        if src is None:
+            continue
+        for node in _nodes(it):
+            if isinstance(node, A.Assign) and node.let:
+                continue
+            if isinstance(node, (A.CallScene, A.Force, A.Fire)):
+                pool = g.events if isinstance(node, A.Fire) else g.scenes
+                kind = "event" if isinstance(node, A.Fire) else "scene"
+                if node.name not in pool and (src, node.line, node.name) not in seen:
+                    seen.add((src, node.line, node.name))
+                    out.append({"file": src, "line": node.line, "name": node.name,
+                                "message": f"there is no {kind} called `{node.name}`; " + g._hint(node.name, sorted(pool))})
+            if isinstance(node, A.Name) and node.id not in known and (src, node.line, node.id) not in seen:
+                seen.add((src, node.line, node.id))
+                out.append({"file": src, "line": node.line, "name": node.id,
+                            "message": f"I don't know the name `{node.id}`; " + g._hint(node.id, sorted(known))})
+    return out

@@ -543,6 +543,39 @@ def cmd_words(a):
     return 0
 
 
+def cmd_lint(a):
+    """Problems a person can fix without running the game: names that are not defined anywhere (typos), calls to scenes
+    and events that do not exist, and the scene-graph warnings. Each one has a file and a line, so an editor can underline it."""
+    from ley_proto.analysis import undefined_names
+    try:
+        cfg, items = load_project(a.project)
+    except LeyError as e:
+        import re
+        m = re.match(r"(?:line \d+: )?(setup/[^:]+): (.*)$", str(e))
+        if not m:
+            raise
+        row = re.search(r"row (\d+)", m.group(2))
+        problem = {"file": m.group(1), "line": int(row.group(1)) if row else 1, "code": "N003", "severity": "error", "message": m.group(2)}
+        print(json.dumps({"problems": [problem]}, indent=2) if a.json else f"{problem['file']}:{problem['line']}: N003 {problem['message']}")
+        return 1
+    g = Game(cfg, items)
+    found = [{"file": w["file"], "line": w["line"], "code": "N001" if w["message"].startswith("I don't") else "N002",
+              "severity": "error", "message": w["message"]} for w in undefined_names(g, items)]
+    for w in build_graph(g)["warnings"]:
+        sc = g.scenes.get(w.get("scene"))
+        found.append({"file": os.path.relpath(sc.file, a.project) if sc is not None and sc.file else "", "line": w["line"],
+                      "code": w["code"], "severity": "warning", "message": w["message"]})
+    found.sort(key=lambda w: (w["file"], w["line"], w["code"]))
+    if a.json:
+        print(json.dumps({"problems": found}, indent=2))
+    elif not found:
+        print("No problems found.")
+    else:
+        for w in found:
+            print(f"{w['file']}:{w['line']}: {w['code']} {w['message']}")
+    return 1 if any(w["severity"] == "error" for w in found) else 0
+
+
 def cmd_graph(a):
     g = make_game(a.project)
     data = build_graph(g)
@@ -658,10 +691,15 @@ def main():
     rn.add_argument("new")
     rn.add_argument("--dry-run", action="store_true", help="show what would change and change nothing")
     rn.add_argument("--json", action="store_true")
+    li = sub.add_parser("lint", help="find typos and other problems without running the game")
+    li.add_argument("project")
+    li.add_argument("--json", action="store_true")
     br = sub.add_parser("build-rules", help="turn the tables in setup/ into game rules (writes generated/rules.ley)")
     br.add_argument("project")
     a = ap.parse_args()
     try:
+        if a.cmd == "lint":
+            return cmd_lint(a)
         if a.cmd == "build-rules":
             from ley_proto.setup import build_rules
             print(build_rules(a.project))

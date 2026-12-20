@@ -88,6 +88,6 @@ Done, in Python and Rust together, with examples 67-81 and showcase use:
 - Phase B: fairmath (`gains N% toward T`, `percent_mode = "fairmath"`), `{bold:}` `{italic:}` `{link:}` `{option n:}` `{once:}`, `image`, `log`/`ln`, `next_value`/`previous_value`.
 - Phase C: `title`/`author`/`id`, `[achievements.name]` tables with points, `achievement_points()`, achievements kept for people playing, `fn stats_screen(who)` and `bar()`.
 - Phase D: saves carry option texts, so they migrate (`[renamed]`, gone options hand control to the player); `back`, `back NAME`, `save NAME`, `load NAME`, `saves`, `checkpoints` at a choice; `checkpoint("name")`; `allow_back`; typed answers cleaned (`answer_chars`). Examples 82-85. Rewinding inside a story (`rewind ... keeping`) is not possible with replay saves and is not planned.
-- Phase E (part): `ley build-rules` (setup tables -> entities, rules and config; examples 86), then: `ley symbols PROJECT [--json]`, `ley rename PROJECT OLD NEW [--dry-run] [--json]`, a Variables tab and F2 rename in the VS Code extension.
+- Phase E (part): `ley lint` + editor squiggles for undefined names; `ley build-rules` (setup tables -> entities, rules and config; examples 86), then: `ley symbols PROJECT [--json]`, `ley rename PROJECT OLD NEW [--dry-run] [--json]`, a Variables tab and F2 rename in the VS Code extension.
 
 Not done yet: WASM build (this sandbox has no wasm32 target or network, so it cannot be built here), `ley build web`, the extension running on the Rust core, `ley build-rules`, the non-programmer author trial (Phase E).

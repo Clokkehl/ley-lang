@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const panel = require("./panel");
 const refactor = require("./refactor");
+const lintProject = require("./lint");
 
 let diagnostics;
 const timers = new Map();
@@ -76,6 +77,7 @@ function activate(context) {
   );
   panel.register(context);
   refactor.register(context);
+  lintProject.register(context);
   vscode.workspace.textDocuments.forEach(check);
 }
 

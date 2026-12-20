@@ -48,3 +48,14 @@ Not yet tested inside a real VS Code window, only syntax-checked and smoke-teste
 The rainbow colours are on by default for `.ley` files, in whatever theme you use (a bright set for dark themes, a deeper set for light themes).
 They only touch Ley's own scopes, never other languages. To turn them off, override `editor.tokenColorCustomizations` in your settings.
 For the full look including the background, pick **Ley Rainbow (dark)** or **Ley Rainbow (light)** under "Preferences: Color Theme".
+
+## Typos and project problems
+
+As well as the live grammar check, every time you open or save a `.ley` file (or a table in `setup/`) the extension runs `ley lint` on the whole project and underlines:
+
+- names that are not defined anywhere (`golld += 1` when you meant `gold`), with a "did you mean" hint, in red;
+- a `call`, `force` or `fire` of a scene or event that does not exist, in red;
+- mistakes in `setup/` tables, on the file and row, in red;
+- the scene-graph warnings (a scene that can never play, and so on), in yellow.
+
+A name counts as defined if it is a global, a constant, a thing, a scene, a function, a built-in, the clock, a field, or is bound anywhere by `let`, `for each`, a parameter or a comprehension. That is generous on purpose, so a red name is a typo rather than a scoping opinion. It reads saved files, so save to refresh. Run "Ley: Find typos and problems in this project" to check on demand.

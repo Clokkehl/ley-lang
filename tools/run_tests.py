@@ -19,6 +19,7 @@ Suites:
   bench      a big simulation must finish inside a time budget
 """
 import glob
+import json
 import os
 import random
 import signal
@@ -458,6 +459,29 @@ def suite_tools():
         print(f"  FAIL rename: dry={dry.returncode} same={same} real={real.returncode} clash={clash.stdout.strip()[:80]}")
         bad += 1
     shutil.rmtree(tmp)
+    # lint: typos are found (with a hint), nothing is flagged in any example or the showcase (it is generous on purpose)
+    from ley_proto.analysis import undefined_names
+    from ley_proto.interp import load_project as _lp
+    ty = tempfile.mkdtemp()
+    open(os.path.join(ty, "main.ley"), "w").write(
+        'gold: int = 5\nscene s\n  when true\n  once\n  let total = gold + 1\n  golld += 1\n  "{goldd} {total} {totl}"\n  call nowhere\n  finish_game "x"\n')
+    r5 = subprocess.run(ley + ["lint", ty, "--json"], capture_output=True, text=True)
+    n += 1
+    try:
+        found = {(p["line"], p["code"]) for p in json.loads(r5.stdout)["problems"]}
+    except ValueError:
+        found = set()
+    if found != {(6, "N001"), (7, "N001"), (8, "N002")} or "did you mean `gold`" not in r5.stdout or r5.returncode != 1:
+        print(f"  FAIL lint did not find the typos: {sorted(found)}")
+        bad += 1
+    shutil.rmtree(ty)
+    for d in projects("examples/reference/*/*", "tests/turing/*", "tests/showcase/*"):
+        cfg0, items0 = _lp(d)
+        hits = undefined_names(Game(cfg0, items0), items0)
+        n += 1
+        if hits:
+            print(f"  FAIL lint flags a name in {d}: {hits[0]['name']} line {hits[0]['line']}")
+            bad += 1
     # build-rules: setup tables become the same rules in Python and Rust; cells stay plain data; errors name the file and row
     exe = rust_cli()
     sp = tempfile.mkdtemp()
