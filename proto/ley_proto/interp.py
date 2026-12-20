@@ -75,6 +75,8 @@ def parse_pronouns(raw, line):
     parts = key.split("/")
     if len(parts) == 5:
         return tuple(parts), False
+    if len(parts) == 6 and parts[5] == "plural":            # xe/xem/xyr/xyrs/xemself/plural: takes "are", "have" like "they"
+        return tuple(parts[:5]), True
     close = difflib.get_close_matches(key, list(PRONOUN_SETS), n=1)
     tip = f" Did you mean `{close[0]}`?" if close else ""
     raise LeyError(f"I don't know the pronouns \"{raw}\".{tip} Use \"she/her\", \"he/him\", \"they/them\", \"it/its\", "
@@ -364,6 +366,9 @@ class Game:
         self.choice_log = []
         self.used_options = set()      # `once` hub options already chosen
         self.unlocked = []             # achievements unlocked so far, in order
+        self.answer_queue = []         # typed answers to give first (a loaded save, or --answer), for `ask`
+        self.answers_log = []          # every answer given so far; saved next to the choices
+        self.live_ask = False          # a person is typing: `ask` reads a line
         self.hub_log = None            # set by `ley test --every-option`: which hub options were declared, offered, chosen
         self.locked = []               # (text, reason) of the options shown locked at the current hub
         self.sched_seq = 0
@@ -1458,6 +1463,29 @@ class Game:
         self.say("  > " + texts[k])
         return k
 
+    def ask_text(self, prompt, samples):
+        """Ask the player to type something. A saved or scripted answer is used first; a person at the keyboard is asked;
+        otherwise the seeded player picks one of `samples`."""
+        self.say(prompt)
+        if self.answer_queue:
+            text = self.answer_queue.pop(0)
+        elif self.live_ask:
+            while True:
+                try:
+                    text = input("> ").strip()
+                except EOFError:
+                    raise SystemExit(0)
+                if text == "quit":
+                    raise SystemExit(0)
+                if text:
+                    break
+                print("  Please type something.")
+        else:
+            text = samples[self.rngs["player"].randrange(len(samples))]
+        self.answers_log.append(text)
+        self.say("  > " + text)
+        return text
+
     # ------------------------------------------------------- scenes
     def run_scene(self, scene, args, line):
         names = [p.name for p in scene.params]
@@ -2296,7 +2324,56 @@ def b_achievements(g, a, k, line):
 
 
 
+# ---- asking the player to type -------------------------------------------------------------------
+DEFAULT_SAMPLES = ["Alex", "Sam", "Robin", "Jo"]
+
+
+def b_ask(g, a, k, line):
+    if not a or len(a) > 2 or not isinstance(a[0], str):
+        raise LeyError("`ask(\"question\")` takes the question to show, and optionally a list of sample answers for automatic players", line)
+    samples = DEFAULT_SAMPLES
+    if len(a) == 2:
+        if not isinstance(a[1], list) or not a[1] or not all(isinstance(x, str) and x for x in a[1]):
+            raise LeyError("the second part of `ask` is a list of sample answers (text), for automatic players", line)
+        samples = a[1]
+    return g.ask_text(a[0], samples)
+
+
+def _pronouns_ok(text):
+    try:
+        parse_pronouns(text, 0)
+        return True
+    except LeyError:
+        return False
+
+
+def b_choose_pronouns(g, a, k, line):
+    if not a or len(a) > 2 or not isinstance(a[0], Obj):
+        raise LeyError("`choose_pronouns(who)` takes a character that has a `pronouns` field, and optionally the question to show", line)
+    who = a[0]
+    if "pronouns" not in who.fields:
+        raise LeyError(f"`{who}` has no `pronouns` field. Add `pronouns: text = \"they/them\"` to its kind", line)
+    g.say(a[1] if len(a) == 2 else "Which pronouns do you use?")
+    opts = ["she/her", "he/him", "they/them", "Something else"]
+    j = g.choose_option(opts)
+    if j < 3:
+        val = opts[j]
+    else:
+        for _ in range(5):
+            val = g.ask_text("Type your pronouns as five forms, like xe/xem/xyr/xyrs/xemself (add /plural if they take plural verbs, like \"they are\").",
+                             ["xe/xem/xyr/xyrs/xemself"])
+            if _pronouns_ok(val):
+                break
+            g.say("  That is not five forms with / between them. Try again.")
+        else:
+            raise LeyError("no usable pronouns were typed", line)
+    who.fields["pronouns"] = val
+    return val
+
+
+
 BUILTINS = {
+    "ask": b_ask, "choose_pronouns": b_choose_pronouns,
     "who_knows": b_who_knows, "tell": b_tell, "act": b_act, "best_action": b_best_action, "scores": b_scores,
     "achieve": b_achieve, "achieved": b_achieved, "achievements": b_achievements,
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,

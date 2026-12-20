@@ -751,6 +751,28 @@ def suite_rustrun(per_file=12):
             if outs[0] != outs[1]:
                 bad += 1
                 print(f"  FAIL {rel(d)} {' '.join(extra)}: differs between Python and Rust")
+    # 1i. typed answers: `--answer`, the answers stored in a save, and "Something else" pronouns agree in both
+    for rel_d, extra in (("examples/reference/56-ask/complex", ["--answer", "Ines", "--answer", "Soot", "--seed", "4"]),
+                         ("examples/reference/56-ask/complex", ["--answer", "a name that is far too long", "--answer", "Kit", "--answer", "Tom"]),
+                         ("examples/reference/57-pronoun-picker/complex", ["--choices", "4", "--answer", "nonsense", "--answer", "xe/xem/xyr/xyrs/xemself/plural"])):
+        d = os.path.join(ROOT, rel_d)
+        n += 1
+        saves = [os.path.join(tempfile.mkdtemp(), f"ans-{k}.json") for k in ("rs", "py")]
+        outs = []
+        for cmd, sv in (([exe, "run", d], saves[0]), ([sys.executable, "-I", ley_py, "run", d], saves[1])):
+            r = subprocess.run(cmd + extra + ["--save", sv], capture_output=True, text=True)
+            outs.append((r.stdout.replace(sv, "SAVE"), r.returncode))
+        if outs[0] != outs[1] or open(saves[0]).read() != open(saves[1]).read():
+            bad += 1
+            print(f"  FAIL {rel_d} {' '.join(extra)}: Python and Rust differ (output or save file)")
+        n += 1
+        again = []
+        for cmd, sv in (([exe, "run", d], saves[0]), ([sys.executable, "-I", ley_py, "run", d], saves[1])):
+            r = subprocess.run(cmd + ["--load", sv], capture_output=True, text=True)
+            again.append(r.returncode)
+        if again != [0, 0]:
+            bad += 1
+            print(f"  FAIL {rel_d}: loading the save with answers failed {again}")
     # 2. the friendly-error cases
     import error_cases
     tmp = tempfile.mkdtemp()

@@ -1,0 +1,29 @@
+# `choose_pronouns(who)` shows a menu (she/her, he/him, they/them, Something else) and stores the choice in the
+# character's `pronouns` field. After that `{you.they}`, `{you.them}`, `{you.are}` and friends just work.
+entity Person
+  name: text
+  pronouns: text = "they/them"
+
+Person you
+  name = "Sam"
+
+scene start
+  when true
+  once
+  choose_pronouns(you)
+  "{you.name} says {you.they} {you.are} ready, and the others nod at {you.them}."
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *create gender "they"
+#   *choice
+#     #She/her
+#       *set gender "she"
+#     #He/him
+#       *set gender "he"
+#     #They/them
+#       *set gender "they"
+#   (every sentence then needs *if gender = "she" ... and verbs need a second *if for "is"/"are")
+#   *ending

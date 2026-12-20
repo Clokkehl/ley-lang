@@ -4,6 +4,11 @@
 
 # ---- prologue: a sequence plays its scenes in order, once each ---------
 sequence prologue
+  scene the_ticket
+    when true
+    you.name = ask("What name goes on your ticket?", ["Mara", "Odd", "Ines", "Jo"])
+    choose_pronouns(you)
+    "The clerk writes {you.name} in the ledger. {you.They} {you.are} the last passenger of the season."
   scene the_dock
     first_time
       "You stand on the quay at dawn. {port.clerk.name} waves a ledger at you."
@@ -36,7 +41,7 @@ sequence prologue
     ann.mood += 5
     visited gains "gangway"
   scene cast_off
-    "The ferry casts off. Day {day}. {sea_view}"
+    "The ferry casts off with {you.name} aboard. Day {day}. {sea_view}"
     achieve("first_voyage")
     started = true
     logbook.push("cast off")

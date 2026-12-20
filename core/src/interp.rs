@@ -191,6 +191,9 @@ pub struct Game {
     pub used_options: HashSet<usize>,
     pub unlocked: Vec<String>,
     pub hub_log: Option<HubLog>,
+    pub answer_queue: Vec<String>,
+    pub answers_log: Vec<String>,
+    pub live_ask: bool,
     pub locked: Vec<(String, String)>,
 }
 
@@ -300,6 +303,9 @@ impl Game {
             used_options: HashSet::new(),
             unlocked: vec![],
             hub_log: None,
+            answer_queue: vec![],
+            answers_log: vec![],
+            live_ask: false,
             locked: vec![],
         };
         g.build(items).map_err(|s| match s {
@@ -1304,6 +1310,9 @@ pub fn parse_pronouns(raw: &str, line: usize) -> R<(Vec<String>, bool)> {
     let parts: Vec<&str> = key.split('/').collect();
     if parts.len() == 5 {
         return Ok((parts.iter().map(|s| s.to_string()).collect(), false));
+    }
+    if parts.len() == 6 && parts[5] == "plural" {
+        return Ok((parts[..5].iter().map(|s| s.to_string()).collect(), true));
     }
     let pool: Vec<String> = sets.iter().map(|s| s.0.to_string()).collect();
     let close = get_close_matches(&key, &pool, 1, 0.6);

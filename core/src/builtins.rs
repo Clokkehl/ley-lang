@@ -16,7 +16,7 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "clamp", "round", "abs", "floor", "ceil", "sum", "sqrt", "pow", "upper", "lower", "capitalize", "trim", "replace",
     "starts_with", "ends_with", "split", "join", "text", "int", "double", "related", "assert", "type_of", "set", "stack",
     "queue", "deque", "pqueue", "counter", "grid", "who_knows", "tell", "act", "best_action", "scores", "achieve", "achieved",
-    "achievements",
+    "achievements", "ask", "choose_pronouns",
 ];
 
 pub fn is_builtin(n: &str) -> bool {
@@ -420,6 +420,61 @@ pub fn uses_an(w: &str) -> bool {
 pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) -> X<Value> {
     match name {
         "who_knows" | "tell" | "scores" | "best_action" | "act" | "achieve" | "achieved" | "achievements" => new_builtins(g, name, a, line),
+        "ask" => {
+            let bad = || err::<Value>("`ask(\"question\")` takes the question to show, and optionally a list of sample answers for automatic players", line);
+            let prompt = match a.first() {
+                Some(Value::Str(s)) if a.len() <= 2 => s.to_string(),
+                _ => return bad(),
+            };
+            let mut samples: Vec<String> = ["Alex", "Sam", "Robin", "Jo"].iter().map(|s| s.to_string()).collect();
+            if a.len() == 2 {
+                let ok = match &a[1] {
+                    Value::List(l) => {
+                        let items = l.borrow();
+                        let v: Vec<String> = items.iter().filter_map(|x| if let Value::Str(s) = x { if !s.is_empty() { Some(s.to_string()) } else { None } } else { None }).collect();
+                        if v.is_empty() || v.len() != items.len() { None } else { Some(v) }
+                    }
+                    _ => None,
+                };
+                match ok {
+                    Some(v) => samples = v,
+                    None => return err("the second part of `ask` is a list of sample answers (text), for automatic players", line),
+                }
+            }
+            Ok(str_v(g.ask_text(&prompt, &samples)?))
+        }
+        "choose_pronouns" => {
+            let who = match a.first() {
+                Some(Value::Obj(o)) if a.len() <= 2 => o.clone(),
+                _ => return err("`choose_pronouns(who)` takes a character that has a `pronouns` field, and optionally the question to show", line),
+            };
+            if !who.has("pronouns") {
+                return err(format!("`{}` has no `pronouns` field. Add `pronouns: text = \"they/them\"` to its kind", fmt(&a[0])), line);
+            }
+            let q = if a.len() == 2 { fmt(&a[1]) } else { "Which pronouns do you use?".to_string() };
+            g.say(q)?;
+            let opts: Vec<String> = ["she/her", "he/him", "they/them", "Something else"].iter().map(|s| s.to_string()).collect();
+            let j = g.choose_option(&opts)?;
+            let val = if j < 3 {
+                opts[j].clone()
+            } else {
+                let mut got = None;
+                for _ in 0..5 {
+                    let t = g.ask_text("Type your pronouns as five forms, like xe/xem/xyr/xyrs/xemself (add /plural if they take plural verbs, like \"they are\").", &["xe/xem/xyr/xyrs/xemself".to_string()])?;
+                    if crate::interp::parse_pronouns(&t, 0).is_ok() {
+                        got = Some(t);
+                        break;
+                    }
+                    g.say("  That is not five forms with / between them. Try again.".to_string())?;
+                }
+                match got {
+                    Some(t) => t,
+                    None => return err("no usable pronouns were typed", line),
+                }
+            };
+            who.set("pronouns", str_v(val.clone()));
+            Ok(str_v(val))
+        }
         "tick" => Ok(Value::Int(g.tick_no)),
         "elapsed" => {
             let u = string(arg(a, 0, line, name)?, line, name)?;

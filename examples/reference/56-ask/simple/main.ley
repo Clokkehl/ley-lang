@@ -1,0 +1,20 @@
+# `ask("question")` makes the player type a line of text. Whatever they type is a plain value: it is shown as
+# written and never read as game code. It is saved with the game, so loading a save gives the same name again.
+# Automatic players (tests, `--every-option`) answer with a sample name, so the game still runs on its own.
+hero: text = "nobody"
+
+scene start
+  when true
+  once
+  hero = ask("What is your name?")
+  "{hero} steps off the boat."
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (simple example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *create hero ""
+#   *input_text hero
+#   What is your name?
+#   ${hero} steps off the boat.
+#   *ending

@@ -65,6 +65,11 @@ Person kit
   pronouns = "xe/xem/xyr/xyrs/xemself"
   role = pilgrim
 
+Person you
+  name = "You"
+  pronouns = "they/them"
+  role = pilgrim
+
 Person unit
   name = "Unit 7"
   pronouns = "it/its"

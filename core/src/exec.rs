@@ -782,6 +782,39 @@ impl Game {
         Ok(k)
     }
 
+    /// Ask the player to type something. A saved or scripted answer is used first; a person at the keyboard is asked;
+    /// otherwise the seeded player picks one of `samples`. Mirror of `ask_text` in interp.py.
+    pub fn ask_text(&mut self, prompt: &str, samples: &[String]) -> X<String> {
+        self.say(prompt.to_string())?;
+        let text = if !self.answer_queue.is_empty() {
+            self.answer_queue.remove(0)
+        } else if self.live_ask {
+            use std::io::{BufRead, Write};
+            loop {
+                print!("> ");
+                let _ = std::io::stdout().flush();
+                let mut line = String::new();
+                if std::io::stdin().lock().read_line(&mut line).unwrap_or(0) == 0 {
+                    std::process::exit(0);
+                }
+                let line = line.trim().to_string();
+                if line == "quit" {
+                    std::process::exit(0);
+                }
+                if !line.is_empty() {
+                    break line;
+                }
+                println!("  Please type something.");
+            }
+        } else {
+            let k = self.rngs.get_mut("player").unwrap().below(samples.len() as u64) as usize;
+            samples[k].clone()
+        };
+        self.answers_log.push(text.clone());
+        self.say(format!("  > {}", text))?;
+        Ok(text)
+    }
+
     fn print_recap(&mut self, n_choices: usize) {
         self.echo = true;
         let start = self.out.iter().rposition(|l| l.starts_with("--- ")).unwrap_or(0);
@@ -814,7 +847,7 @@ impl Game {
             if line.starts_with("save") {
                 let t = line[4..].trim();
                 let target = if t.is_empty() { "game.leysave" } else { t };
-                match crate::save::write_save(target, project, seed, &self.choice_log, self.tick_no, self.scene_count, &self.ending) {
+                match crate::save::write_save(target, project, seed, &self.choice_log, &self.answers_log, self.tick_no, self.scene_count, &self.ending) {
                     Ok(()) => println!("  (saved to {}; load it with --load {})", target, target),
                     Err(e) => println!("  ({})", e),
                 }

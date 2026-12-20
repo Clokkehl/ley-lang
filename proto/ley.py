@@ -61,8 +61,10 @@ def program_fingerprint(path):
 
 
 def write_save(path_out, project, g, seed):
-    data = {"ley_save": SAVE_FORMAT, "seed": seed if seed is not None else g.cfg.seed, "choices": list(g.choice_log),
-            "program": program_fingerprint(project), "tick": g.tick_no, "scenes": g.scene_count, "ending": g.ending}
+    data = {"ley_save": SAVE_FORMAT, "seed": seed if seed is not None else g.cfg.seed, "choices": list(g.choice_log)}
+    if g.answers_log:
+        data["answers"] = list(g.answers_log)
+    data |= {"program": program_fingerprint(project), "tick": g.tick_no, "scenes": g.scene_count, "ending": g.ending}
     with open(path_out, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
         f.write("\n")
@@ -113,7 +115,7 @@ def interactive(texts, game):
 
 def cmd_run(a):
     seed = a.seed
-    replay = []
+    replay, replay_answers = [], []
     if a.load:
         data = read_save(a.load)
         if data["program"] != program_fingerprint(a.project) and not a.force_load:
@@ -121,6 +123,7 @@ def cmd_run(a):
                            "Use --force-load to try anyway.", 0)
         seed = data["seed"]
         replay = list(data["choices"])
+        replay_answers = list(data.get("answers", []))
         a.play = True
     live = interactive_with_save(a.project, seed) if a.play else None
     fixed = scripted([int(x) for x in a.choices.split(",")]) if a.choices else None
@@ -145,6 +148,8 @@ def cmd_run(a):
         return base(texts, game)
 
     g = make_game(a.project, seed, chooser, echo=None if replay else print)
+    g.answer_queue = replay_answers + list(a.answer)
+    g.live_ask = bool(a.play)
     try:
         g.run()
     finally:
@@ -492,6 +497,7 @@ def main():
     r.add_argument("project")
     r.add_argument("--seed", type=int)
     r.add_argument("--choices")
+    r.add_argument("--answer", action="append", default=[], help="a typed answer for `ask`; repeat for several")
     r.add_argument("--play", action="store_true")
     r.add_argument("--save", help="write a save file when the run ends (or when it stops with an error)")
     r.add_argument("--load", help="resume from a save file (continues interactively)")

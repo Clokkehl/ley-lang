@@ -1,0 +1,29 @@
+# "Something else" asks the player to type five forms (they/them/their/theirs/themself). Add a sixth part,
+# `/plural`, when the pronoun takes plural verbs, like "they are": `xe/xem/xyr/xyrs/xemself/plural`.
+# A mistyped answer is asked again, and the five forms feed the same `{who.they}` words as the built-in sets.
+# A game can also set a custom set by hand, which is how the second character below gets "ze".
+entity Person
+  name: text
+  pronouns: text = "they/them"
+
+Person you
+  name = "Sam"
+
+Person guide
+  name = "Lio"
+  pronouns = "ze/zir/zir/zirs/zirself"
+
+scene start
+  when true
+  once
+  choose_pronouns(you, "How should the guide refer to you?")
+  "{you.name} arrives. {guide.name} greets {you.them} and says {you.they} {you.are} early; {you.they} {you.have} the key."
+  "{guide.They} {guide.are} sure of it. {guide.They} hand{guide.s} over a map."
+  "{you.They} thank{you.s} {guide.them} and take{you.s} {you.their} bag. It is {you.theirs}, after all."
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   (ChoiceScript has *gender-style tricks only for fixed sets; a typed custom set needs *input_text plus an *if
+#    ladder around every pronoun and verb in the game, so most games offer three sets and stop.)

@@ -171,7 +171,7 @@ Numbers shown inside `{ }` are formatted plainly: whole numbers without a point,
 | `words(n)`, `ordinal(n)` | `forty-two`; `22nd` |
 | `capitalize(text)` | first letter capital |
 
-**Pronouns.** A kind with a `pronouns` field (`"she/her"`, `"he/him"`, `"they/them"`, `"it/its"`, or five forms like `"xe/xem/xyr/xyrs/xemself"`) gets `n.they n.them n.their n.theirs n.themself` and the verb helpers `n.are n.were n.have n.does n.s` (`walk{n.s}`). A capital first letter gives a capital (`n.They`). A field with the same name hides the helper.
+**Pronouns.** A kind with a `pronouns` field (`"she/her"`, `"he/him"`, `"they/them"`, `"it/its"`, or five forms like `"xe/xem/xyr/xyrs/xemself"`, plus a sixth part `/plural` such as `"xe/xem/xyr/xyrs/xemself/plural"` when the pronoun takes plural verbs like "they are") gets `n.they n.them n.their n.theirs n.themself` and the verb helpers `n.are n.were n.have n.does n.s` (`walk{n.s}`). A capital first letter gives a capital (`n.They`). A field with the same name hides the helper.
 
 ## 9c. History, tags and skill checks
 
@@ -302,6 +302,13 @@ For a `symmetric` relation, `related(r, x)` includes everyone `x` is related to 
 |---|---|
 | `type_of(x)` | The type name as text, for debugging. |
 | `assert(condition, message)` | Stops the game with `message` if the condition is false. Used in tests; the tester reports it. |
+
+## 13a. Asking the player to type, and picking pronouns
+
+- `ask("question")` or `ask("question", ["sample", "sample"])` shows the question, waits for a typed line and gives it back as text. The answer is only a value: it is never read as a template or as code. Empty answers are asked again in live play.
+- A saved game stores the answers next to the choices (`"answers"` in the save file), so loading it gives the same name. `ley run --answer "Mara"` supplies answers ahead of time (repeat the flag for several questions).
+- Automatic players (`ley test`, `--every-option`, `--choices` without `--answer`) answer with one of the samples, chosen by the seeded `player` random stream. With no list the samples are Alex, Sam, Robin and Jo.
+- `choose_pronouns(who)` or `choose_pronouns(who, "question")` shows a menu: she/her, he/him, they/them, Something else. "Something else" asks for five forms (add `/plural` for plural verbs) and asks again until they parse. The choice is stored in `who.pronouns`, and `who`'s kind must have a `pronouns` field. It gives the chosen text.
 
 ## 13b. Who knows what, NPC goals, achievements
 

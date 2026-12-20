@@ -154,10 +154,11 @@ pub fn json_str(s: &str) -> String {
 pub struct Save {
     pub seed: i64,
     pub choices: Vec<usize>,
+    pub answers: Vec<String>,
     pub program: String,
 }
 
-pub fn write_save(out: &str, project: &str, seed: i64, choices: &[usize], tick: i64, scenes: i64, ending: &Option<String>) -> Result<(), String> {
+pub fn write_save(out: &str, project: &str, seed: i64, choices: &[usize], answers: &[String], tick: i64, scenes: i64, ending: &Option<String>) -> Result<(), String> {
     let mut s = String::from("{\n");
     s.push_str(&format!("  \"ley_save\": {},\n  \"seed\": {},\n", SAVE_FORMAT, seed));
     if choices.is_empty() {
@@ -165,6 +166,11 @@ pub fn write_save(out: &str, project: &str, seed: i64, choices: &[usize], tick: 
     } else {
         s.push_str("  \"choices\": [\n");
         s.push_str(&choices.iter().map(|c| format!("    {}", c)).collect::<Vec<_>>().join(",\n"));
+        s.push_str("\n  ],\n");
+    }
+    if !answers.is_empty() {
+        s.push_str("  \"answers\": [\n");
+        s.push_str(&answers.iter().map(|x| format!("    {}", json_str(x))).collect::<Vec<_>>().join(",\n"));
         s.push_str("\n  ],\n");
     }
     s.push_str(&format!("  \"program\": {},\n  \"tick\": {},\n  \"scenes\": {},\n", json_str(&program_fingerprint(project)), tick, scenes));
@@ -193,11 +199,55 @@ pub fn read_save(path: &str) -> Result<Save, String> {
     let rest = &text[ci..];
     let (a, b) = (rest.find('[').ok_or_else(not)?, rest.find(']').ok_or_else(not)?);
     let choices = rest[a + 1..b].split(',').filter_map(|x| x.trim().parse().ok()).collect();
+    let mut answers: Vec<String> = vec![];
+    if let Some(ai) = field("answers") {
+        let rest = &text[ai..];
+        let a = rest.find('[').ok_or_else(not)?;
+        let mut chars = rest[a + 1..].chars().peekable();
+        loop {
+            match chars.next() {
+                Some('"') => {
+                    let mut cur = String::new();
+                    let mut units: Vec<u16> = vec![];
+                    let flush = |units: &mut Vec<u16>, cur: &mut String| {
+                        if !units.is_empty() {
+                            cur.push_str(&String::from_utf16_lossy(units));
+                            units.clear();
+                        }
+                    };
+                    loop {
+                        match chars.next() {
+                            Some('"') | None => break,
+                            Some('\\') => match chars.next() {
+                                Some('u') => {
+                                    let hex: String = (0..4).filter_map(|_| chars.next()).collect();
+                                    units.push(u16::from_str_radix(&hex, 16).map_err(|_| not())?);
+                                }
+                                Some(e) => {
+                                    flush(&mut units, &mut cur);
+                                    cur.push(match e { 'n' => '\n', 'r' => '\r', 't' => '\t', 'b' => '\u{8}', 'f' => '\u{c}', o => o });
+                                }
+                                None => break,
+                            },
+                            Some(c) => {
+                                flush(&mut units, &mut cur);
+                                cur.push(c);
+                            }
+                        }
+                    }
+                    flush(&mut units, &mut cur);
+                    answers.push(cur);
+                }
+                Some(']') | None => break,
+                _ => {}
+            }
+        }
+    }
     let pi = field("program").ok_or_else(not)?;
     let rest = &text[pi..];
     let q1 = rest.find('"').ok_or_else(not)?;
     let q2 = rest[q1 + 1..].find('"').ok_or_else(not)? + q1 + 1;
-    Ok(Save { seed, choices, program: rest[q1 + 1..q2].to_string() })
+    Ok(Save { seed, choices, answers, program: rest[q1 + 1..q2].to_string() })
 }
 
 #[cfg(test)]

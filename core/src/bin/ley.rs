@@ -31,12 +31,14 @@ fn real_main() -> i32 {
     }
     let project = &args[1];
     let (mut seed, mut choices, mut transcript) = (None, None, false);
+    let mut answers: Vec<String> = vec![];
     let (mut play, mut save_to, mut load_from, mut force_load): (bool, Option<String>, Option<String>, bool) = (false, None, None, false);
     let mut i = 2;
     while i < args.len() {
         match args[i].as_str() {
             "--seed" => { seed = args.get(i + 1).and_then(|s| s.parse::<i64>().ok()); i += 1; }
             "--choices" => { choices = args.get(i + 1).cloned(); i += 1; }
+            "--answer" => { if let Some(x) = args.get(i + 1) { answers.push(x.clone()); } i += 1; }
             "--transcript" => transcript = true,
             "--play" => play = true,
             "--force-load" => force_load = true,
@@ -51,6 +53,7 @@ fn real_main() -> i32 {
         Err(e) => { eprintln!("error: {}", e); return 2; }
     };
     let mut replay: Vec<usize> = vec![];
+    let mut replay_answers: Vec<String> = vec![];
     if let Some(path) = &load_from {
         let data = match ley_core::save::read_save(path) {
             Ok(d) => d,
@@ -62,6 +65,7 @@ fn real_main() -> i32 {
         }
         seed = Some(data.seed);
         replay = data.choices;
+        replay_answers = data.answers;
         play = true;
     }
     if let Some(s) = seed {
@@ -77,10 +81,13 @@ fn real_main() -> i32 {
     } else if let Some(c) = choices {
         g.chooser = Chooser::Scripted(c.split(',').filter_map(|x| x.trim().parse().ok()).collect(), 0);
     }
+    replay_answers.extend(answers.iter().cloned());
+    g.answer_queue = replay_answers;
+    g.live_ask = play;
     g.echo = !transcript && replay.is_empty();
     let r = g.run();
     if let Some(path) = &save_to {
-        match ley_core::save::write_save(path, project, seed_used, &g.choice_log, g.tick_no, g.scene_count, &g.ending) {
+        match ley_core::save::write_save(path, project, seed_used, &g.choice_log, &g.answers_log, g.tick_no, g.scene_count, &g.ending) {
             Ok(()) => println!("[save written to {}]", path),
             Err(e) => eprintln!("error: {}", e),
         }

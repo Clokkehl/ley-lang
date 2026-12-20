@@ -69,5 +69,7 @@ Each folder is a whole project (every `.ley` file in it belongs together). The c
 | 53 | [a or an](53-a-or-an) | `article(word)` by sound; lint S005 for a hard-coded "a" before `{value}` |
 | 54 | [grammar](54-grammar) | `grammar` blocks that write varied text; lint S006 suggests them |
 | 55 | [grammar weights](55-grammar-weights) | `"text" 30%` odds on grammar alternatives |
+| 56 | [ask](56-ask) | `ask("question")` lets the player type a name; saved so replays match |
+| 57 | [pronoun picker](57-pronoun-picker) | `choose_pronouns(who)` and custom `/plural` sets |
 
 Not covered yet because the prototype does not run it: the tool `ley build-rules` (see [PROTOTYPE-NOTES.md](../../PROTOTYPE-NOTES.md)). For a full small game, see [hollowmere](../hollowmere).

@@ -334,7 +334,7 @@ pub fn fmt(v: &Value) -> String {
             format!("grid {}x{}", g.w, g.h)
         }
         Value::Relation(r) => format!("<relation {}>", r.name),
-        Value::Callable(n) => format!("('callable', '{}')", n),
+        Value::Callable(n) => format!("(callable, {})", n),
     }
 }
 
