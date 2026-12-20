@@ -1,0 +1,20 @@
+# =============================================================================
+# ELEMENT : Wrap around
+# SHOWS   : Seven calls come back to the start.
+# WHY     : cycles.
+# =============================================================================
+enum Day = mon | tue | sun
+today: Day = mon
+
+scene s
+  when true
+  once
+  repeat 3 times
+    today = next_value(today)
+  "Today is {today}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no enums in ChoiceScript.

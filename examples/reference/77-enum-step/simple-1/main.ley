@@ -1,0 +1,19 @@
+# =============================================================================
+# ELEMENT : `next_value(v)`
+# SHOWS   : The next value of an enum; after the last comes the first.
+# WHY     : days of the week.
+# =============================================================================
+enum Day = mon | tue | sun
+today: Day = mon
+
+scene s
+  when true
+  once
+  today = next_value(today)
+  "Today is {today}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no enums; use a number and *if.

@@ -1,0 +1,7 @@
+--- s (tick 1) ---
+mon.
+--- s (tick 2) ---
+tue.
+--- s (tick 3) ---
+sun.
+[stop=finished ending='A full week' scenes=3]

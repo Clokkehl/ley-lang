@@ -1,0 +1,15 @@
+# =============================================================================
+# ELEMENT : `log(x)`
+# SHOWS   : Base-10 logarithm.
+# WHY     : scales and magnitudes.
+# =============================================================================
+scene s
+  when true
+  once
+  "{log(1000)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has `log` as a function with a different name rules; its `log(x)` is base 10 too, but written `log(x)` only inside *set.

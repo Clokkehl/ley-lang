@@ -1,0 +1,15 @@
+# =============================================================================
+# ELEMENT : `image "file" alt "words"`
+# SHOWS   : Alt text says what the picture shows, for screen readers and the terminal.
+# WHY     : accessible games.
+# =============================================================================
+scene s
+  when true
+  once
+  image "map.png" alt "A map of the isles"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *image map.png center "A map of the isles"

@@ -757,6 +757,19 @@ impl Parser {
                 self.next();
                 return self.newline();
             }
+            "image" if self.kind(1) == Kind::Text => {
+                self.next();
+                let t = self.val(0).to_string();
+                self.text(&t)?;
+                self.next();
+                if self.is_kw("alt") {
+                    self.next();
+                    let t = self.val(0).to_string();
+                    self.text(&t)?;
+                    self.next();
+                }
+                return self.newline();
+            }
             "pause" => {
                 self.next();
                 if self.kind(0) == Kind::Text {
@@ -862,6 +875,14 @@ impl Parser {
     fn gain_tail(&mut self) -> R {
         if [Kind::Int, Kind::Double, Kind::Percent].contains(&self.kind(0)) {
             self.sum()?;
+            if self.is_kw("toward") {
+                self.next();
+                if self.kind(0) == Kind::Name && (self.val(0) == "max" || self.val(0) == "min") {
+                    self.next();
+                } else {
+                    self.sum()?;
+                }
+            }
             if self.kind(0) == Kind::Name && self.val(0) != "lasting" && self.val(0) != "until" {
                 self.ident()?;
             }
@@ -1417,6 +1438,37 @@ fn interpolation(body: &[char], line: usize) -> R {
             }
         }
         return Ok(());
+    }
+    for word in ["bold", "italic", "once"] {
+        let pre = format!("{}:", word);
+        if bs.starts_with(&pre) {
+            let rest: Vec<char> = b[pre.chars().count()..].iter().skip_while(|c| **c == ' ').cloned().collect();
+            return sub_parse_text(&rest, line);
+        }
+    }
+    if bs.starts_with("link:") {
+        let pieces = split_top(&b[5..], '|')?;
+        if pieces.len() != 2 {
+            return err("`{link: words | https://address}` needs the words and the address, split by `|`", line);
+        }
+        sub_parse_text(&cs(&pieces[0]).trim().chars().collect::<Vec<_>>(), line)?;
+        sub_parse_text(&cs(&pieces[1]).trim().chars().collect::<Vec<_>>(), line)?;
+        return Ok(());
+    }
+    if bs.starts_with("option ") {
+        let head = split_top(&b[7..], ':')?;
+        if head.len() >= 2 {
+            let rest: Vec<char> = head[1..].iter().map(|h| cs(h)).collect::<Vec<_>>().join(":").chars().collect();
+            let alts = split_top(&rest, '|')?;
+            if alts.len() < 2 {
+                return err("`{option n: a|b|c}` needs at least two alternatives", line);
+            }
+            parse_expr_string(&head[0], line)?;
+            for a in &alts {
+                sub_parse_text(a, line)?;
+            }
+            return Ok(());
+        }
     }
     for mode in ["cycle", "stick"] {
         let pre = format!("{}:", mode);

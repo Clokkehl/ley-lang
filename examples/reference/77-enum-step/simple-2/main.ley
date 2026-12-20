@@ -1,0 +1,19 @@
+# =============================================================================
+# ELEMENT : `previous_value(v)`
+# SHOWS   : The one before; before the first comes the last.
+# WHY     : going back.
+# =============================================================================
+enum Day = mon | tue | sun
+today: Day = mon
+
+scene s
+  when true
+  once
+  today = previous_value(today)
+  "Today is {today}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no enums in ChoiceScript.

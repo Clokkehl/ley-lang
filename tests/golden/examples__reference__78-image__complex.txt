@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+  > Look at the harbour
+![The harbour](harbour.png)
+  > Leave
+[stop=finished ending='Done' scenes=1]

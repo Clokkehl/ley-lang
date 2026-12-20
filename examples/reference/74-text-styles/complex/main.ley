@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : Styles around `{if}` and variables
+# SHOWS   : Styled text may hold any other text form.
+# WHY     : combine freely.
+# =============================================================================
+gold = 3
+
+scene s
+  when true
+  once
+  "You have {bold: {gold} coins}{if gold > 2: , {italic: a fair purse}}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# You have [b]${gold} coins[/b]*if (gold > 2) , [i]a fair purse[/i]

@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Hello. (First time only.)
+Hello. 
+Hello. 
+[stop=finished ending='Done' scenes=1]

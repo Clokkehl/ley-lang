@@ -1,0 +1,23 @@
+# =============================================================================
+# ELEMENT : `percent_mode = "fairmath"` for the whole project
+# SHOWS   : Set `percent_mode = "fairmath"` under [project] in ley.toml and every `x += 20%` and `x -= 20%` is fairmath, using the declared range (a missing range is a clear error). `25% of base`, `chance` and `*=` are not changed.
+# WHY     : one switch for the whole game.
+# =============================================================================
+trust: int[0..100] = 50
+courage: int[0..10] = 5
+
+scene s
+  when true
+  once
+  trust += 20%
+  trust -= 20%
+  courage += 50%
+  "Trust {trust}, courage {courage}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no project-wide switch; every change is written with `%+` or `%-`.
+# *set trust %+ 20
+# *set trust %- 20

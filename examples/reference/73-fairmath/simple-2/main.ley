@@ -1,0 +1,18 @@
+# =============================================================================
+# ELEMENT : `loses N% toward T`
+# SHOWS   : Losses move toward the target too: `loses 25% toward 0` takes a quarter of what is left.
+# WHY     : losses shrink as the value gets small.
+# =============================================================================
+trust = 80
+
+scene s
+  when true
+  once
+  trust loses 25% toward 0
+  "Trust {trust}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *set trust %- 25

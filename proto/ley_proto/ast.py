@@ -159,6 +159,7 @@ class Assign:
     lasting: Any = None    # (count, unit)
     until: Any = None      # condition
     let: bool = False      # `let x = ...`: a new local value
+    toward: Any = None     # `gains 20% toward T`: an expression, or "max" / "min" (the declared range)
 
 
 @dataclass

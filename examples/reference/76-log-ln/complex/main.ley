@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : Diminishing returns
+# SHOWS   : Use a log to flatten a growing number.
+# WHY     : soft caps.
+# =============================================================================
+xp = 1000
+
+scene s
+  when true
+  once
+  "Level {floor(log(xp, 2))}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no log with a base.

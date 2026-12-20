@@ -165,6 +165,9 @@ def cmd_run(a):
                 print(f"[save written to {a.save}]")
         if not a.play or replay:
             break
+        if g.restart and not g.choice_log and not g.answers_log:
+            print("\n[the game restarted before the player chose anything, so it stops here]")
+            break
         if g.restart:
             print("\n[restarting]\n")
         else:

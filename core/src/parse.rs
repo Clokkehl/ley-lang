@@ -82,7 +82,7 @@ pub fn parse_parts(s: &[char], line: usize) -> R<Vec<Part>> {
                 parts.push(Part::Lit(std::mem::take(&mut lit)));
             }
             let end = j.saturating_sub(1).max(i + 1);
-            parts.push(interpolation_node(&s[i + 1..end.min(s.len())], line)?);
+            parts.extend(interpolation_nodes(&s[i + 1..end.min(s.len())], line)?);
             i = j;
         } else if c == '}' {
             return err("a `}` in this text has no matching `{` (write `\\}` for a literal brace)", line);
@@ -109,6 +109,66 @@ fn cond_part(p: &[char], line: usize, first: bool) -> R<(Expr, Vec<Part>)> {
         joined.remove(0); // `{if c: text}`: the one space after the colon is not part of the text
     }
     Ok((parse_expr_str(&head[0], line)?, parse_parts(&joined, line)?))
+}
+
+fn trim_one_space(s: &[char]) -> Vec<char> {
+    if s.first() == Some(&' ') { s[1..].to_vec() } else { s.to_vec() }
+}
+
+/// One `{...}` in a text. `bold`, `italic`, `link` and `option` become plain parts; `once` is a variant of its own.
+fn interpolation_nodes(body: &[char], line: usize) -> R<Vec<Part>> {
+    let b: Vec<char> = cs(body).trim().chars().collect();
+    let bs = cs(&b);
+    for (word, pre, post) in [("bold", "**", "**"), ("italic", "_", "_")] {
+        let tag = format!("{}:", word);
+        if bs.starts_with(&tag) {
+            let rest = trim_one_space(&b[tag.chars().count()..]);
+            let mut out = vec![Part::Lit(pre.chars().collect())];
+            out.extend(parse_parts(&rest, line)?);
+            out.push(Part::Lit(post.chars().collect()));
+            return Ok(out);
+        }
+    }
+    if bs.starts_with("link:") {
+        let pieces = split_top(&b[5..], '|')?;
+        if pieces.len() != 2 {
+            return err("`{link: words | https://address}` needs the words and the address, split by `|`", line);
+        }
+        let words: Vec<char> = cs(&trim_one_space(&pieces[0])).trim_end().chars().collect();
+        let url: Vec<char> = cs(&pieces[1]).trim().chars().collect();
+        let mut out = vec![Part::Lit("[".chars().collect())];
+        out.extend(parse_parts(&words, line)?);
+        out.push(Part::Lit("](".chars().collect()));
+        out.extend(parse_parts(&url, line)?);
+        out.push(Part::Lit(")".chars().collect()));
+        return Ok(out);
+    }
+    if bs.starts_with("once:") {
+        let rest = trim_one_space(&b[5..]);
+        return Ok(vec![Part::Variants { mode: VMode::Once, alts: vec![parse_parts(&rest, line)?, vec![]], site: new_site() }]);
+    }
+    if bs.starts_with("option ") {
+        let head = split_top(&b[7..], ':')?;
+        if head.len() >= 2 {
+            let rest: Vec<char> = head[1..].iter().map(|h| cs(h)).collect::<Vec<_>>().join(":").chars().collect();
+            let mut alts = Vec::new();
+            for (k, x) in split_top(&rest, '|')?.iter().enumerate() {
+                let x = if k == 0 { trim_one_space(x) } else { x.to_vec() };
+                alts.push(parse_parts(&x, line)?);
+            }
+            if alts.len() < 2 {
+                return err("`{option n: a|b|c}` needs at least two alternatives", line);
+            }
+            let mut branches = Vec::new();
+            for i in 1..alts.len() {
+                let cond: Vec<char> = format!("({}) == {}", cs(&head[0]), i).chars().collect();
+                branches.push((parse_expr_str(&cond, line)?, alts[i - 1].clone()));
+            }
+            let otherwise = alts.last().cloned();
+            return Ok(vec![Part::Cond { branches, otherwise }]);
+        }
+    }
+    Ok(vec![interpolation_node(body, line)?])
 }
 
 fn interpolation_node(body: &[char], line: usize) -> R<Part> {
@@ -1028,8 +1088,24 @@ impl Parser {
     fn gain_tail(&mut self, subject: Option<Expr>, sign: i64, line: usize) -> R<Stmt> {
         if [Kind::Int, Kind::Double, Kind::Percent].contains(&self.kind(0)) {
             let amount = self.sum()?;
+            let mut toward = None;
+            if self.is_kw("toward") {
+                self.next();
+                if !matches!(amount, Expr::Pct(_)) {
+                    return self.fail("`toward` goes with a percentage, for example `gains 20% toward 100`");
+                }
+                toward = Some(if self.kind(0) == Kind::Name && self.val(0) == "max" {
+                    self.next();
+                    Toward::Max
+                } else if self.kind(0) == Kind::Name && self.val(0) == "min" {
+                    self.next();
+                    Toward::Min
+                } else {
+                    Toward::To(self.sum()?)
+                });
+            }
             let mut field = None;
-            if self.kind(0) == Kind::Name && self.val(0) != "lasting" && self.val(0) != "until" {
+            if self.kind(0) == Kind::Name && self.val(0) != "lasting" && self.val(0) != "until" && self.val(0) != "toward" {
                 field = Some(self.ident()?);
             }
             let target = match (field, subject) {
@@ -1047,6 +1123,7 @@ impl Parser {
                 until: None,
                 gain: true,
                 is_let: false,
+                toward,
             };
             self.duration(&mut node)?;
             self.newline()?;
@@ -1083,7 +1160,7 @@ impl Parser {
             self.next();
             let value = self.expr()?;
             self.newline()?;
-            let node = AssignNode { targets: vec![Expr::Name(name, line)], op: "=".into(), value, line, lasting: None, until: None, gain: false, is_let: true };
+            let node = AssignNode { targets: vec![Expr::Name(name, line)], op: "=".into(), value, line, lasting: None, until: None, gain: false, is_let: true, toward: None };
             return Ok(Stmt::Assign(Rc::new(node)));
         }
         self.reserved_as_name()?;
@@ -1169,6 +1246,17 @@ impl Parser {
                 self.newline()?;
                 return Ok(Stmt::Continue);
             }
+            "image" if self.kind(1) == Kind::Text => {
+                self.next();
+                let file = self.next();
+                let mut alt = String::new();
+                if self.is_kw("alt") {
+                    self.next();
+                    alt = self.next().val.to_string();
+                }
+                self.newline()?;
+                return Ok(Stmt::Narrate(make_text(&format!("![{}]({})", alt, file.val), file.line)?));
+            }
             "pause" => {
                 self.next();
                 let (mut raw, mut pln) = ("Next".to_string(), line);
@@ -1252,7 +1340,7 @@ impl Parser {
                 return self.fail("setting several names at once only works with `=`, for example `a, b = (1, 2)`");
             }
             let value = self.expr()?;
-            let mut node = AssignNode { targets, op, value, line, lasting: None, until: None, gain: false, is_let: false };
+            let mut node = AssignNode { targets, op, value, line, lasting: None, until: None, gain: false, is_let: false, toward: None };
             self.duration(&mut node)?;
             if (node.lasting.is_some() || node.until.is_some()) && node.targets.len() > 1 {
                 return self.fail("a temporary change (`lasting`, `until`) works on one variable at a time");

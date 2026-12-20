@@ -1,0 +1,20 @@
+# =============================================================================
+# ELEMENT : A calendar
+# SHOWS   : Step the day each tick.
+# WHY     : a repeating week.
+# =============================================================================
+enum Day = mon | tue | sun
+today: Day = mon
+
+scene s
+  when true
+  "{today}."
+  today = next_value(today)
+  if today == mon
+    finish_game "A full week"
+  continue
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no enums in ChoiceScript.

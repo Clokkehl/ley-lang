@@ -16,7 +16,7 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "clamp", "round", "abs", "floor", "ceil", "sum", "sqrt", "pow", "upper", "lower", "capitalize", "trim", "replace",
     "starts_with", "ends_with", "split", "join", "text", "int", "double", "related", "assert", "type_of", "set", "stack",
     "queue", "deque", "pqueue", "counter", "grid", "who_knows", "tell", "act", "best_action", "scores", "achieve", "achieved",
-    "achievements", "ask", "choose_pronouns", "choose", "sheet", "picked", "picked_number", "restart_game", "ask_number",
+    "achievements", "ask", "choose_pronouns", "choose", "sheet", "picked", "picked_number", "ln", "log", "next_value", "previous_value", "restart_game", "ask_number",
 ];
 
 pub fn is_builtin(n: &str) -> bool {
@@ -519,6 +519,39 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
             g.ending = Some("(restart)".to_string());
             g.finished = true;
             Err(Sig::Finish)
+        }
+        "ln" => {
+            let x = num(arg(a, 0, line, name)?, line, name)?;
+            if a.len() != 1 || x <= 0.0 {
+                return err("`ln(x)` takes one number above 0", line);
+            }
+            Ok(fl(rng_ln(x)))
+        }
+        "log" => {
+            let x = num(arg(a, 0, line, name)?, line, name)?;
+            let base = if a.len() == 2 { num(&a[1], line, name)? } else { 10.0 };
+            if a.len() > 2 || x <= 0.0 {
+                return err("`log(x)` takes a number above 0 (base 10), or `log(x, base)` with a base above 1", line);
+            }
+            if base <= 1.0 {
+                return err("the base of `log` must be above 1", line);
+            }
+            Ok(fl(rng_ln(x) / rng_ln(base)))
+        }
+        "next_value" | "previous_value" => {
+            let (e, n) = match a {
+                [Value::Enum(e, n)] => (e.clone(), n.clone()),
+                _ => return err(format!("`{}(value)` takes a value of an enum, for example `{}(Monday)`", name, name), line),
+            };
+            let decl = match g.enums.get(&*e) {
+                Some(d) => d.clone(),
+                None => return err("this enum is not known", line),
+            };
+            let bare = n.rsplit('.').next().unwrap_or(&n).to_string();
+            let i = decl.values.iter().position(|v| *v == bare || **v == *n).unwrap_or(0) as i64;
+            let len = decl.values.len() as i64;
+            let j = (i + if name == "next_value" { 1 } else { -1 }).rem_euclid(len) as usize;
+            Ok(Value::Enum(e, decl.values[j].as_str().into()))
         }
         "picked" => {
             if !a.is_empty() {

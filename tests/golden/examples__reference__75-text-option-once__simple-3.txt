@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+Rank: high.
+[stop=finished ending='Done' scenes=1]

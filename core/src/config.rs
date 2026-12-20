@@ -130,6 +130,7 @@ pub struct Config {
     pub scenes: i64,
     pub output_chars: i64,
     pub allow_force: bool,
+    pub percent_mode: String,
     pub achievements: Vec<(String, String)>,
 }
 
@@ -148,6 +149,7 @@ impl Config {
             scenes: 2000,
             output_chars: 5_000_000,
             allow_force: false,
+            percent_mode: "plain".to_string(),
             achievements: vec![],
         }
     }
@@ -198,6 +200,12 @@ impl Config {
                     c.achievements.push((k.clone(), s.clone()));
                 }
             }
+        }
+        if let Some(Tv::Str(s)) = get("project", "percent_mode") {
+            if s != "plain" && s != "fairmath" {
+                return Err(LeyError::new(format!("`percent_mode` must be \"plain\" or \"fairmath\", not \"{}\" (under [project] in ley.toml)", s), 0));
+            }
+            c.percent_mode = s.clone();
         }
         if let Some(Tv::Bool(b)) = get("project", "allow_force") {
             c.allow_force = b;

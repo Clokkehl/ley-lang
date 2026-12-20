@@ -16,6 +16,7 @@ pub enum VMode {
     Random,
     Cycle,
     Stick,
+    Once,
 }
 
 #[derive(Debug, Clone)]
@@ -93,6 +94,15 @@ pub struct AssignNode {
     pub until: Option<Expr>,
     pub gain: bool,
     pub is_let: bool,
+    /// `gains 20% toward T`
+    pub toward: Option<Toward>,
+}
+
+#[derive(Debug, Clone)]
+pub enum Toward {
+    Max,
+    Min,
+    To(Expr),
 }
 
 #[derive(Debug, Clone)]

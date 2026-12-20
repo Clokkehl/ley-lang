@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : `{once: ...}`
+# SHOWS   : Shows its text the first time only.
+# WHY     : a greeting the reader sees once.
+# =============================================================================
+scene s
+  when true
+  once
+  repeat 3 times
+    "Hello. {once: (First time only.)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no such thing; keep a flag and test it with *if.

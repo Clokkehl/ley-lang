@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : Past the end
+# SHOWS   : A number past the last alternative gives the last alternative.
+# WHY     : safe defaults.
+# =============================================================================
+rank = 9
+
+scene s
+  when true
+  once
+  "Rank: {option rank: low|mid|high}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript `@{rank a|b|c}` stops with an error when rank is out of range.

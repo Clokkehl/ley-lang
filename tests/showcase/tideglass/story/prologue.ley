@@ -31,7 +31,7 @@ sequence prologue
     takes 0 ticks
     you.name = ask("What name does the Lighthouse Board have for you?", ["Mara", "Odd", "Ines", "Jo"])
     choose_pronouns(you)
-    "The ferry from Sallow Reach is a bucket with ambitions. By the time it bumps the jetty at Tideglass Rock, you have decided never to eat breakfast again."
+    "{bold: Tideglass Rock.} {once: ({italic: Welcome, keeper.})} The ferry from Sallow Reach is a bucket with ambitions. By the time it bumps the jetty at Tideglass Rock, you have decided never to eat breakfast again."
     "The boatman reads your papers aloud. \"{you.name}. Relief keeper.\" He says it like a diagnosis. {you.They} {you.are} the new keeper of the light, and {you.they} {you.have} a letter to prove it."
 
   # --- 2. A hub with every option keyword -------------------------------
@@ -130,6 +130,7 @@ scene haggle
     "He will not move."
   coin += 10% of coin
   call lamp_offer
+  luck gains 20% toward 10
 
 # ---- `choice`, `else`, `once greyed` -------------------------------------
 # WHAT: `choice` shows its options once and the scene then carries on (a `hub` repeats). `once greyed` keeps a used

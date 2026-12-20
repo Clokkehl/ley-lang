@@ -1,0 +1,15 @@
+# =============================================================================
+# ELEMENT : `image "file"`
+# SHOWS   : Shows a picture. The terminal prints `![](file)`; the web player will show the picture.
+# WHY     : maps and portraits.
+# =============================================================================
+scene s
+  when true
+  once
+  image "map.png"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *image map.png

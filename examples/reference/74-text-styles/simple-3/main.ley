@@ -1,0 +1,15 @@
+# =============================================================================
+# ELEMENT : `{link: words | address}`
+# SHOWS   : A link: the words, then `|`, then the address.
+# WHY     : credits and further reading.
+# =============================================================================
+scene s
+  when true
+  once
+  "Made with {link: Ley | https://github.com/Clokkehl/ley-lang}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has *link and *redirect_scene on their own lines, not inside a sentence.

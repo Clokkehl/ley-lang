@@ -174,6 +174,11 @@ impl<'a> Tx<'a> {
             until: a.until.as_ref().map(|u| self.expr(u)),
             gain: a.gain,
             is_let: a.is_let,
+            toward: a.toward.as_ref().map(|t| match t {
+                Toward::Max => Toward::Max,
+                Toward::Min => Toward::Min,
+                Toward::To(e) => Toward::To(self.expr(e)),
+            }),
         })
     }
 

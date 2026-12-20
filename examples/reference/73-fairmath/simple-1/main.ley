@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : `gains N% toward T`
+# SHOWS   : A percentage that moves a value a share of the way toward a target: `trust gains 20% toward 100` is `trust + (100 - trust) * 0.2`. Gains slow down near the top.
+# WHY     : stats that never overshoot, like ChoiceScript fairmath `%+`.
+# =============================================================================
+trust = 50
+
+scene s
+  when true
+  once
+  trust gains 20% toward 100
+  "Trust {trust}."
+  trust gains 20% toward 100
+  "Trust {trust}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *set trust %+ 20
+# *set trust %+ 20

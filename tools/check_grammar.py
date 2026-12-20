@@ -13,7 +13,7 @@ import sys
 
 RESERVED = {
     "scene", "once", "takes", "finish_game", "rule", "entity", "trait", "is",
-    "has", "requires", "hub", "choice", "pause", "call", "return", "continue", "when",
+    "has", "requires", "hub", "choice", "pause", "toward", "call", "return", "continue", "when",
     "priority", "fn", "enum", "force", "sequence", "every", "on", "event",
     "fire", "if", "else", "for", "each", "in", "match", "and", "or", "not",
     "true", "false", "import", "as", "first_time", "relation", "record",
@@ -771,6 +771,15 @@ class Parser:
             return self.block()
         if v == "match":
             return self.match()
+        if v == "image" and self.kind(1) == "TEXT":
+            self.next()
+            self.text(self.val())
+            self.next()
+            if self.is_kw("alt"):
+                self.next()
+                self.text(self.val())
+                self.next()
+            return self.newline()
         if v == "pause":
             self.next()
             if self.kind() == "TEXT":
@@ -813,6 +822,12 @@ class Parser:
     def gain_tail(self):
         if self.kind() in ("INT", "DOUBLE", "PERCENT"):
             self.sum()
+            if self.is_kw("toward"):
+                self.next()
+                if self.kind() == "NAME" and self.val() in ("max", "min"):
+                    self.next()
+                else:
+                    self.sum()
             if self.kind() == "NAME" and self.val() not in ("lasting", "until"):
                 self.ident()
             self.duration()
@@ -1227,6 +1242,27 @@ def interpolation(body, line):
             else:
                 raise LeyError("in `{if ...}`, only the last alternative may be a plain text", line)
         return
+    for word in ("bold", "italic", "once"):
+        if b.startswith(word + ":"):
+            sub_parse_text(b[len(word) + 1:].lstrip(" "), line)
+            return
+    if b.startswith("link:"):
+        pieces = split_top(b[5:], "|")
+        if len(pieces) != 2:
+            raise LeyError("`{link: words | https://address}` needs the words and the address, split by `|`", line)
+        sub_parse_text(pieces[0].strip(), line)
+        sub_parse_text(pieces[1].strip(), line)
+        return
+    if b.startswith("option "):
+        head = split_top(b[7:], ":")
+        if len(head) >= 2:
+            alts = split_top(":".join(head[1:]), "|")
+            if len(alts) < 2:
+                raise LeyError("`{option n: a|b|c}` needs at least two alternatives", line)
+            parse_expr_string(head[0], line)
+            for a in alts:
+                sub_parse_text(a, line)
+            return
     for mode in ("cycle", "stick"):
         if b.startswith(mode + ":"):
             b = b[len(mode) + 1:]

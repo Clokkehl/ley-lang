@@ -304,6 +304,9 @@ class Config:
         self.call_depth = int(lim.get("call_depth", 200))
         self.scenes = int(lim.get("scenes", 2000))
         self.output_chars = int(lim.get("output_chars", 5_000_000))
+        self.percent_mode = str(d.get("project", {}).get("percent_mode", "plain"))
+        if self.percent_mode not in ("plain", "fairmath"):
+            raise LeyError(f"`percent_mode` must be \"plain\" or \"fairmath\", not \"{self.percent_mode}\" (under [project] in ley.toml)", 0)
         self.allow_force = bool(d.get("project", {}).get("allow_force", d.get("allow_force", False)))
         self.achievements = {str(k): str(v) for k, v in d.get("achievements", {}).items()}   # name -> description
 
@@ -454,10 +457,13 @@ class Game:
         for inst in by["InstanceDecl"]:
             self._make_instance(inst)
         self.gtypes = {}
+        self.granges = {}
         for v in by["VarDecl"]:
             kind = v.type.name if v.type is not None and v.type.name in ("int", "double") else None
             if kind:
                 self.gtypes[v.name] = kind
+                if v.type.lo is not None:
+                    self.granges[v.name] = (v.type.lo, v.type.hi)
             self.globals[v.name] = self.coerce_num(kind, self.eval(v.value, Frame()), v.name, v.line)
         for r in by["RuleDecl"]:
             self.rule_names.add(r.name)
@@ -681,6 +687,9 @@ class Game:
             self.set_field(fr.self_obj, name, value, line)
         elif name in self.globals:
             self.globals[name] = self.coerce_num(self.gtypes.get(name), value, name, line)
+            rng = self.granges.get(name)
+            if rng and isinstance(value, (int, float)) and not isinstance(value, bool) and not (rng[0] <= value <= rng[1]):
+                self.warn("T010", f"{name} went out of its range {rng[0]}..{rng[1]} (value {fmt(value)})")
         elif name == self.cfg.tick_name:
             raise LeyError(f"`{name}` is the game clock and moves by itself; use `takes` to make time pass", line)
         else:
@@ -1123,6 +1132,9 @@ class Game:
             elif isinstance(p, A.Variants):
                 if p.mode == "random":
                     k = self.rngs["text"].randrange(len(p.alts))
+                elif p.mode == "once":
+                    k = 1 if p.site in self.sites else 0
+                    self.sites[p.site] = k
                 elif p.mode == "cycle":
                     k = self.sites.get(p.site, -1) + 1
                     k %= len(p.alts)
@@ -1215,7 +1227,9 @@ class Game:
                 cur = self.eval(t, fr)
             finally:
                 self.raw -= 1
-            if isinstance(v, Percent) and s.op in ("+=", "-="):
+            if isinstance(v, Percent) and s.op in ("+=", "-=") and (s.toward is not None or self.cfg.percent_mode == "fairmath"):
+                v = cur + (self.fair_target(s, t, fr) - cur) * v
+            elif isinstance(v, Percent) and s.op in ("+=", "-="):
                 # `x -= 10%` means 10% of the current value; `x -= 10` is a flat amount
                 v = cur * (1 + v if s.op == "+=" else 1 - v)
             else:
@@ -1223,6 +1237,37 @@ class Game:
             if isinstance(cur, int) and not isinstance(cur, bool) and isinstance(v, float):
                 v = round_half_away(v)
         self.store(t, v, fr, s.line)
+
+    def range_of(self, t, fr):
+        if isinstance(t, A.Name):
+            if t.id in fr.locals:
+                return None
+            if fr.self_obj is not None and t.id in fr.self_obj.fields:
+                return self.types[fr.self_obj.type]["ranges"].get(t.id)
+            return self.granges.get(t.id)
+        if isinstance(t, A.Attr):
+            o = self.eval(t.obj, fr)
+            return self.types[o.type]["ranges"].get(t.name) if isinstance(o, Obj) else None
+        if isinstance(t, A.Index):
+            o = self.eval(t.obj, fr)
+            return getattr(self, "_ranges_rel", {}).get(o.decl.name) if isinstance(o, Relation) else None
+        return None
+
+    def fair_target(self, s, t, fr):
+        """Where a fairmath percentage moves the value to: the declared top for `+=`, the declared bottom for `-=`,
+        or what `toward` says."""
+        if s.toward is not None and s.toward not in ("max", "min"):
+            return self.eval(s.toward, fr)
+        rng = self.range_of(t, fr)
+        if rng is None:
+            what = {A.Name: lambda: t.id, A.Attr: lambda: t.name}.get(type(t), lambda: "this value")()
+            raise LeyError(f"a percentage change like `{s.op} 10%` moves `{what}` toward the top or bottom of its range, but `{what}` has no range. "
+                           f"Declare one, for example `{what}: int[0..100] = 50`, or say where it goes: `gains 10% toward 100`", s.line)
+        if s.toward == "min":
+            return rng[0]
+        if s.toward == "max":
+            return rng[1]
+        return rng[1] if s.op == "+=" else rng[0]
 
     def store(self, t, v, fr, line):
         if isinstance(t, A.Name):
@@ -2463,6 +2508,37 @@ def b_restart_game(g, a, k, line):
     raise FinishSignal()
 
 
+def b_ln(g, a, k, line):
+    if len(a) != 1 or not isinstance(a[0], (int, float)) or isinstance(a[0], bool) or a[0] <= 0:
+        raise LeyError("`ln(x)` takes one number above 0", line)
+    return rng_ln(float(a[0]))
+
+
+def b_log(g, a, k, line):
+    if not 1 <= len(a) <= 2 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in a) or a[0] <= 0:
+        raise LeyError("`log(x)` takes a number above 0 (base 10), or `log(x, base)` with a base above 1", line)
+    base = float(a[1]) if len(a) == 2 else 10.0
+    if base <= 1:
+        raise LeyError("the base of `log` must be above 1", line)
+    return rng_ln(float(a[0])) / rng_ln(base)
+
+
+def _enum_step(g, a, line, step, word):
+    if len(a) != 1 or not isinstance(a[0], EnumVal):
+        raise LeyError(f"`{word}(value)` takes a value of an enum, for example `{word}(Monday)`", line)
+    vals = g.enums[a[0].enum].values
+    i = vals.index(a[0].name.rsplit(".", 1)[-1]) if a[0].name.rsplit(".", 1)[-1] in vals else vals.index(a[0].name)
+    return g.enum_vals[vals[(i + step) % len(vals)]] if vals[(i + step) % len(vals)] in g.enum_vals else a[0]
+
+
+def b_next_value(g, a, k, line):
+    return _enum_step(g, a, line, 1, "next_value")
+
+
+def b_previous_value(g, a, k, line):
+    return _enum_step(g, a, line, -1, "previous_value")
+
+
 def b_picked(g, a, k, line):
     if a:
         raise LeyError("`picked()` takes nothing; it gives the label (`\"text\" as label`) of the option the player last picked, or \"\" if it had none", line)
@@ -2555,7 +2631,7 @@ def b_choose_pronouns(g, a, k, line):
 
 
 BUILTINS = {
-    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "picked": b_picked, "restart_game": b_restart_game, "ask_number": b_ask_number, "picked_number": b_picked_number, "choose_pronouns": b_choose_pronouns,
+    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "picked": b_picked, "ln": b_ln, "log": b_log, "next_value": b_next_value, "previous_value": b_previous_value, "restart_game": b_restart_game, "ask_number": b_ask_number, "picked_number": b_picked_number, "choose_pronouns": b_choose_pronouns,
     "who_knows": b_who_knows, "tell": b_tell, "act": b_act, "best_action": b_best_action, "scores": b_scores,
     "achieve": b_achieve, "achieved": b_achieved, "achievements": b_achievements,
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,

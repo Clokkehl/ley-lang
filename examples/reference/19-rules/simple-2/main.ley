@@ -5,21 +5,21 @@
 #           trigger blocks.
 # WHY     : control the order when two rules touch the same value.
 # =============================================================================
-log: list[text] = []
+entries: list[text] = []
 
 rule first
   priority 5
   every day
-    log.append("first")
+    entries.append("first")
 
 rule second
   priority 1
   every day
-    log.append("second")
+    entries.append("second")
 
 rule alternate
   every 2 days
-    log.append("(two days)")
+    entries.append("(two days)")
 
 scene wait
   when day < 4
@@ -27,7 +27,7 @@ scene wait
 
 scene done
   when day >= 4
-  "{join(log, ", ")}"
+  "{join(entries, ", ")}"
   finish_game "Done"
 
 # -----------------------------------------------------------------------------

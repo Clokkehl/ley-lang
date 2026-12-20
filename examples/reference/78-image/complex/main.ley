@@ -1,0 +1,18 @@
+# =============================================================================
+# ELEMENT : A picture at each stop
+# SHOWS   : Use `image` in a hub.
+# WHY     : illustrated menus.
+# =============================================================================
+scene s
+  when true
+  once
+  hub
+    "Look at the harbour"
+      image "harbour.png" alt "The harbour"
+    "Leave"
+      finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *image harbour.png center "The harbour"

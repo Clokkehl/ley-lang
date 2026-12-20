@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : `{option n: a|b|c}`
+# SHOWS   : Picks the alternative at position `n` (1 first).
+# WHY     : text that follows a number.
+# =============================================================================
+rank = 2
+
+scene s
+  when true
+  once
+  "You are {option rank: a pawn|a knight|a king}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# You are @{rank a pawn|a knight|a king}.

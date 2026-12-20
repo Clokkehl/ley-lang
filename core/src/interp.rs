@@ -149,6 +149,7 @@ pub struct Game {
     pub tick_no: i64,
     pub globals: HashMap<String, Value>,
     pub gtypes: HashMap<String, String>,
+    pub granges: HashMap<String, (Num, Num)>,
     pub enums: HashMap<String, Rc<EnumDecl>>,
     pub grammars: HashMap<String, Rc<GrammarDecl>>,
     pub gram_last: HashMap<(String, String), usize>,
@@ -307,6 +308,7 @@ impl Game {
             tick_no: 0,
             globals: HashMap::new(),
             gtypes: HashMap::new(),
+            granges: HashMap::new(),
             enums: HashMap::new(),
             grammars: HashMap::new(),
             gram_last: HashMap::new(),
@@ -487,6 +489,11 @@ impl Game {
             };
             if let Some(k) = &kind {
                 self.gtypes.insert(v.name.clone(), k.clone());
+                if let Some(t) = &v.typ {
+                    if let Some(lo) = &t.lo {
+                        self.granges.insert(v.name.clone(), (lo.clone(), t.hi.clone().unwrap()));
+                    }
+                }
             }
             let val = self.eval(&v.value, &Frame::new())?;
             let val = self.coerce_num(kind.as_deref(), val, &v.name, v.line)?;
@@ -749,6 +756,11 @@ impl Game {
         } else if self.globals.contains_key(name) {
             let kind = self.gtypes.get(name).cloned();
             let v = self.coerce_num(kind.as_deref(), value, name, line)?;
+            if let (Some((lo, hi)), Some(x)) = (self.granges.get(name).cloned(), as_num(&v)) {
+                if !matches!(v, Value::Bool(_)) && !(num_f(&lo) <= x && x <= num_f(&hi)) {
+                    self.warn("T010", format!("{} went out of its range {}..{} (value {})", name, fmt_num(&lo), fmt_num(&hi), fmt(&v)));
+                }
+            }
             self.globals.insert(name.to_string(), v);
         } else if name == self.cfg.tick_name {
             return err(format!("`{}` is the game clock and moves by itself; use `takes` to make time pass", name), line);

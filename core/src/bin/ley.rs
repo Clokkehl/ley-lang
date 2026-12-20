@@ -109,6 +109,10 @@ fn real_main() -> i32 {
         if !play || !replay.is_empty() || transcript || r.is_err() {
             break (g, r);
         }
+        if g.restart && g.choice_log.is_empty() && g.answers_log.is_empty() {
+            println!("\n[the game restarted before the player chose anything, so it stops here]");
+            break (g, r);
+        }
         if g.restart {
             println!("\n[restarting]\n");
         } else {

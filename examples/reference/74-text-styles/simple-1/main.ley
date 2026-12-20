@@ -1,0 +1,15 @@
+# =============================================================================
+# ELEMENT : `{bold: ...}`
+# SHOWS   : Bold text. The terminal shows **markers**; the web player will show bold.
+# WHY     : emphasis.
+# =============================================================================
+scene s
+  when true
+  once
+  "This is {bold: important}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# This is [b]important[/b].

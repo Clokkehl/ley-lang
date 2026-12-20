@@ -1,0 +1,20 @@
+# =============================================================================
+# ELEMENT : `toward max` and `toward min`
+# SHOWS   : With a declared range, `toward max` / `toward min` use the ends of the range, so the number is written once.
+# WHY     : change the range without touching every line.
+# =============================================================================
+trust: int[0..100] = 40
+
+scene s
+  when true
+  once
+  trust gains 50% toward max
+  "Trust {trust}."
+  trust loses 50% toward min
+  "Trust {trust}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript fairmath always uses 0 and 100; the range is not declared, so it cannot change.

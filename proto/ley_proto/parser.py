@@ -62,7 +62,11 @@ def parse_parts(s, line):
             if lit:
                 parts.append(A.Lit("".join(lit)))
                 lit = []
-            parts.append(interpolation_node(s[i + 1:j - 1], line))
+            node = interpolation_node(s[i + 1:j - 1], line)
+            if isinstance(node, list):
+                parts.extend(node)
+            else:
+                parts.append(node)
             i = j
         elif c == "}":
             raise LeyError("a `}` in this text has no matching `{` (write `\\}` for a literal brace)", line)
@@ -99,6 +103,30 @@ def interpolation_node(body, line):
             else:
                 raise LeyError("in `{if ...}`, only the last alternative may be a plain text", line)
         return A.CondText(branches, otherwise)
+    for word, (pre, post) in (("bold", ("**", "**")), ("italic", ("_", "_"))):
+        if b.startswith(word + ":"):
+            rest = b[len(word) + 1:]
+            rest = rest[1:] if rest.startswith(" ") else rest
+            return [A.Lit(pre)] + parse_parts(rest, line) + [A.Lit(post)]
+    if b.startswith("link:"):
+        pieces = split_top(b[5:], "|")
+        if len(pieces) != 2:
+            raise LeyError("`{link: words | https://address}` needs the words and the address, split by `|`", line)
+        words = pieces[0][1:] if pieces[0].startswith(" ") else pieces[0]
+        return [A.Lit("[")] + parse_parts(words.rstrip(), line) + [A.Lit("](")] + parse_parts(pieces[1].strip(), line) + [A.Lit(")")]
+    if b.startswith("once:"):
+        rest = b[5:]
+        rest = rest[1:] if rest.startswith(" ") else rest
+        return A.Variants("once", [parse_parts(rest, line), []], new_site())
+    if b.startswith("option "):
+        head = split_top(b[7:], ":")
+        if len(head) >= 2:
+            rest = ":".join(head[1:])
+            alts = [parse_parts(x[1:] if x.startswith(" ") and k == 0 else x, line) for k, x in enumerate(split_top(rest, "|"))]
+            if len(alts) < 2:
+                raise LeyError("`{option n: a|b|c}` needs at least two alternatives", line)
+            branches = [(parse_expr_str(f"({head[0]}) == {i}", line), alts[i - 1]) for i in range(1, len(alts))]
+            return A.CondText(branches, alts[-1])
     for mode in ("cycle", "stick"):
         if b.startswith(mode + ":"):
             alts = [parse_parts(x, line) for x in split_top(b[len(mode) + 1:], "|")]
@@ -820,6 +848,15 @@ class Parser:
             self.next()
             self.newline()
             return A.Continue(line)
+        if v == "image" and self.kind(1) == "TEXT":
+            self.next()
+            _, file, ln = self.next()
+            alt = ""
+            if self.is_kw("alt"):
+                self.next()
+                _, alt, _ = self.next()
+            self.newline()
+            return A.Narrate(make_text(f"![{alt}]({file})", ln))
         if v == "pause":
             self.next()
             raw, pln = "Next", line
@@ -929,6 +966,10 @@ class Parser:
         """ann gains 10 gold | ann loses 10% mood | gold gains 5 | ann gains Armed | items gains "sword" | gain 10 gold"""
         if self.kind() in ("INT", "DOUBLE", "PERCENT"):
             amount = self.sum()
+            toward = None
+            if self.is_kw("toward"):
+                self.next()
+                toward = self.next()[1] if self.kind() == "NAME" and self.val() in ("max", "min") else self.sum()
             field = None
             if self.kind() == "NAME" and self.val() not in ("lasting", "until"):
                 field = self.ident()
@@ -940,6 +981,9 @@ class Parser:
                 self.fail("`gain` needs to say what you gain, for example `gain 10 gold`")
             node = A.Assign([target], "+=" if sign > 0 else "-=", amount, line)
             node.gain = True
+            node.toward = toward
+            if toward is not None and not isinstance(amount, A.Pct):
+                self.fail("`toward` goes with a percentage, for example `gains 20% toward 100`")
             self.duration(node)
             self.newline()
             return node

@@ -1,0 +1,4 @@
+[project]
+name = "73-fairmath"
+seed = 1
+percent_mode = "fairmath"

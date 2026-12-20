@@ -129,6 +129,11 @@ impl Game {
                             self.sites.insert(*site, k);
                             k
                         }
+                        VMode::Once => {
+                            let k = if self.sites.contains_key(site) { 1 } else { 0 };
+                            self.sites.insert(*site, k);
+                            k
+                        }
                         VMode::Stick => {
                             if !self.sites.contains_key(site) {
                                 let k = self.rngs.get_mut("text").unwrap().below(n) as usize;
@@ -721,6 +726,64 @@ impl Game {
         r
     }
 
+    fn range_of(&mut self, t: &Expr, fr: &Frame) -> X<Option<(f64, f64)>> {
+        let conv = |r: Option<&(Num, Num)>| r.map(|(lo, hi)| (num_to_f(lo), num_to_f(hi)));
+        Ok(match t {
+            Expr::Name(id, _) => {
+                if fr.has(id) {
+                    None
+                } else if let Some(o) = fr.self_obj.as_ref().filter(|o| o.has(id)) {
+                    conv(self.types[&*o.typ].ranges.get(id))
+                } else {
+                    conv(self.granges.get(id))
+                }
+            }
+            Expr::Attr(oe, name, _) => match self.eval(oe, fr)? {
+                Value::Obj(o) => conv(self.types[&*o.typ].ranges.get(name)),
+                _ => None,
+            },
+            Expr::Index(oe, _, _) => match self.eval(oe, fr)? {
+                Value::Relation(r) => conv(self.rel_ranges.get(&*r.name)),
+                _ => None,
+            },
+            _ => None,
+        })
+    }
+
+    /// Where a fairmath percentage moves the value to: the declared top for `+=`, the declared bottom for `-=`, or what `toward` says.
+    fn fair_target(&mut self, s: &Rc<AssignNode>, t: &Expr, fr: &mut Frame) -> X<f64> {
+        if let Some(Toward::To(e)) = &s.toward {
+            let v = self.eval(e, fr)?;
+            return match as_num(&v) {
+                Some(x) => Ok(x),
+                None => err(format!("`toward` needs a number, not {}", fmt(&v)), s.line),
+            };
+        }
+        let rng = self.range_of(t, fr)?;
+        let (lo, hi) = match rng {
+            Some(r) => r,
+            None => {
+                let what = match t {
+                    Expr::Name(id, _) => id.clone(),
+                    Expr::Attr(_, n, _) => n.clone(),
+                    _ => "this value".to_string(),
+                };
+                return err(
+                    format!(
+                        "a percentage change like `{} 10%` moves `{}` toward the top or bottom of its range, but `{}` has no range. Declare one, for example `{}: int[0..100] = 50`, or say where it goes: `gains 10% toward 100`",
+                        s.op, what, what, what
+                    ),
+                    s.line,
+                );
+            }
+        };
+        Ok(match &s.toward {
+            Some(Toward::Min) => lo,
+            Some(Toward::Max) => hi,
+            _ => if s.op == "+=" { hi } else { lo },
+        })
+    }
+
     fn x_assign(&mut self, s: &Rc<AssignNode>, fr: &mut Frame) -> X<()> {
         if s.is_let {
             let name = match &s.targets[0] {
@@ -783,9 +846,12 @@ impl Game {
             let cur = cur?;
             let opc = s.op.chars().next().unwrap();
             let nv = if let (Value::Pct(p), "+=" | "-=") = (&v, s.op.as_str()) {
-                let f = if s.op == "+=" { 1.0 + p } else { 1.0 - p };
                 match as_num(&cur) {
-                    Some(c) => Value::Float(c * f),
+                    Some(c) if s.toward.is_some() || self.cfg.percent_mode == "fairmath" => {
+                        let t = self.fair_target(s, t, fr)?;
+                        Value::Float(c + (t - c) * p)
+                    }
+                    Some(c) => Value::Float(c * (if s.op == "+=" { 1.0 + p } else { 1.0 - p })),
                     None => return err(format!("cannot use `{}` on {} and {}", opc, fmt(&cur), fmt(&v)), s.line),
                 }
             } else {

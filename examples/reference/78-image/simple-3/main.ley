@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : Alt text with a value
+# SHOWS   : The alt text may use `{...}` like any text.
+# WHY     : pictures that follow the story.
+# =============================================================================
+isles = 3
+
+scene s
+  when true
+  once
+  image "map.png" alt "A map of {isles} isles"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript *image has no computed alt text.

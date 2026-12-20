@@ -381,3 +381,14 @@ rich = "Pick up the gold"
 | `restart_game()` | Ends the run with ending `(restart)`; a human player starts again, automatic runs stop. |
 
 `pause` and `pause "Button"` are statements, not functions (see GRAMMAR).
+
+## 13e. Logs, enum steps, text forms
+
+| Function | What it does |
+|---|---|
+| `log(x)` / `log(x, base)` / `ln(x)` | Logarithms (base 10, any base above 1, natural). |
+| `next_value(v)` / `previous_value(v)` | The next / previous value of an enum, wrapping around. |
+
+Text forms: `{bold: ...}`, `{italic: ...}`, `{link: words | address}`, `{option n: a|b|c}`, `{once: ...}`.
+
+Percent changes: `x gains 20% toward T`, `x loses 20% toward T`, `toward max`, `toward min`; `percent_mode = "fairmath"` in `[project]`.

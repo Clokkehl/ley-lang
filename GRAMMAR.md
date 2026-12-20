@@ -389,3 +389,12 @@ python3 tools/check_grammar.py --selftest
 ```
 
 The self-test holds 33 snippets that must parse (every construct above) and 27 that must be rejected with the right message (tabs, odd indents, reserved names, chained comparisons, unclosed text and braces, and so on). When this grammar changes, the prototype and its tests change with it. The Rust compiler will replace the prototype and keep the same test list.
+
+
+## Added in the ChoiceScript-gap plan
+
+```
+gain_tail    += amount ("toward" ("max" | "min" | sum))? NAME? duration?     # toward needs a percentage
+image_stmt   "image" TEXT ("alt" TEXT)? NEWLINE       # prints ![alt](file); the web player draws it
+text forms   {bold: T}  {italic: T}  {link: T | ADDRESS}  {option EXPR: T|T|T}  {once: T}
+```
