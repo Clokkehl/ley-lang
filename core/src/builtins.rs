@@ -968,7 +968,7 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
             }
             Ok(Value::None)
         }
-        "type_of" => Ok(str_v(type_name(arg(a, 0, line, name)?))),
+        "type_of" => Ok(str_v(ley_type_name(arg(a, 0, line, name)?))),
         "set" => {
             let mut d = Dict::new();
             if let Some(v) = a.first() {

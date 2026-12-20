@@ -300,7 +300,7 @@ For a `symmetric` relation, `related(r, x)` includes everyone `x` is related to 
 
 | Function | Does |
 |---|---|
-| `type_of(x)` | The type name as text, for debugging. |
+| `type_of(x)` | The type as Ley names it: `int`, `double`, `text`, `bool`, `list`, `map`, `set`, `tuple`, `percent`, `nothing`; a character gives its kind and an enum value its enum. |
 | `assert(condition, message)` | Stops the game with `message` if the condition is false. Used in tests; the tester reports it. |
 
 ## 13c. The player character

@@ -697,7 +697,7 @@ class Game:
 
         def claim(name, kind, line):
             if name in reserved_names:
-                raise LeyError(f"`{name}` is already {reserved_names[name]}, so it cannot also be a {kind}. Pick another name", line)
+                raise LeyError(f"`{name}` is already {reserved_names[name]}, so it cannot also be a {kind}. Pick another name, for example `my_{name}` or `{name}_total`", line)
             if name in seen:
                 prev_kind, prev_line = seen[name]
                 raise LeyError(f"`{name}` is already a {prev_kind} (line {prev_line}), so it cannot also be a {kind}. Pick another name", line)
@@ -1417,11 +1417,17 @@ class Game:
         if s.name not in self.scenes:
             raise LeyError(f"no scene called `{s.name}`; {self._hint(s.name, self.scenes)}", s.line)
         args = [(nm, self.eval(a, fr)) for nm, a in s.args]
+        self.depth += 1
+        if self.depth > self.cfg.call_depth:
+            self.depth = 0
+            raise LeyError(f"scene `{s.name}` is called from inside itself too deeply ({self.cfg.call_depth} levels; "
+                           f"if a loop is meant, use `repeat` or `while`; a game that really needs more can raise `call_depth` under [limits] in ley.toml)", s.line)
         prev, self.in_call = self.in_call, True
         try:
             self.run_scene(self.scenes[s.name], args, s.line)
         finally:
             self.in_call = prev
+            self.depth = max(0, self.depth - 1)
 
     def hub_entries(self, s, fr):
         """The options of a hub as (option, bindings, key). A `for each` option becomes one entry per item (that passes
@@ -1818,7 +1824,7 @@ class Game:
         try:
             return self._run(max_scenes or self.cfg.scenes)
         except RecursionError:
-            raise LeyError("something is nested too deeply (functions calling each other, or text inside text inside text)", 0) from None
+            raise LeyError("something is nested too deeply (text inside text inside text, or a grammar that keeps calling itself); `call_depth` under [limits] in ley.toml does not change this", 0) from None
 
     def _run(self, max_scenes):
         first = True
@@ -2500,7 +2506,7 @@ BUILTINS = {
     "text": lambda g, a, k, line: fmt(a[0]),
     "int": lambda g, a, k, line: _to_number(int, a, line), "double": lambda g, a, k, line: _to_number(float, a, line),
     "related": b_related, "assert": b_assert,
-    "type_of": lambda g, a, k, line: type(a[0]).__name__,
+    "type_of": lambda g, a, k, line: ley_type_name(a[0]),
     "set": lambda g, a, k, line: OSet(a[0]) if a else OSet(),
     "stack": lambda g, a, k, line: Stack(), "queue": lambda g, a, k, line: Queue(),
     "deque": lambda g, a, k, line: Deque(), "pqueue": lambda g, a, k, line: PQueue(),
@@ -2599,6 +2605,21 @@ def _dict_remove(o, key, line):
     if key not in o:
         raise MissingError(f"there is no key {fmt(key)} in this map", line)
     return o.pop(key)
+
+
+LEY_TYPES = {"NoneType": "nothing", "bool": "bool", "int": "int", "float": "double", "Percent": "percent", "str": "text",
+             "list": "list", "QList": "list", "tuple": "tuple", "dict": "map", "set": "set", "OSet": "set", "range": "range",
+             "Happening": "event", "Relation": "relation", "Stack": "stack", "Queue": "queue", "Deque": "deque",
+             "PQueue": "pqueue", "Counter": "counter", "Grid": "grid"}
+
+
+def ley_type_name(v):
+    """The type as Ley names it (`text`, `double`, `map`...); an entity gives its kind and an enum value its enum."""
+    if isinstance(v, Obj):
+        return v.type
+    if isinstance(v, EnumVal):
+        return v.enum
+    return LEY_TYPES.get(type(v).__name__, type(v).__name__)
 
 
 def _pop(g, o, a, k, line):

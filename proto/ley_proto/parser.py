@@ -79,7 +79,10 @@ def _cond_part(p, line, first):
     head = split_top(body, ":")
     if len(head) < 2:
         raise LeyError("`{if ...}` needs a `:` after the condition", line)
-    return parse_expr_str(head[0], line), parse_parts(":".join(head[1:]), line)
+    text = ":".join(head[1:])
+    if text.startswith(" "):                  # `{if c: text}`: the one space after the colon is not part of the text
+        text = text[1:]
+    return parse_expr_str(head[0], line), parse_parts(text, line)
 
 
 def interpolation_node(body, line):

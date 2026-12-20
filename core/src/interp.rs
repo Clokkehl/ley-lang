@@ -772,7 +772,7 @@ impl Game {
         }
         let claim = |name: &str, kind: &'static str, line: usize, seen: &mut HashMap<String, (&'static str, usize)>| -> X<()> {
             if let Some(r) = reserved.get(name) {
-                return err(format!("`{}` is already {}, so it cannot also be a {}. Pick another name", name, r, kind), line);
+                return err(format!("`{}` is already {}, so it cannot also be a {}. Pick another name, for example `my_{}` or `{}_total`", name, r, kind, name, name), line);
             }
             if let Some((pk, pl)) = seen.get(name) {
                 return err(format!("`{}` is already a {} (line {}), so it cannot also be a {}. Pick another name", name, pk, pl, kind), line);

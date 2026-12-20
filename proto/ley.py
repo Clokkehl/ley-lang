@@ -504,6 +504,7 @@ def main():
     r.add_argument("project")
     r.add_argument("--seed", type=int)
     r.add_argument("--choices")
+    r.add_argument("--transcript", action="store_true", help="accepted for compatibility with the Rust tool; the text is the same")
     r.add_argument("--sheet", action="store_true", help="print the player's character sheet at the end")
     r.add_argument("--answer", action="append", default=[], help="a typed answer for `ask`; repeat for several")
     r.add_argument("--play", action="store_true")

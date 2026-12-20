@@ -10,7 +10,7 @@ The boatman reads your papers aloud. "Odd. Relief keeper." He says it like a dia
 --- the_jetty (day 1) ---
 You stand on the quay at dawn. Mr Pell waves a ledger at you from a doorway too small for it.
 Fog sits on the water like wool. A gull calls once.
- You have just enough for the toll.
+You have just enough for the toll.
   > Pay the toll (2.5 coin, rounded up)
 Mr Pell stamps your papers. For your 5 bundles he charges 12 coin.
 --- the_keys (day 1) ---
@@ -45,7 +45,7 @@ The margin reads: "Red sky at night, keeper's delight" (34 letters). Shouted: RE
 Mind the reef. Swap 'night' for 'morning' and it warns instead: Red sky at morning, keeper's delight.
 Starts with Red? true Ends with delight? true Mentions 'sky'? true. First three letters: Red.
 Pieces: [one, two, three], joined with dashes: one-two-three. Counting: 3 + 2 + 0.5.
-Repeated, as sailors do: ho ho ho . Types: tuple, int, str.
+Repeated, as sailors do: ho ho ho . Types: tuple, int, text.
 Escapes: {not code}, a bar | and a quote "inside" text; nested quotes work too: Odd the keeper.
   > The tide tables
 Depths in fathoms: [3, 7, 4, 9, 5]. Sorted: [3, 4, 5, 7, 9]. Deepest 9, shallowest 3, total 28.

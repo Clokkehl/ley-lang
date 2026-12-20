@@ -354,7 +354,7 @@ These are new or tightened rules the grammar needed. All nine were confirmed on 
 
 1. **`fire` and `event`.** The spec had `on event` rules but no way to start an event. Added `fire name(args)` and an optional `event name(params)` declaration (for typing and the graph).
 2. **Scenes with parameters.** `scene greet(who: Npc)`, run with `call greet(barkeep)`. The spec's "one scene with a parameter" suggestion needs this.
-3. **Assigning to an unknown name is an error.** Variables are created only by a top-level declaration (or by first assignment inside a `fn`). A typo like `golld = 5` inside a scene is caught, not silently turned into a new variable.
+3. **Assigning to an unknown name is an error.** Variables are created only by a top-level declaration (or by `let`, inside a scene or a `fn`). A typo like `golld = 5` inside a scene is caught, not silently turned into a new variable.
 4. **Quoted words in lists and maps.** The spec showed `[sword, torch, rope]`; that would mean three variables. Now `["sword", "torch", "rope"]`. SPEC §7.4 is updated.
 5. **Shared namespace.** All files in a project are one namespace; `import` is for libraries. Module and namespace rules for libraries remain open.
 6. **Two-space indentation, tabs rejected.**

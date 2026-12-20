@@ -1,3 +1,3 @@
 --- s (tick 1) ---
-int float str set tuple list dict bool
+int double text set tuple list map bool
 [stop=finished ending='Done' scenes=1]

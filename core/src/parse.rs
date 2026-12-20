@@ -104,7 +104,10 @@ fn cond_part(p: &[char], line: usize, first: bool) -> R<(Expr, Vec<Part>)> {
         return err("`{if ...}` needs a `:` after the condition", line);
     }
     let rest: Vec<String> = head[1..].iter().map(|h| cs(h)).collect();
-    let joined: Vec<char> = rest.join(":").chars().collect();
+    let mut joined: Vec<char> = rest.join(":").chars().collect();
+    if joined.first() == Some(&' ') {
+        joined.remove(0); // `{if c: text}`: the one space after the colon is not part of the text
+    }
     Ok((parse_expr_str(&head[0], line)?, parse_parts(&joined, line)?))
 }
 

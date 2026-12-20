@@ -349,6 +349,29 @@ pub fn pq_sorted(p: &PQ) -> Vec<Value> {
 }
 
 /// Python's name for a value's type (used in error messages and `type_of`).
+/// The type as Ley names it (`text`, `double`, `map`...); an entity gives its kind and an enum value its enum.
+pub fn ley_type_name(v: &Value) -> String {
+    match v {
+        Value::Obj(o) => o.typ.to_string(),
+        Value::Enum(e, _) => e.to_string(),
+        Value::None => "nothing".into(),
+        Value::Float(_) => "double".into(),
+        Value::Pct(_) => "percent".into(),
+        Value::Str(_) => "text".into(),
+        Value::QList(_) | Value::Callable(_) => if matches!(v, Value::QList(_)) { "list".into() } else { "tuple".into() },
+        Value::Dict(_) => "map".into(),
+        Value::Happening(..) => "event".into(),
+        Value::Relation(_) => "relation".into(),
+        Value::Stack(_) => "stack".into(),
+        Value::Queue(_) => "queue".into(),
+        Value::Deque(_) => "deque".into(),
+        Value::PQueue(_) => "pqueue".into(),
+        Value::Counter(_) => "counter".into(),
+        Value::Grid(_) => "grid".into(),
+        _ => type_name(v).to_string(),
+    }
+}
+
 pub fn type_name(v: &Value) -> &'static str {
     match v {
         Value::None => "NoneType",

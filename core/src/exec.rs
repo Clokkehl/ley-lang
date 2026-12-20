@@ -454,9 +454,21 @@ impl Game {
                 for (nm, a) in args {
                     vals.push((nm.clone(), self.eval(a, fr)?));
                 }
+                self.depth += 1;
+                if self.depth > self.cfg.call_depth {
+                    self.depth = 0;
+                    return err(
+                        format!(
+                            "scene `{}` is called from inside itself too deeply ({} levels; if a loop is meant, use `repeat` or `while`; a game that really needs more can raise `call_depth` under [limits] in ley.toml)",
+                            name, self.cfg.call_depth
+                        ),
+                        *line,
+                    );
+                }
                 let prev = std::mem::replace(&mut self.in_call, true);
                 let r = self.run_scene(&sc, vals, *line);
                 self.in_call = prev;
+                self.depth = (self.depth - 1).max(0);
                 r.map(|_| ())
             }
             Stmt::Hub { options, line } => {
