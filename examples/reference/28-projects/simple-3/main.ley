@@ -1,0 +1,38 @@
+# =============================================================================
+# ELEMENT : `ley.toml` project settings
+# SHOWS   : `seed` (the random seed), `[time]` (the clock's name, units and
+#           start), `[limits]` (safety nets that end a runaway with a clear
+#           error) and `allow_force`. See this folder's ley.toml, which names
+#           the tick `turn` so the clock is `turn`.
+# WHY     : settings live next to the story, not inside it.
+# =============================================================================
+scene s
+  when turn < 3
+  "Turn {turn}."
+  continue
+
+scene end
+  when turn >= 3
+  "Turn {turn}: it is over."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no seed, no clock, no limits. The nearest settings are in
+# `startup.txt` (`*title`, `*author`, `*scene_list`, `*create`) and a few
+# `*create` lines for your own counters.
+#
+#   ---- startup.txt ----
+#   *title Example
+#   *create turn 1
+#   *scene_list
+#     start
+#   ---- start.txt ----
+#   *label t
+#   Turn ${turn}.
+#   *set turn +1
+#   *if turn < 3
+#     *goto t
+#   Turn ${turn}: it is over.
+#   *ending

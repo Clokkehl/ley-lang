@@ -1,36 +1,32 @@
-# The helpers: plural(n, word), plural(n, word, irregular), article(word), the(word), join_and(list), join_or(list),
-# words(n), ordinal(n), capitalize(text). They return text, so use them inside { }.
-items: list[text] = ["sword", "hourglass", "map", "unicorn horn"]
-coins: int = 1
-mice: int = 2
-guests: list[text] = ["Ann", "Bob", "Cy"]
-exits: list[text] = ["north", "east"]
-none_left: list[text] = []
+# =============================================================================
+# ELEMENT : text helpers combined: a shop receipt
+# SHOWS   : counting, plurals, articles, lists, number words and ordinals in
+#           one readable paragraph that is correct for every count.
+# WHY     : your text stays right however the numbers move.
+# =============================================================================
+basket: map[text, int] = {"apple": 3, "mouse": 1, "umbrella": 1}
+visit: int = 22
 
-scene s
+scene receipt
   when true
-  "{capitalize(words(coins))} {plural(coins, "coin")} and {words(mice)} {plural(mice, "mouse", "mice")}."
-  "You carry {join_and([article(i) for i in items])}."
-  "Guests: {join_and(guests)}. You may go {join_or(exits)}."
-  "Nobody: [{join_and(none_left)}]. One name: {join_and(["Ann"])}."
-  "That is the {ordinal(1)}, {ordinal(2)}, {ordinal(3)}, {ordinal(11)}, {ordinal(12)}, {ordinal(21)}, {ordinal(112)} time."
-  "Numbers: {words(0)}, {words(13)}, {words(40)}, {words(99)}, {words(101)}, {words(1234)}."
-  "{capitalize(the("king"))} nods. {capitalize(the("queen"))} does not."
+  "This is your {ordinal(visit)} visit."
+  let lines = []
+  for each item, n in basket.items()
+    if n == 1
+      lines.append(article(item))
+    else
+      lines.append("{words(n)} {plural(n, item)}")
+  "You bought {join_and(lines)}."
+  "That is {words(sum(basket.values()))} {plural(sum(basket.values()), "thing")} in all."
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment Plurals: ChoiceScript's @{ } trick handles a plain yes/no. Everything else is an *if for every case.
-#   *create coins 1
-#   *create mice 2
-#   You have ${coins} @{(coins = 1) coin|coins} and ${mice} @{(mice = 1) mouse|mice}.
-#   *comment Lists with "and": write them out for each size of list, or use a loop that builds a string.
-#   *comment a/an: no tool. The author writes "an" or "a" in the text each time.
-#   *comment Number words and 1st/2nd/3rd: no tool. A big *if chain.
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no helpers: every possible count needs its own `@{ }` and its own
+# article logic, or the text is only right for one case.
 #
-#   What differs from Ley:
-#   - Plurals, articles and lists would each be a long `*if` chain, repeated wherever the text appears.
-#   - These helpers only change the words. They never do anything to the game's state, so they are safe to use anywhere.
+#   *create apples 3
+#   *create mice 1
+#   You bought @{(apples = 1) an apple|${apples} apples} and a mouse.
+#   *ending

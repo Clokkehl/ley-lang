@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+[sword, torch, rope]: 3 items; first sword, last rope
+You carry a sword.
+You carry a torch.
+You carry a rope.
+[stop=finished ending='Done' scenes=1]

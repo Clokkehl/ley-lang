@@ -1,7 +1,14 @@
+# =============================================================================
+# ELEMENT : time combined: units, rules, `takes` on a scene and a hub choice,
+#           `every_nth`, and `elapsed`
+# SHOWS   : a trading week. Resting costs a day, a long trip costs 3 days,
+#           rent and pay come by rule. The game ends on day 16.
+# WHY     : the world keeps pace with the player's choices.
+# =============================================================================
 gold: int = 0
 
 rule payday
-  every week                   # a unit defined in ley.toml: units = { week = 7 }
+  every week
     gold += 10
 
 rule rent
@@ -11,7 +18,7 @@ rule rent
 scene wait
   when day < 16
   "Day {day}, week {elapsed("week")}, gold {gold}."
-  if every_nth(5)              # true on days 5, 10, 15, ...
+  if every_nth(5)
     "Market day!"
   hub
     "Rest"
@@ -19,29 +26,36 @@ scene wait
     "Sleep in"
       takes 1 days             # a choice that costs extra time
       continue
+    "Take the long road" once
+      takes 3 days
+      "You are away a while."
+      continue
 
 scene end
   when day >= 16
   "Day {day}: {gold} gold."
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create day 1 *create gold 0
-#   *label wait
-#   *if (day < 16)
-#     Day ${day}, gold ${gold}.
-#     *if (day modulo 5 = 0)
-#       Market day!
-#     *if (day modulo 7 = 0)
-#       *set gold +10
-#     *set day +1
-#     *goto wait
-#   ${gold} gold.
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no clock, no units, no rules, no `takes`. Each choice must add to
+# the day counter and apply the pay and rent itself.
 #
-# What differs from Ley:
-#  - Weekly and 'every 5 days' events are `modulo` tests you must place yourself; there
-#    is no `every week`.
+#   *create day 1
+#   *create gold 0
+#   *label wait
+#   Day ${day}, gold ${gold}.
+#   *choice
+#     #Rest
+#       *set day +1
+#       *goto after
+#     #Sleep in
+#       *set day +2
+#       *goto after
+#   *label after
+#   *if (day modulo 7) = 0
+#     *set gold +10
+#   *if day < 16
+#     *goto wait
+#   *ending

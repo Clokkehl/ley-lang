@@ -1,0 +1,46 @@
+# =============================================================================
+# ELEMENT : `x += 5 lasting 2 days` (a temporary effect)
+# SHOWS   : the effect sits on top of the value for 2 days and drops off by
+#           itself. The base value (10) never changes. The word `for` is not
+#           used, so it cannot be mistaken for a loop.
+# WHY     : potions, spells and weather: no cleanup code.
+# =============================================================================
+speed: int = 10
+
+scene drink
+  once
+  when true
+  speed += 5 lasting 2 days
+  "You drink the potion. Speed {speed}."
+  continue
+
+scene watch
+  when day < 6
+  "Day {day}: speed {speed}."
+  continue
+
+scene end
+  priority 10
+  when day >= 6
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no time-limited changes. You add, remember the end day, and take
+# it away yourself.
+#
+#   *create speed 10
+#   *create day 1
+#   *create potion_ends 0
+#   *set speed +5
+#   *set potion_ends day+2
+#   You drink the potion. Speed ${speed}.
+#   *label watch
+#   *set day +1
+#   *if day = potion_ends
+#     *set speed -5
+#   Day ${day}: speed ${speed}.
+#   *if day < 6
+#     *goto watch
+#   *ending

@@ -1,0 +1,10 @@
+--- earn (tick 1) ---
+You earn 40. Gold 40.
+--- earn (tick 2) ---
+You earn 40. Gold 80.
+--- earn (tick 3) ---
+You earn 40. Gold 120.
+** Achievement unlocked: rich - Hold 100 gold
+--- end (tick 4) ---
+Rich: true
+[stop=finished ending='Done' scenes=4]

@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : folders inside a project
+# SHOWS   : files may live in sub-folders (`story/`, `world/`). Every `.ley`
+#           file below the project folder counts, in sorted path order; folders
+#           are only for the author's tidiness. (`libs/` is different: see 45.)
+# WHY     : a big game needs places to put things.
+# =============================================================================
+# main.ley can hold the scene that decides how the game starts.
+scene begin
+  when true
+  priority 10
+  once
+  "You arrive."
+  continue
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript scenes are files in one flat folder, named in
+# `*scene_list`. There are no sub-folders and no automatic loading.
+#
+#   ---- startup.txt ----
+#   *scene_list
+#     begin
+#     meet
+#     farewell

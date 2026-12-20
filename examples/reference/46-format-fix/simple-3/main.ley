@@ -1,0 +1,19 @@
+# =============================================================================
+# ELEMENT : `ley format --check` and `ley fix --check` exit codes
+# SHOWS   : both commands exit with 1 when they WOULD change something and 0
+#           when the project is already clean, so they fit in a build script
+#           or in CI.
+# WHY     : fail the build on messy files.
+# =============================================================================
+scene tidy
+  when true
+  "This file is already tidy."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no formatter or fixer to run in a build.
+#
+#   This file is already tidy.
+#   *ending

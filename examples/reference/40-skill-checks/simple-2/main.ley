@@ -1,0 +1,30 @@
+# =============================================================================
+# ELEMENT : `bonus=` and best-of a list
+# SHOWS   : `check(strength, 14, bonus=2)` adds to the skill. A LIST as the
+#           skill means "best of": `check([strength, wits], 12)` uses
+#           whichever is higher.
+# WHY     : charms, helpers, alternative ways to solve the same problem.
+# =============================================================================
+strength: int = 12
+wits: int = 9
+luck: int = 2
+
+scene s
+  when true
+  "Door (14): {check_chance(strength, 14)}%.  With luck: {check_chance(strength, 14, bonus=luck)}%."
+  "Riddle (12) by wits: {check_chance(wits, 12)}%. By either skill: {check_chance([strength, wits], 12)}%."
+  "Hopeless (99): {check_chance(strength, 99)}%. Trivial (0): {check_chance(strength, 0)}%."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no best-of lists. Pick the higher skill with an `*if`.
+#
+#   *create strength 12
+#   *create wits 9
+#   *set best strength
+#   *if wits > strength
+#     *set best wits
+#   *set chance 50+((best-12)*5)
+#   *ending

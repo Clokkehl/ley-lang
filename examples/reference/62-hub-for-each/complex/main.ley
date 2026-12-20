@@ -1,0 +1,62 @@
+# =============================================================================
+# ELEMENT : `for each` inside a `hub`: one option per item
+# SHOWS   : generated options next to written ones, and several kinds of data:
+#           the hub is shown again after each visit, so the menu always matches the world.
+# WHY     : a travel menu that can never get out of date.
+# =============================================================================
+entity District
+  name: text
+  wealth: int = 1
+  open: bool = true
+
+entity Hero
+  name: text
+  district: District
+  home: District
+
+District docks
+  name = "The Docks"
+
+District hill
+  name = "Hill Row"
+  wealth = 5
+
+District slums
+  name = "The Slums"
+  open = false
+
+player Hero
+  name = "You"
+  district = docks
+  home = docks
+
+gold: int = 6
+seen: list[text] = []
+
+scene travel
+  when true
+  once
+  hub
+    for each d in District where d.open
+      "Go to {d.name}" if not (d.name in seen) needs gold >= d.wealth
+        hint "Costs {d.wealth} gold."
+        gold -= d.wealth
+        seen.append(d.name)
+        "You walk to {d.name}. {gold} gold left."
+    "Go home" if length(seen) > 0
+      finish_game "Home again, after {length(seen)} visits."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript options are always written out by hand; there is no loop that builds `#options`.
+# The closest workaround is one `#option` per place with `*if` to hide closed ones, and a copy-paste
+# for every place you add later.
+#
+# *choice
+#   *if (docks_open)
+#     #The Docks
+#       *set district "docks"
+#   *if (hill_open)
+#     #Hill Row
+#       *set district "hill"

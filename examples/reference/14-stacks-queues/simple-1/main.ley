@@ -1,0 +1,38 @@
+# =============================================================================
+# ELEMENT : `stack[T]` (last in, first out)
+# SHOWS   : `push`, `pop`, `peek`, `is_empty`, `pop_or(default)`. Taking from
+#           an empty stack is an error, unless you give a default.
+# WHY     : an "undo" history, or nested conversations you step back out of.
+# =============================================================================
+history: stack[text] = stack()
+
+scene s
+  when true
+  history.push("hall")
+  history.push("kitchen")
+  history.push("cellar")
+  "now in {history.peek()}; {length(history)} deep"
+  "back from {history.pop()}, into {history.peek()}"
+  history.pop()
+  history.pop()
+  "empty? {history.is_empty()}; with a default: {history.pop_or("the street")}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no stack. A fixed array and a "top" counter do the job by hand,
+# with a fixed maximum size.
+#
+#   *create_array history 5 ""
+#   *create top 0
+#   *set top +1
+#   *set history[top] "hall"
+#   *set top +1
+#   *set history[top] "kitchen"
+#   *set top +1
+#   *set history[top] "cellar"
+#   Now in ${history[top]}.
+#   *set top -1
+#   Back into ${history[top]}.
+#   *ending

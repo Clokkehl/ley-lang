@@ -1,0 +1,43 @@
+# ======================================================================
+# FILE: libs/charts/tide.ley  (a library inside a sub-folder)
+# ----------------------------------------------------------------------
+# WHAT THIS SHOWS
+#   * `import charts.tide` (a dotted import) reads libs/charts/tide.ley. Everything declared here comes in
+#     behind the name `tide`: `tide.Tide`, `tide.low`, `tide.tide_on(day)`.
+#   * Another library (harbour.ley) imports this one, so "libraries may import libraries" is exercised.
+#   * Typed function parameters and a return type, `match` with an `else` arm, and an enum used as a value.
+#
+# WHY A LIBRARY
+#   The tide table is plain data and plain maths that does not care about the story. Putting it in its own file
+#   means it cannot clash with the game's names, and the game can reuse it in any project.
+#
+# CHOICESCRIPT
+#   ChoiceScript has no libraries and no namespaces. A second file can only be a scene you reach with
+#   `*gosub_scene`, and every variable is global, so authors fake a library with a naming habit:
+#       *create tide_phase 0
+#   There are no functions to share, no enums and no typed values.
+# ======================================================================
+enum Tide = low | flood | high | ebb
+
+# Four phases, repeating: day 4, 8, 12 ... is slack low water.
+fn tide_on(d: int) -> Tide
+  match d % 4
+    0
+      return low
+    1
+      return flood
+    2
+      return high
+    else
+      return ebb
+
+fn tide_word(t: Tide) -> text
+  match t
+    low
+      return "slack low water"
+    flood
+      return "a flooding tide"
+    high
+      return "high water"
+    else
+      return "an ebbing tide"

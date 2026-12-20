@@ -1,0 +1,5 @@
+--- shop (tick 1) ---
+You find an umbrella.
+Then an hour glass.
+Then a map.
+[stop=finished ending='Done' scenes=1]

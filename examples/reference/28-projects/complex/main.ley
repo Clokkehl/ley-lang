@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : projects combined: several files and folders, one shared world
+# SHOWS   : `world/` holds data and rules, `story/` holds scenes, this file
+#           holds the title scene. The rule in `world/rules.ley` moves the
+#           clock-based story forward; the last scene is in `story/end.ley`.
+# WHY     : a project a team can split: world builders and story writers.
+# =============================================================================
+scene title
+  when true
+  priority 10
+  once
+  "{title_card}"
+  continue
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no shared rules and no auto-loading of files; the scene order is
+# `*scene_list`. All variables must be in startup.txt.
+#
+#   ---- startup.txt ----
+#   *create title_card "The Long Night"
+#   *create warmth 3
+#   *create day 1
+#   *scene_list
+#     title
+#     intro
+#     end
+#   ---- title.txt ----
+#   ${title_card}
+#   *finish
+#   ---- intro.txt ----
+#   The fire is ${warmth} logs high.
+#   *finish
+#   ---- end.txt ----
+#   *ending

@@ -1,3 +1,5 @@
---- tally (day 1) ---
-Gold: 60. Total of 1, 2, 3: 6.
+--- taxes (tick 1) ---
+Ann pays 10.
+Bo pays 10.
+Collected 20 of 20.
 [stop=finished ending='Done' scenes=1]

@@ -1,0 +1,6 @@
+[project]
+name = "limits"
+seed = 1
+
+[limits]
+hub_rounds = 6

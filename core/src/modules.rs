@@ -216,6 +216,7 @@ impl<'a> Tx<'a> {
                         hint: o.hint.as_ref().map(|h| self.text(h)),
                         needs: o.needs.as_ref().map(|g| self.expr(g)),
                         once: o.once,
+                        each: o.each.as_ref().map(|e| Rc::new(HubEach { names: e.names.clone(), iter: self.expr(&e.iter), wher: e.wher.as_ref().map(|w| self.expr(w)) })),
                     })
                     .collect(),
                 line: *line,

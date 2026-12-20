@@ -1,5 +1,13 @@
---- s (tick 1) ---
-Ann 12, Bo 24
-Stunned: Ann 3
-Ann 13
-[stop=finished ending='Done' scenes=1]
+--- walk (day 1) ---
+Day 1: Ann walks at speed 10.
+--- walk (day 2) ---
+Day 2: Ann walks at speed 10.
+--- walk (day 3) ---
+Day 3: Ann walks at speed 5 (it is cold).
+--- walk (day 4) ---
+Day 4: Ann walks at speed 5 (it is cold).
+--- walk (day 5) ---
+Day 5: Ann walks at speed 10.
+--- end (day 6) ---
+Her real, stored speed is still 10 after the cold goes.
+[stop=finished ending='Done' scenes=6]

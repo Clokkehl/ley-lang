@@ -1,6 +1,7 @@
---- s (tick 1) ---
-It is locked.
---- s (tick 2) ---
-It is closed.
-Ann is angry: she wanted it locked.
-[stop=finished ending='Open' scenes=2]
+--- watch (day 1) ---
+Day 1: the lamp is bright.
+--- watch (day 2) ---
+Day 2: the lamp is dim.
+--- night (day 3) ---
+Day 3: the lamp is dark.
+[stop=finished ending='Dark' scenes=3]

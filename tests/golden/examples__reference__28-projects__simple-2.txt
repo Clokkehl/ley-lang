@@ -1,0 +1,7 @@
+--- begin (tick 1) ---
+You arrive.
+--- meet (tick 2) ---
+You meet Tali, the guide.
+--- farewell (tick 3) ---
+Tali waves goodbye.
+[stop=finished ending='Done' scenes=3]

@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : indexing text, `+`, `*`, `in` and number conversions
+# SHOWS   : `word[0]` and `word[1:4]` index and slice text (negative counts
+#           from the end). `+` joins, `*` repeats, `in` finds a piece.
+#           `int("42")` and `double("2.5")` read numbers from text (an error
+#           that names the text if it is not a number); `text(x)` goes the
+#           other way.
+# WHY     : small string tricks without a library.
+# =============================================================================
+word: text = "lantern"
+
+scene s
+  when true
+  "{word[0]} {word[1:4]} {word[-1]} {word[:3]}"
+  "{"ab" * 3 + "!"} {"ant" in word} {"fox" in word}"
+  "{int("42") + 1} {double("2.5") * 2} {text(7) + "th"}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no slices, repeat or `in` for text. `&` joins, and `length()`
+# counts. Numbers and text convert by themselves.
+#
+#   *create word "lantern"
+#   *set joined "lan"&"tern"
+#   ${joined}
+#   *ending

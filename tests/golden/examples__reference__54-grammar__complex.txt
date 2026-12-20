@@ -1,7 +1,7 @@
---- arrivals (day 1) ---
-Mara walks into an empty hall.
-Mara slips into an old inn.
-Mara stumbles into an empty hall.
-Mara walks into an ugly inn.
-Mara leaves, smiling.
+--- market (tick 1) ---
+  > Look at the stall
+Tilda sells pears with a grin.
+  > Look a third time
+Tilda sells pears from a wobbling cart.
+  > Leave
 [stop=finished ending='Done' scenes=1]

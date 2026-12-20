@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : `for each` over a list, with `where`
+# SHOWS   : `for each x in xs` runs the block once per item, in order.
+#           `where` skips items. `stop` leaves the loop; `skip` jumps to the
+#           next item. (More in 35-loops.)
+# WHY     : do the same thing to every item without copying lines.
+# =============================================================================
+total: int = 0
+
+scene s
+  when true
+  for each i in [1, 2, 3, 4, 5, 6] where i % 2 == 0
+    total += i
+  "total {total}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `for each`, no lists. Workaround: a counter, a label and `*goto`.
+#
+#   *create total 0
+#   *temp i 0
+#   *label top
+#   *set i +1
+#   *if (i modulo 2) = 0
+#     *set total +i
+#   *if i < 6
+#     *goto top
+#   total ${total}
+#   *ending

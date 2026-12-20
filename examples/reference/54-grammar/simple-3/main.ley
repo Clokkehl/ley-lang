@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : several grammars side by side, and lint S006
+# SHOWS   : each grammar has its own `start`. A rule name may not be used for
+#           anything else. The checker suggests a grammar (S006) where a scene
+#           writes three lines that start the same way, or one text with three
+#           or more `{a|b}` choices.
+# WHY     : reuse the same word pools in different scenes.
+# =============================================================================
+hero: text = "Mara"
+
+grammar arrival
+  start = "{hero} {step}."
+  step = "walks in" | "stumbles in" | "slips in"
+
+grammar farewell
+  start = "{hero} leaves, {mood}."
+  mood = "smiling" | "in tears" | "without a word"
+
+scene day
+  when true
+  once
+  "{arrival}"
+  "{farewell}"
+  "It was a {fine|dull|strange} day, with {rain|wind|fog} and {geese|crows|bats}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grammars or reusable pools. Each use is a separate `*rand` and
+# `@{ }`.
+#
+#   *create hero "Mara"
+#   *rand m 1 3
+#   ${hero} leaves, @{(m=1) smiling|@{(m=2) in tears|without a word}}.
+#   *ending

@@ -1,6 +1,9 @@
---- intro (day 1) ---
-Ann greets you.
---- wait (day 2) ---
---- wrap_up (day 3) ---
-Mood 2 on day 3.
-[stop=finished ending='Done' scenes=3]
+--- title (day 1) ---
+THE LONG NIGHT
+--- intro (day 2) ---
+Day 2: the fire is 2 logs high. Old Wren watches it.
+--- intro (day 3) ---
+Day 3: the fire is 1 logs high. Old Wren watches it.
+--- out (day 4) ---
+Day 4: the fire goes out.
+[stop=finished ending='Cold' scenes=4]

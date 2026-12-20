@@ -1,0 +1,7 @@
+--- hall (tick 1) ---
+  > Open the left door
+Dust.
+  > Open the third door
+A cupboard.
+  > Leave
+[stop=finished ending='Out' scenes=1]

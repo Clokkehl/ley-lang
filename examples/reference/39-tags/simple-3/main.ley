@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : tags with `.times` (how much of a theme has the player seen?)
+# SHOWS   : every scene knows how many times it has played (`.times`), so a
+#           sum over a tag asks "how much romance so far?".
+# WHY     : endings and unlocks that depend on what KIND of story was told.
+# =============================================================================
+scene flirt
+  when day <= 2
+  tag "romance"
+  "You flirt."
+  continue
+
+scene brawl
+  when day == 3
+  tag "combat"
+  "You fight."
+  continue
+
+scene end
+  priority 10
+  when day >= 4
+  "Romance seen: {sum(s.times for s in scenes("romance"))}. Combat seen: {sum(s.times for s in scenes("combat"))}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no history. A counter per theme raised in every scene.
+#
+#   *create romance 0
+#   *create combat 0
+#   You flirt.
+#   *set romance +1
+#   You flirt.
+#   *set romance +1
+#   You fight.
+#   *set combat +1
+#   Romance seen: ${romance}. Combat seen: ${combat}.
+#   *ending

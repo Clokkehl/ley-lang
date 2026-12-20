@@ -1,0 +1,25 @@
+# =============================================================================
+# ELEMENT : `todo` mixed with real code
+# SHOWS   : a `todo` plays on: the lines after it still run, so the game stays
+#           playable while a part is missing.
+# WHY     : test the mechanics before the prose is ready.
+# =============================================================================
+gold: int = 0
+
+scene treasure
+  when true
+  todo "describe the dragon's hoard"
+  gold += 100
+  "You leave with {gold} gold."
+  finish_game "Rich"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: see simple-1.
+#
+#   *create gold 0
+#   [TODO: describe the dragon's hoard]
+#   *set gold +100
+#   You leave with ${gold} gold.
+#   *ending

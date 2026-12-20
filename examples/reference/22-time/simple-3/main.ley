@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `takes 0`, `start` and `tick()`
+# SHOWS   : `takes 0 ticks` makes a scene free (menus, cutscenes). `start = 0`
+#           in [time] makes the clock begin at 0. `tick()` is the raw count of
+#           ticks passed, whatever `start` is.
+# WHY     : zero is a legal cost and a legal value.
+# =============================================================================
+scene look
+  when true
+  once
+  priority 5
+  takes 0 ticks
+  "A free look around. Day {day}, ticks passed {tick()}."
+  continue
+
+scene wait
+  when day < 2
+  "Day {day}, ticks passed {tick()}."
+  continue
+
+scene end
+  when day >= 2
+  "Day {day}, ticks passed {tick()}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no clock. A plain variable.
+#
+#   *create day 0
+#   A free look around. Day ${day}.
+#   *set day +1
+#   Day ${day}.
+#   *set day +1
+#   Day ${day}.
+#   *ending

@@ -1,0 +1,55 @@
+# =============================================================================
+# ELEMENT : `for each` inside a `hub`: one option per item
+# SHOWS   : `where` leaves out items: the closed slums never appear.
+# WHY     : only offer what is open.
+# =============================================================================
+entity District
+  name: text
+  wealth: int = 1
+  open: bool = true
+
+entity Hero
+  name: text
+  district: District
+  home: District
+
+District docks
+  name = "The Docks"
+
+District hill
+  name = "Hill Row"
+  wealth = 5
+
+District slums
+  name = "The Slums"
+  open = false
+
+player Hero
+  name = "You"
+  district = docks
+  home = docks
+
+scene pick
+  when true
+  once
+  "Select your district:"
+  hub
+    for each d in District where d.open
+      "{d.name} (wealth {d.wealth})"
+        player.district = d
+        finish_game "{player.district.name} it is."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript options are always written out by hand; there is no loop that builds `#options`.
+# The closest workaround is one `#option` per place with `*if` to hide closed ones, and a copy-paste
+# for every place you add later.
+#
+# *choice
+#   *if (docks_open)
+#     #The Docks
+#       *set district "docks"
+#   *if (hill_open)
+#     #Hill Row
+#       *set district "hill"

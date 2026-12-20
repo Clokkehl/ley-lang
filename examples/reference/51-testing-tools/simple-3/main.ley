@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : `ley test PROJECT --runs N` (many random playthroughs)
+# SHOWS   : plays N seeded playthroughs and reports endings reached and how
+#           often, scenes never reached, errors with the replay line, and
+#           achievements unlocked:
+#             python3 proto/ley.py test examples/reference/51-testing-tools/simple-3 --runs 50
+# WHY     : a game that has been played 50 times before a player plays it.
+# =============================================================================
+scene crossroads
+  when true
+  hub
+    "Go left"
+      finish_game "Left"
+    "Go right"
+      finish_game "Right"
+    "Go straight"
+      finish_game "Straight"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `randomtest` plays random games but does not name endings, list unreached scenes or report achievements.
+# `randomtest` is ChoiceScript's equivalent: `node randomtest.js num=50`
+# plays 50 random games and reports errors and line coverage (it does not name
+# endings, but you can mark them yourself with `*finish`).
+#
+#   *choice
+#     #Go left
+#       *ending
+#     #Go right
+#       *ending
+#     #Go straight
+#       *ending

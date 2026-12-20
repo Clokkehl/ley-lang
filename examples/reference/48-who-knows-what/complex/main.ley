@@ -1,32 +1,69 @@
-# `who_knows(fact)` lists everyone who knows a fact. `tell(speaker, listener, fact)` only works if the speaker knows it.
-# `loses` takes a fact away, and `knows` can be used in rules, like any set.
+# =============================================================================
+# ELEMENT : knowledge combined with a daily rule and a scene
+# SHOWS   : each day every villager tells the next one what they know, so a
+#           secret travels along the line. The ending scene fires when the
+#           guard (the last in line) knows the secret.
+# WHY     : information that moves by itself and can be checked in a story
+#           beat.
+# =============================================================================
+event leaked
+
 entity Npc
   name: text
 
 Npc ann
   name = "Ann"
-
 Npc bo
   name = "Bo"
-
 Npc cy
   name = "Cy"
+Npc guard
+  name = "the guard"
 
-scene secrets
-  when true
+line: list[Npc] = [ann, bo, cy, guard]
+
+rule gossip
+  every day
+    for each i in 0..2
+      if tell(line[i], line[i + 1], "the king is ill")
+        "Day {day}: {line[i].name} tells {line[i + 1].name}."
+
+scene start
+  when day == 1
+  once
+  priority 5
   ann.knows gains "the king is ill"
-  "Who knows? {join_and(who_knows("the king is ill"))}."
-  tell(bo, cy, "the king is ill")                  # Bo does not know it, so nothing happens
-  "Bo tells Cy: {tell(bo, cy, "the king is ill")}"
-  tell(ann, bo, "the king is ill")
-  tell(bo, cy, "the king is ill")                  # a rumour spreads
-  "Now: {join_and(who_knows("the king is ill"))}."
-  ann.knows loses "the king is ill"
-  "After Ann forgets: {join_and(who_knows("the king is ill"))}."
-  finish_game "Done"
+  "Ann has a secret."
+  continue
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   Not practical: with 3 characters and 1 fact it already needs ann_knows, bo_knows and cy_knows,
-#   and "who knows" means a chain of *if lines. Every new fact multiplies the variables.
+scene wait
+  when not ("the king is ill" in guard.knows)
+  continue
+
+scene out
+  when "the king is ill" in guard.knows
+  "Everyone knows now: {join_and([n.name for n in who_knows("the king is ill")])}."
+  finish_game "Leaked"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no sets, no rule that runs every day. With 4 people and one fact it
+# already needs 4 booleans and a hand-written chain; each new fact multiplies
+# the variables.
+#
+#   *create ann_knows true
+#   *create bo_knows false
+#   *create cy_knows false
+#   *create guard_knows false
+#   *label gossip
+#   *if guard_knows
+#     Everyone knows now.
+#     *ending
+#   *if cy_knows
+#     *set guard_knows true
+#   *if bo_knows
+#     *set cy_knows true
+#   *if ann_knows
+#     *set bo_knows true
+#   *goto gossip

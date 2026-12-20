@@ -1,0 +1,194 @@
+# ======================================================================
+# FILE: world/rules.ley  -  THE WORLD RUNS BY ITSELF: functions, rules, modifiers and generated text.
+# ----------------------------------------------------------------------
+# WHAT THIS FILE SHOWS
+#   `fn` (typed and untyped, recursion, `let`), `rule` with every trigger form (`every`, `every N units`,
+#   `every tick`, `on event`, `whenever`, `for each`, `chance`, `cooldown`, `priority`), `modifier ... while`
+#   with every operator (`=  +=  -=  *=  /=` and percentages), and `grammar` with weights.
+#
+# WHY: this is the "rules first" half of Ley. Nothing here is called by a scene. The clock ticks, and the
+#      world changes: the lamp burns oil, the weather turns, gossip travels, and nerves fray.
+#
+# CHOICESCRIPT, FOR THE WHOLE FILE
+#   ChoiceScript has no clock and no background rules. Everything that "happens over time" must be written
+#   into a scene and called by hand, e.g. a `*gosub end_of_day` at the bottom of every scene, so one forgotten
+#   `*gosub` is a silent bug. Functions do not exist (`*gosub` runs a labelled block that shares all variables).
+# ======================================================================
+
+# ---- FUNCTIONS ----------------------------------------------------------
+# WHAT: `fn name(params)` with optional types; `return` gives a value. A `let` makes a local value that lives
+#       only inside the function. A function may call itself.
+# CHOICESCRIPT: `*gosub` + `*return` is a subroutine with no parameters and no result; you pass values in global
+#       variables and read the answer from another one. No recursion (there is no stack of locals).
+fn mood_word(m: int) -> text
+  if m >= 70
+    return "cheerful"
+  if m >= 40
+    return "steady"
+  return "gloomy"
+
+fn cargo_weight() -> int
+  return sum(p.weight for p in cargo)
+
+# Winding the clockwork: the n-th turn is harder than the last. A recursive function.
+fn winds(n: int) -> int
+  if n <= 1
+    return 1
+  return n + winds(n - 1)
+
+# Keep a value inside its range. Functions can change the world; they need not return anything.
+fn warm(a: Person, b: Person, n: int)
+  trust[a, b] = clamp(trust[a, b] + n, 0, 100)
+
+fn add_oil(n: int)
+  tower.oil = clamp(tower.oil + n, 0, 100)
+
+fn add_glass(n: int)
+  tower.glass = clamp(tower.glass + n, 0, 100)
+
+fn boats_home() -> int
+  let home = count(b in Boat where b.safe)
+  return home
+
+fn odds(skill: int, hard: int) -> text
+  return "{check_chance(skill, hard)}%"
+
+# ---- RULES: TIME PASSING ------------------------------------------------
+# WHAT: `every day` runs once for every tick of the clock. `every week` uses the unit from ley.toml and
+#       `every 3 days` is a rhythm counted from the last time it ran. `priority` orders rules (higher first).
+#       `every tick` is the raw clock. `cooldown` and `chance` limit a rule.
+# CHOICESCRIPT: a hand-written block at the end of the daily scene: `*set food - 1`, `*if (day % 7 = 0)` ...
+rule meals
+  priority 5
+  every day
+    food -= 1
+
+rule rent
+  every week
+    coin -= 5
+
+rule savings
+  cooldown 3 days
+  every day
+    coin += 1
+
+rule market_cart
+  every 3 days
+    arrivals.enqueue("the fish cart")
+
+rule lamp_burns
+  priority 4
+  every day
+    if tower.lit
+      add_oil(-8)
+
+# The tide table is a library function. `every tick` runs on every single tick, even when a scene "takes 3 days".
+rule tide_clock
+  every tick
+    current_tide = tide.tide_on(day)
+    rowable = current_tide != tide.low
+
+# ---- RULES: RANDOM WEATHER AND EVENTS -----------------------------------
+# WHAT: `chance 60%` makes a rule run on about 60% of days (it has its own dice, so adding a rule never
+#       changes another rule's luck). `weighted_pick` picks a key by weight. `fire` raises an event; `on event`
+#       reacts to it. `.times` on a rule or event counts how often it happened (see story/storm.ley).
+# CHOICESCRIPT: `*rand roll 1 100` then `*if (roll < 60)` ... in every scene you want weather in.
+rule weather_changes
+  every day, chance 60%
+    weather = weighted_pick({"clear": 5, "fog": 3, "storm": 2})
+    if weather == "storm"
+      fire storm_hits(random_int(14, 24))
+
+rule gossip_mill
+  every day, chance 50%
+    fire rumour(topics.pick())
+
+rule note_rumours
+  on event rumour(topic)
+    rumours.add(topic)
+
+# A rule with several trigger blocks. The words after `for each` can be any query.
+rule moods
+  priority 2
+  every day, for each p in Person
+    if p.mood < 20
+      p.mood += 2
+    if shaken
+      p.mood = max(0, p.mood - 12)
+    else if weather == "fog"
+      p.mood = max(0, p.mood - 5)
+  on event gloom(who)
+    who.mood += 5
+
+# ---- RULES: STATE-BASED TRIGGERS ---------------------------------------
+# WHAT: `whenever <condition>` fires when the condition turns from false to true, checked after every change
+#       settles. With `for each` it is watched separately for each thing. (Borrowed from Magic: The Gathering.)
+# WHY:  "when nerves run too high" and "when someone is miserable" are states, not scenes. No scene has to
+#       remember to check them.
+# CHOICESCRIPT: you must put `*if (dread >= 5)` in every scene that could raise `dread`, and guard it with a
+#       flag so it only fires once.
+rule panic
+  whenever dread >= 5 and not shaken
+    shaken = true
+    fire dark_night
+
+rule misery
+  whenever p.mood <= 35, for each p in Islander
+    fire gloom(p)
+
+# ---- MODIFIERS ----------------------------------------------------------
+# WHAT: a modifier changes what a value READS as while a condition holds. The stored value is never touched,
+#       so when the condition ends everything is back to normal on its own. They apply in `priority` order.
+#       `=` replaces, `+=` / `-=` are flat, `*=` / `/=` scale, and a percentage means "of the value so far".
+# WHY:  fog, gales, darkness and fear are all "while" effects. Without modifiers every scene that reads the
+#       beam would need `if fog` ... `if gale` ... and every scene that ends the fog would need cleanup code.
+# CHOICESCRIPT: not possible. You re-derive the number everywhere it is shown, or you remember to undo
+#       every change (`*set beam beam + 5` ... `*set beam beam - 5`) and one forgotten undo corrupts the game.
+modifier darkness
+  priority 9
+  while not tower.lit
+    tower.beam = 0
+
+modifier fog
+  priority 5
+  while weather == "fog"
+    tower.beam /= 2
+
+modifier gale
+  priority 4
+  while weather == "storm"
+    tower.beam -= 30%
+
+modifier steady_hands
+  priority 3
+  while charm, for each k in Keeper
+    k.strength += 2
+
+modifier clean_lens
+  priority 2
+  while tower.glass >= 80
+    tower.beam *= 2
+
+modifier bad_nerves
+  priority 8
+  while shaken
+    bo.strength = 1
+    ann.mood -= 10
+
+# ---- GRAMMARS: GENERATED TEXT -------------------------------------------
+# WHAT: `grammar name` has rules `rule = "text" | "text"`. Writing `{name}` in any text runs its `start` rule.
+#       Inside a grammar `{word}` fills in another rule. A trailing percentage is a weight; alternatives with
+#       no weight share the rest equally. `""` is an empty alternative. Picks use the `text` random stream.
+# WHY:  a sea that never reads the same way twice, without a hundred hand-written lines.
+# CHOICESCRIPT: `@{choice a|b|c}` does a plain random pick of fixed text (a "multireplace" keyed on a number
+#       set with `*rand`). It cannot nest or weight, so each combination is typed out.
+grammar sea_view
+  start = "The water is {water} and the sky {sky}."
+  water = "flat as a plate" | "dark and restless" | "green and slow"
+  sky = "is low and grey" | "has {article(cloud)} gathering" 30% | "is bright with gulls" 20%
+  cloud = "cloud bank" | "angry storm front"
+
+grammar gull_cry
+  start = "A gull {does}{ending}"
+  does = "screams" | "laughs" | "complains"
+  ending = "." 70% | " at nothing in particular." 30%

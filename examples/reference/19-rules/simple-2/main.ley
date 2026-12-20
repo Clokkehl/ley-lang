@@ -1,0 +1,46 @@
+# =============================================================================
+# ELEMENT : rule rhythms and `priority`
+# SHOWS   : `every 2 days` fires 2 days after it last fired. `priority 5`
+#           runs before `priority 1` in the same tick. A rule may have several
+#           trigger blocks.
+# WHY     : control the order when two rules touch the same value.
+# =============================================================================
+log: list[text] = []
+
+rule first
+  priority 5
+  every day
+    log.append("first")
+
+rule second
+  priority 1
+  every day
+    log.append("second")
+
+rule alternate
+  every 2 days
+    log.append("(two days)")
+
+scene wait
+  when day < 4
+  continue
+
+scene done
+  when day >= 4
+  "{join(log, ", ")}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no rules, priorities or rhythms. The order is the order of the
+# lines you write, in each place time passes.
+#
+#   *create day 1
+#   *label next_day
+#   *set day +1
+#   *if (day modulo 2) = 1
+#     (two days)
+#   *if day < 4
+#     *goto next_day
+#   *ending

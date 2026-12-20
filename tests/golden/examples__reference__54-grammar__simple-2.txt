@@ -1,0 +1,6 @@
+--- arrivals (tick 1) ---
+Mara walks into an empty hall.
+Mara slips into an old inn.
+Mara stumbles into an empty hall.
+Mara walks into an ugly inn.
+[stop=finished ending='Done' scenes=1]

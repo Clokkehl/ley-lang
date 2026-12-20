@@ -1,9 +1,6 @@
---- hall (day 1) ---
+--- hall (tick 1) ---
 You stand in a hall.
   > Search the hall
 You find a key.
-  > Go down to the cellar
-Rats swarm the cellar.
-You unlock the iron door.
-Gold glitters.
-[stop=finished ending='Treasure' scenes=1]
+  > Leave
+[stop=finished ending='Outside' scenes=1]

@@ -1,0 +1,30 @@
+# =============================================================================
+# ELEMENT : `--goal tag:NAME`
+# SHOWS   : the same search for ANY scene with a tag:
+#             python3 proto/ley.py test examples/reference/44-goal-testing/simple-3 --goal tag:treasure
+# WHY     : "can the player ever get treasure?" without naming a scene.
+# =============================================================================
+scene cellar
+  when true
+  hub
+    "Go down"
+      call vault
+    "Leave"
+      finish_game "Outside"
+
+scene vault
+  tag "treasure"
+  "Gold glitters."
+  finish_game "Rich"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no tags and no goal search.
+#
+#   *choice
+#     #Go down
+#       Gold glitters.
+#       *ending
+#     #Leave
+#       *ending

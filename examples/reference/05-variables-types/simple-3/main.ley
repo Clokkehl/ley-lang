@@ -1,0 +1,40 @@
+# =============================================================================
+# ELEMENT : a type is a promise: no automatic conversions
+# SHOWS   : `text(x)` turns a value into words, `int(s)` and `double(s)` read
+#           a number from words, `{x}` does the same inside text. An `int` never
+#           holds 3.5, so you choose `round`, `floor` or `ceil`.
+# WHY     : no hidden surprises: "5" + 1 is an error, not "51" or 6.
+# =============================================================================
+gold: int = 10
+note: text = ""
+price: double = 2.5
+
+scene s
+  when true
+  note = "Gold: " + text(gold)
+  "{note}"
+  gold = int("32") + 1
+  price = double("1.5") * 2
+  "gold {gold}, price {price}"
+  gold = round(gold / 4)          # `/` gives a double: say how to round
+  "gold {gold}, floor {floor(price)}, ceil {ceil(price)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `text()`, `int()` or `double()` (ChoiceScript converts by itself) and no `floor`/`ceil` to choose a rounding.
+# ChoiceScript converts numbers to words by itself (`&` joins), so no `text()`.
+# There is no `int("32")`: strings stay strings (use `*input_number`).
+# `round()` exists as a function.
+#
+#   *create gold 10
+#   *create note ""
+#   *create price 2.5
+#   *set note "Gold: "&gold
+#   ${note}
+#   *set gold 33
+#   *set price 3
+#   gold ${gold}, price ${price}
+#   *set gold round(gold/4)
+#   *ending

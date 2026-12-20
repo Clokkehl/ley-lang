@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Xe is here. The key is xyrs. Xe looks at xemself. (You thank xem.)
+Ze are here. The key is zirs. Ze look at zirself. (You thank zir.)
+[stop=finished ending='Done' scenes=1]

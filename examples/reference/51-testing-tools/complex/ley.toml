@@ -1,7 +1,3 @@
 [project]
-name = "example"
+name = "51-testing-tools"
 seed = 1
-
-[time]
-tick = "day"
-units = { week = 7 }

@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+trust 80, warmth 0.75
+trust 100
+[stop=finished ending='Done' scenes=1]

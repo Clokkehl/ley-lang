@@ -1,0 +1,4 @@
+--- pick (tick 1) ---
+Select your district:
+  > The Docks
+[stop=finished ending='You live in The Docks.' scenes=1]

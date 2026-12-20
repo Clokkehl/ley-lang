@@ -1,41 +1,71 @@
-# `achieved("name")` asks whether it is already unlocked. `ley test` lists how many playthroughs unlocked each one,
-# and names those that nobody ever got.
+# =============================================================================
+# ELEMENT : achievements combined with hubs, endings and a tester
+# SHOWS   : taking the gold unlocks `rich`; refusing it does not. `ley test`
+#           reports how many playthroughs unlocked each achievement and which
+#           nobody did (`secret` is never reachable, so it is listed as never
+#           unlocked):
+#             python3 proto/ley.py test examples/reference/50-achievements/complex --runs 20
+#           Unlocks belong to one playthrough and are replayed from a save.
+# WHY     : balance and reachability checks for your rewards.
+# =============================================================================
 gold: int = 0
 
 scene loot
   when true
   once
+  priority 5
   hub
-    "Take the gold"
+    "Take the gold" once
       gold += 10
       achieve("rich")
       "You have {gold} gold."
-      return
-    "Leave it"
+    "Leave it" once
+      "You walk away."
+    "Go on"
       return
 
 scene epilogue
   when true
   priority -1
-  once
   if achieved("rich")
     "You feel rich."
   else
     "You walk away poorer in spirit."
   finish_game "Done"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *achievement rich visible 10 Rich
-#     Take the gold
-#     You took the gold!
+scene secret_room
+  when false
+  achieve("secret")
+  continue
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `*achieve` and `*check_achievement` work as in 50-achievements/
+# simple-1, but ChoiceScript has no report of how many playthroughs unlocked
+# each one (`randomtest` prints coverage of lines, not of achievements).
+#
+#   ---- startup.txt ----
+#   *create gold 0
+#   *achievement rich visible 10 Hold 10 gold
+#       Rich!
+#       You took the gold.
+#   ---- loot.txt ----
+#   *label loot
+#   *hide_reuse
 #   *choice
 #     #Take the gold
 #       *set gold +10
 #       *achieve rich
-#       *goto done
+#       You have ${gold} gold.
+#       *goto loot
 #     #Leave it
-#       *goto done
-#   *label done
-#   *ending
+#       You walk away.
+#       *goto loot
+#     #Go on
+#       *check_achievement rich
+#       *if choice_achieved_rich
+#         You feel rich.
+#       *else
+#         You walk away poorer in spirit.
+#       *ending

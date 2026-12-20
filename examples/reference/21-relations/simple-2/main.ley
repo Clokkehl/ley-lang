@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : `symmetric` relations
+# SHOWS   : `friends[ann, bo]` and `friends[bo, ann]` are the same value when
+#           the relation is `symmetric`.
+# WHY     : friendship, marriage, "are allies": things that go both ways.
+# =============================================================================
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+Npc cy
+  name = "Cy"
+
+relation friends: bool = false between Npc and Npc symmetric
+
+scene s
+  when true
+  friends[ann, bo] = true
+  "Ann and Bo: {friends[ann, bo]}. Bo and Ann: {friends[bo, ann]}. Ann and Cy: {friends[ann, cy]}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no relations. One variable per unordered pair (and you must always
+# remember which spelling you used: ann_bo or bo_ann).
+#
+#   *create ann_bo_friends false
+#   *create ann_cy_friends false
+#   *set ann_bo_friends true
+#   Ann and Bo: ${ann_bo_friends}.
+#   *ending

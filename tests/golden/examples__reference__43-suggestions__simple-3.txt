@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+You are comfortable.
+0 romance scenes.
+[stop=finished ending='Done' scenes=1]

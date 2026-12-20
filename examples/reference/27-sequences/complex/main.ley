@@ -1,3 +1,10 @@
+# =============================================================================
+# ELEMENT : sequences combined with normal scenes, flags and hubs
+# SHOWS   : chapter one is a sequence; the final scene sets a flag that a
+#           normal `when` scene reacts to, so linear writing and rule-driven
+#           scenes live side by side.
+# WHY     : hand-written openings with a simulation after them.
+# =============================================================================
 fire_out: bool = false
 torches: int = 0
 
@@ -5,42 +12,40 @@ sequence chapter_one
   scene arrive
     "The ferry leaves you at the dock."
   scene the_inn
-    when torches >= 0                  # a member can also have its own `when`
+    when torches >= 0
     "The inn is warm. Someone hands you a torch."
     torches += 1
     hub
-      "Ask about the fire"
+      "Ask about the fire" once
         "'Not tonight,' says the innkeeper."
       "Go outside"
         return
   scene the_fire
-    "The warehouse is burning. You have a torch; you could light more."
+    "The warehouse is burning. You have {torches} torch."
     fire_out = true
 
-scene epilogue                          # normal scenes work alongside sequences
+scene epilogue
   when fire_out
   finish_game "Burned"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment chapter_one.txt
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `when` scenes that react to a flag do not exist; the check after the chain is written by hand.
+#
+#   *create torches 0
+#   *create fire_out false
 #   The ferry leaves you at the dock.
-#   *page_break
 #   The inn is warm. Someone hands you a torch.
+#   *set torches +1
 #   *label inn
+#   *hide_reuse
 #   *choice
 #     #Ask about the fire
 #       'Not tonight,' says the innkeeper.
 #       *goto inn
 #     #Go outside
-#       *page_break
-#       The warehouse is burning.
-#       *ending
-#
-# What differs from Ley:
-#  - Linear stories are where ChoiceScript is strongest and simplest. Ley's `sequence` is
-#    for the same job.
-#  - Mixing a fixed chain with scenes that become available by state is where Ley's director
-#    does the work that, in ChoiceScript, is `*goto` logic.
+#       The warehouse is burning. You have ${torches} torch.
+#       *set fire_out true
+#   *if fire_out
+#     *ending

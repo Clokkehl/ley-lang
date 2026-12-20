@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : ranges `int[0..100]` and `double[0.0..1.0]`
+# SHOWS   : a number type can carry a range, both ends included. `clamp(x,
+#           low, high)` keeps a value inside by hand. A value going outside the
+#           range gives the checker warning T010, so you see the mistake.
+# WHY     : "health stays between 0 and 100" is written once, at the
+#           declaration, not in every scene that changes it.
+# =============================================================================
+trust: int[0..100] = 50
+warmth: double[0.0..1.0] = 0.5
+
+scene s
+  when true
+  trust += 30
+  warmth += 0.25
+  "trust {trust}, warmth {warmth}"
+  trust = clamp(trust + 40, 0, 100)       # clamp by hand: no warning
+  "trust {trust}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no ranges. The usual ChoiceScript habit is a pair of `*if` lines
+# after every change. (Fairmath `%+` and `%-` also keep a 0 to 100 stat in
+# range, but they are a different sum: a percentage of the distance left.)
+#
+#   *create trust 50
+#   *create warmth 0.5
+#   *set trust +30
+#   *set warmth +0.25
+#   trust ${trust}, warmth ${warmth}
+#   *set trust +40
+#   *if trust > 100
+#     *set trust 100
+#   trust ${trust}
+#   *ending

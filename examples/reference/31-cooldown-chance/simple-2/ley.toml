@@ -1,0 +1,6 @@
+[project]
+name = "chance"
+seed = 4
+
+[time]
+tick = "day"

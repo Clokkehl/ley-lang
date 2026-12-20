@@ -1,7 +1,9 @@
---- fight (tick 1) ---
-Ann takes 2.
-Bo takes 9.
-(everyone looks at Bo)
---- collapse (tick 1) [triggered] ---
-Bo collapses.
-[stop=finished ending='Down' scenes=2]
+--- spark (day 1) ---
+A lantern falls in the barn.
+the barn catches fire.
+--- wait (day 2) ---
+Day 2: smoke on the wind.
+the market catches fire.
+--- ring_bell (day 3) [triggered] ---
+The town bell rings.
+[stop=finished ending='Alarm' scenes=3]

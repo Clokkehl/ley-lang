@@ -1,0 +1,3 @@
+--- start (tick 1) ---
+The wolf has 8 hp. A blow of 2 plus 3 is 5.
+[stop=finished ending='Done' scenes=1]

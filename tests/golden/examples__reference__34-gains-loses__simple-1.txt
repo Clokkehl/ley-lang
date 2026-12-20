@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Gold 15.
+Gold 12.
+Gold 15, mood 45.
+[stop=finished ending='Done' scenes=1]

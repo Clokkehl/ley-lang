@@ -1,5 +1,7 @@
+title_card: text = "THE LONG NIGHT"
+
 entity Npc
   name: text
 
-Npc ann
-  name = "Ann"
+Npc keeper
+  name = "Old Wren"

@@ -1,54 +1,54 @@
-trait Armed                                # a trait: a bundle of abilities to add to a kind
-  requires strength: int                   # whatever has Armed must have a `strength`
-  damage: int = 3
-  fn attack()
-    return strength + damage
+# =============================================================================
+# ELEMENT : entities combined: `is`, `has`, `requires`, rules in a kind
+#           (`every day`), and `for each` over a parent kind
+# SHOWS   : hungry creatures with a trait that makes them grow hungrier each
+#           day. A wolf and a guard both have `Hungry`. The game ends when one
+#           is starving.
+# WHY     : give a behaviour to many things by naming it once.
+# =============================================================================
+trait Hungry
+  hunger: int = 0
+  every day                     # applies to each thing that has this trait
+    hunger += 1
+  fn starving()
+    return hunger >= 3
 
-entity Npc
+entity Creature
   name: text
-  strength: int = 1
-  fn hello()                               # a function that belongs to the kind
-    return "I am " + name
 
-entity Guard is Npc has Armed              # `is` = one parent kind; `has` = traits
-  strength = 4                             # a new default for this kind
+entity Wolf is Creature has Hungry
+entity Guard is Creature has Hungry
+  hunger = 1                    # a guard starts a little hungry
 
-entity Captain is Guard
-  damage = 6
+Wolf grey
+  name = "Grey"
 
-Npc ann
-  name = "Ann"
 Guard rex
   name = "Rex"
-Captain mara
-  name = "Mara"
 
-scene s
-  when true
-  "{ann.hello()}"
-  "{rex.hello()} and hits for {rex.attack()}"
-  "{mara.hello()} and hits for {mara.attack()}"
-  for each n in Npc                        # a Guard and a Captain are still Npcs
-    "{n.name} has strength {n.strength}"
-  finish_game "Done"
+scene watch
+  when not rex.starving() and not grey.starving()
+  "Day {day}: {rex.name} {rex.hunger}, {grey.name} {grey.hunger}."
+  continue
 
+scene hungry
+  when rex.starving() or grey.starving()
+  "Someone is starving on day {day}."
+  finish_game "Starved"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment A Guard 'is a' Npc and 'has' Armed: copy the same variables and the same code for every character.
-#   *comment startup.txt: *create rex_strength 4 *create rex_damage 3 *create mara_strength 4 *create mara_damage 6
-#   *gosub attack_rex
-#   *gosub attack_mara
-#   *ending
-#   *label attack_rex
-#   Rex hits for ${rex_strength + rex_damage}.
-#   *return
-#   *label attack_mara
-#   Mara hits for ${mara_strength + mara_damage}.
-#   *return
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no traits, kinds, rules or clock. Each creature's hunger is a
+# variable, and the "every day" is a line you write in every scene.
 #
-# What differs from Ley:
-#  - No reuse. Ley's `trait Armed` is written once and applies to every kind that has it.
-#    In ChoiceScript the same logic is copied for each character (and `${a + b}` still isn't
-#    allowed in text; use a `*set`).
+#   *create rex_hunger 1
+#   *create grey_hunger 0
+#   *label watch
+#   Rex ${rex_hunger}, Grey ${grey_hunger}.
+#   *set rex_hunger +1
+#   *set grey_hunger +1
+#   *if (rex_hunger >= 3) or (grey_hunger >= 3)
+#     Someone is starving.
+#     *ending
+#   *goto watch

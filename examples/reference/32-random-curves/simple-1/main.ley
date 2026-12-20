@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : `rand` and `bell` (flat and bell-shaped randomness)
+# SHOWS   : `rand(1, 6)` makes every whole number equally likely. `bell(1,
+#           100)` is most often near the middle and always inside the range.
+#           Both use only the seeded `dice` stream.
+# WHY     : "anything can happen" against "usually about average".
+# =============================================================================
+scene s
+  when true
+  "A flat roll: {rand(1, 6)}"
+  "A bell curve, the middle is most common: {bell(1, 100)}"
+  "A double range gives a double: {rand(0.5, 1.5)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `bell`: a bell shape is built by adding rolls; only `rand` is a plain `*rand`.
+# `*rand n 1 6` is `rand(1, 6)`. A bell shape is built by adding rolls
+# (the sum of two or three flat rolls leans to the middle).
+#
+#   *rand a 1 50
+#   *rand b 1 50
+#   *set n a+b
+#   A flat roll between 2 and 100: ${n}
+#   *ending

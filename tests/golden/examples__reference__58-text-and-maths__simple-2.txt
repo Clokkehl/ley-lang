@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+l ant n lan
+ababab! true false
+43 5 7th
+[stop=finished ending='Done' scenes=1]

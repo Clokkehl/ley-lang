@@ -6,16 +6,18 @@ Day 2, week 0, gold 0.
   > Sleep in
 --- wait (day 4) ---
 Day 4, week 0, gold 0.
-  > Sleep in
+  > Rest
+--- wait (day 5) ---
+Day 5, week 0, gold 0.
+Market day!
+  > Rest
 --- wait (day 6) ---
 Day 6, week 0, gold -3.
-  > Sleep in
---- wait (day 8) ---
-Day 8, week 1, gold 7.
   > Rest
---- wait (day 9) ---
-Day 9, week 1, gold 7.
-  > Sleep in
+--- wait (day 7) ---
+Day 7, week 0, gold -3.
+  > Take the long road
+You are away a while.
 --- wait (day 11) ---
 Day 11, week 1, gold 4.
   > Sleep in

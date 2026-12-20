@@ -18,7 +18,7 @@ import re
 
 from check_grammar import LeyError, tokenize
 
-DECL = re.compile(r"^(scene|rule|entity|fn|event|enum|trait|record|relation|modifier|whenever)\b")
+DECL = re.compile(r"^(scene|rule|entity|fn|event|enum|trait|record|relation|modifier|whenever|grammar)\b")
 INST = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\s+[A-Za-z_][A-Za-z0-9_]*\s*(#.*)?$")
 
 

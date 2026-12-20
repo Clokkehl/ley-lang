@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : set maths: `union`, `intersect`, `minus`, `is_subset`
+# SHOWS   : combining sets. Each gives a NEW set; the originals stay as they were.
+# WHY     : "what do these two characters both know?", "what is missing?"
+# =============================================================================
+ann: set[text] = {"fire", "ice", "wind"}
+bo: set[text] = {"ice", "stone"}
+
+scene s
+  when true
+  "both: {ann.union(bo)}"
+  "shared: {ann.intersect(bo)}"
+  "only Ann: {ann.minus(bo)}"
+  "{bo.is_subset(ann)} {{"ice"}.is_subset(ann)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no sets, so every comparison is a hand-written `*if` on flags.
+#
+#   *create ann_ice true
+#   *create bo_ice true
+#   *if ann_ice and bo_ice
+#     You both know ice magic.
+#   *ending

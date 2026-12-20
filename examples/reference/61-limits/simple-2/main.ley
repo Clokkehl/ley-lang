@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `[limits] hub_rounds`
+# SHOWS   : a hub that is shown more than `hub_rounds` times in a row (500 by
+#           default; 6 here) stops with an error that says "is there an
+#           option that ends it with `return`?". Here the options are `once`,
+#           so the hub shows at most four times.
+# WHY     : a hub with no way out is caught on its first test run.
+# =============================================================================
+scene hall
+  when true
+  hub
+    "Open the left door" once
+      "Dust."
+    "Open the right door" once
+      "A draught."
+    "Open the third door" once
+      "A cupboard."
+    "Leave"
+      finish_game "Out"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no limits to configure: an endless menu in ChoiceScript simply never
+# ends (the player can always quit).
+#
+#   *label hall
+#   *hide_reuse
+#   *choice
+#     #Open the left door
+#       Dust.
+#       *goto hall
+#     #Open the right door
+#       A draught.
+#       *goto hall
+#     #Leave
+#       *ending

@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+fine, 1 sad.
+[stop=finished ending='Done' scenes=1]

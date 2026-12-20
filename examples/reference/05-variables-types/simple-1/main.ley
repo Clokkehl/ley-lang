@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : variables and the four basic types
+# SHOWS   : `int` (whole number), `double` (number with a decimal point),
+#           `bool` (true or false) and `text` (words). A variable is declared
+#           once, at the top of a file, with a type or without one.
+# WHY     : variables are the game's memory. You never have to write the type
+#           (Ley works it out), but writing it lets `ley check` catch mistakes.
+# =============================================================================
+age: int = 30            # a whole number
+height: double = 1.75    # a number with a decimal point
+alive: bool = true       # true or false
+name: text = "Ann"       # words
+luck = 7                 # no type written: Ley works out `int`
+
+scene intro
+  when true
+  "{name} is {age}, {height} m tall. Alive: {alive}. Luck {luck}."
+  age += 1
+  "Next year: {age}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: Types are implied by the first value.
+# ChoiceScript variables are numbers, booleans or strings, fixed by the
+# first value. `*create` lives in startup.txt. (Decimals are numbers.)
+#
+#   ---- startup.txt ----
+#   *create age 30
+#   *create height 1.75
+#   *create alive true
+#   *create name "Ann"
+#   *create luck 7
+#   ---- start.txt ----
+#   ${name} is ${age}, ${height} m tall. Alive: ${alive}. Luck ${luck}.
+#   *set age +1
+#   Next year: ${age}.
+#   *ending

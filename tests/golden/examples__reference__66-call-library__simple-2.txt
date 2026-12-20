@@ -1,0 +1,4 @@
+--- start (tick 1) ---
+The booth clerk nods.
+The booth clerk nods.
+[stop=finished ending='Done' scenes=1]

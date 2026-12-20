@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+any rich? true  all trusted? false  none broke? false
+Best mood: Bob (80). Worst: Ann (10).
+Highest gold, as a number: 40
+[stop=finished ending='Done' scenes=1]

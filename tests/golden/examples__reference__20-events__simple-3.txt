@@ -1,0 +1,5 @@
+--- wait (tick 1) ---
+You are reading by the fire.
+--- greet (tick 1) [triggered] ---
+There is a knock: a stranger has arrived.
+[stop=finished ending='Met a stranger' scenes=2]

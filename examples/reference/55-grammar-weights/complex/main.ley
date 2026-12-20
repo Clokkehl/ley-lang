@@ -1,27 +1,40 @@
-# Rules with percentages follow their odds exactly, so the same alternative can come up twice in a row.
-# Rules without percentages never repeat the last pick. Mix both: the unweighted ones split the rest equally.
-# Rule weights must add up to 100% when every alternative has one, and may not go over 100% otherwise.
-#   "x" 10% | "y" | "z"       gives x 10%, y 45%, z 45%
-grammar weather
-  start = "The sky is {sky} and the wind is {wind}."
-  sky = "clear" 50% | "grey" 30% | "stormy" 20%
-  wind = "calm" | "gusty" | "bitter" 10%
+# =============================================================================
+# ELEMENT : weights combined: a loot description with rarities
+# SHOWS   : a grammar writes a treasure line whose rarity has weighted odds,
+#           whose material has equal odds, and whose curse is rare. Over 500
+#           draws we count the rare ones.
+# WHY     : item flavour tables for a loot system.
+# =============================================================================
+grammar loot
+  start = "{rarity} {material} ring{curse}"
+  rarity = "plain" 70% | "fine" 25% | "legendary" 5%
+  material = "iron" | "silver" | "gold"
+  curse = "" 90% | ", which hums with a curse" 10%
 
-scene morning
+legend: int = 0
+cursed: int = 0
+
+scene find
   when true
   once
-  repeat 6 times
-    "{weather}"
+  "You find a ring: {loot}."
+  repeat 500 times
+    let t = "{loot}"
+    if starts_with(t, "legendary")
+      legend += 1
+    if "curse" in t
+      cursed += 1
+  "In 500 more: {legend} legendary (aim: about 25), {cursed} cursed (aim: about 50)."
   finish_game "Done"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *rand sky_roll 1 100
-#   *if sky_roll <= 50
-#     *set sky "clear"
-#   *elseif sky_roll <= 80
-#     *set sky "grey"
-#   *else
-#     *set sky "stormy"
-#   (the wind needs a second ladder; every rule adds another one)
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no weights or grammar; every table is a `*rand` with bands.
+#
+#   *temp r 0
+#   *temp m 0
+#   *rand r 1 100
+#   *rand m 1 3
+#   You find a ring: @{(r <= 70) plain|@{(r <= 95) fine|legendary}} @{(m=1) iron|@{(m=2) silver|gold}} ring.
+#   *ending

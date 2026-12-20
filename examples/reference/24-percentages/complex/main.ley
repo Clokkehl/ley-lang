@@ -1,37 +1,40 @@
+# =============================================================================
+# ELEMENT : percentages combined: a trader with tax, discounts and a bad day
+# SHOWS   : sales tax from a base price (`% of`), a member discount by
+#           `-=`, and interest by `+=`, on a double and an int, plus a
+#           chance of the price rising.
+# WHY     : money maths in the author's own words.
+# =============================================================================
 gold: int = 200
-base: int = 40
-hp: int = 80
-tax: double = 0.0
-chance_text: text = ""
+price: double = 40.0
+member: bool = true
 
-scene s
+scene shop
   when true
-  gold += 5%                          # 210
-  hp -= 50% of base                   # a flat 20, worked out from `base`: 60
-  tax = 12.5% of gold                 # 26.25 (a percentage is just a number: 0.125)
-  "gold {gold}  hp {hp}  tax {tax}"
-  gold -= 33%                         # whole numbers round to the nearest: 210 * 0.67 = 140.7 -> 141
-  "gold {gold}"
+  price += 20% of price                # a flat amount based on price: 48
+  if member
+    price -= 10%                        # then 10% off what it is now: 43.2
+  "The price is {price}."
+  gold -= round(price)
+  gold += 5%                            # a little interest on what is left
+  "You pay and keep {gold} gold."
   if chance(100%)
-    "always"
-  if chance(0%)
-    "never"
-  "{25%} {25% of 8} {gold * 10%}"
+    price += 50%
+    "Tomorrow it costs {price}."
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment %- takes a share of what you have (like Ley's -=10%).
-#   *comment %+ moves you that share of the way to 100 (NOT 'add 10% of the current value'), so it is for 0-100 stats only.
-#   *comment startup.txt: *create gold 200 *create hp 80 *create base 40
-#   *set gold %-33
-#   *set hp hp - (base * 50 / 100)
-#   ${gold} ${hp}
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `%` literal: every percentage is a multiplication, and
+# `round` is spelled as a function.
 #
-# What differs from Ley:
-#  - `%-` matches Ley's `-= 10%`; `%+` does not match `+= 10%`. Fairmath adds a share of
-#    the *remaining distance to 100*, so it only makes sense on 0-100 stats.
-#  - `50% of base` and `chance(25%)` are written out with arithmetic and `*rand`.
+#   *create gold 200
+#   *create price 40
+#   *set price price*1.2
+#   *set price price*0.9
+#   The price is ${price}.
+#   *set gold gold-round(price)
+#   *set gold round(gold*1.05)
+#   You pay and keep ${gold} gold.
+#   *ending

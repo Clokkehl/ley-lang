@@ -1,0 +1,40 @@
+# =============================================================================
+# ELEMENT : `rule` with `every day`
+# SHOWS   : a rule changes the world by itself. `every day` runs the body once
+#           each time a day passes. The tick is named `day` in ley.toml, so the
+#           clock is a number called `day` (it starts at 1).
+# WHY     : hunger, growth, rot, rent: things that happen whether or not a
+#           scene mentions them.
+# =============================================================================
+hunger: int = 0
+
+rule hunger_grows
+  every day
+    hunger += 1
+
+scene wait
+  when day < 4
+  "Day {day}, hunger {hunger}"
+  continue
+
+scene done
+  when day >= 4
+  "Finally: day {day}, hunger {hunger}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no clock and no rules that run by themselves. The
+# change must be written in every place time passes.
+#
+#   *create hunger 0
+#   *create day 1
+#   *label wait
+#   *if day < 4
+#     Day ${day}, hunger ${hunger}
+#     *set day +1
+#     *set hunger +1
+#     *goto wait
+#   Finally: day ${day}, hunger ${hunger}.
+#   *ending

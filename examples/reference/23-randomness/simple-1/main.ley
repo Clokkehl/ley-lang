@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : dice and chances: `roll`, `chance`
+# SHOWS   : `roll(2, 6)` adds two six-sided dice (2 to 12). `chance(50%)` is
+#           true half the time. All of it comes from the project seed
+#           (`seed = 1` in ley.toml), so the same seed gives the same game.
+# WHY     : skill checks, luck, surprises, and tests you can replay exactly.
+# =============================================================================
+skill: int = 2
+
+scene s
+  when true
+  "Two dice: {roll(2, 6)}.  A coin: {chance(50%)}."
+  if roll(2, 6) + skill >= 10
+    "The lock opens."
+  else
+    "The lock holds."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `*rand` has no seed: the same game cannot be replayed, and dice sums and `chance()` are written out by hand.
+# `*rand var min max` is the only randomness. Dice are the sum of rolls.
+# ChoiceScript has no seed you choose, so a game cannot be replayed.
+#
+#   *create skill 2
+#   *temp d1 0
+#   *temp d2 0
+#   *temp coin 0
+#   *rand d1 1 6
+#   *rand d2 1 6
+#   *rand coin 1 100
+#   *if coin <= 50
+#     Heads.
+#   *if (d1 + d2 + skill) >= 10
+#     The lock opens.
+#   *else
+#     The lock holds.
+#   *ending

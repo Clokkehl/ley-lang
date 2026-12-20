@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : `article` goes by SOUND, not by the first letter
+# SHOWS   : "hour" gets "an" (silent h), "university" gets "a" (a "you"
+#           sound), "FBI" gets "an" (spoken "eff"), "8" and "11th" get "an".
+# WHY     : a first-letter rule gets all of these wrong.
+# =============================================================================
+scene sounds
+  when true
+  once
+  for each w in ["hour", "university", "FBI", "SUV", "UK", "x-ray", "8", "11th", "unimportant", "unicorn", "honest"]
+    "{article(w)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: nothing like it. Written out by hand for each word.
+#
+#   an hour
+#   a university
+#   an FBI
+#   *ending

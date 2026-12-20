@@ -1,32 +1,51 @@
-stock: map[text, int] = {"apples": 3, "pears": 0}
-extra: map[text, int] = {"plums": 7, "apples": 10}
-total: int = 0
+# =============================================================================
+# ELEMENT : maps combined: a shop with prices and stock, `needs`, loops
+# SHOWS   : two maps keyed by the same names. The hub builds its options by
+#           hand; "Buy" needs both gold and stock.
+# WHY     : a data-driven market. Add a good by adding a key.
+# =============================================================================
+prices: map[text, int] = {"bread": 2, "ale": 3, "pie": 5}
+stock: map[text, int] = {"bread": 1, "ale": 2, "pie": 0}
+gold: int = 6
 
-scene s
+scene shop
   when true
-  "{stock.get("kiwi", 0)} kiwis (get with a default)"
-  stock.merge(extra)                             # extra's values win
-  "{stock}"
-  "keys {stock.keys()}  values {stock.values()}"
-  for each name, n in stock.items()
-    total += n
-  "{total} items in all; has plums: {"plums" in stock}"
-  stock.remove("pears")                           # an error if missing
-  stock.discard("grapes")                         # fine if missing
-  "{length(stock)} kinds left"
-  finish_game "Done"
+  "Gold: {gold}."
+  for each good, price in prices.items()
+    "{capitalize(good)}: {price} gold, {stock[good]} left."
+  hub
+    "Buy bread" needs stock["bread"] > 0 and gold >= prices["bread"]
+      gold -= prices["bread"]
+      stock["bread"] -= 1
+      "You buy bread. {gold} gold left."
+    "Buy ale" needs stock["ale"] > 0 and gold >= prices["ale"]
+      gold -= prices["ale"]
+      stock["ale"] -= 1
+      "You buy ale. {gold} gold left."
+    "Leave"
+      finish_game "Left with {gold} gold"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create stock_apples 3 *create stock_pears 0 *create stock_plums 7
-#   *temp total
-#   *set total stock_apples + stock_pears + stock_plums
-#   ${total} items in all.
-#   *comment no keys(), no merge, no 'has this key': you must know the keys when you write the game.
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no maps, so each price and each stock is a variable, and the
+# per-item lines are written out one by one.
 #
-# What differs from Ley:
-#  - Keys must be known when you write the game. In Ley a key can be anything, created at
-#    run time (an NPC name, an item the player found).
+#   *create gold 6
+#   *create bread_stock 1
+#   *create ale_stock 2
+#   *label shop
+#   Gold: ${gold}.
+#   *choice
+#     *selectable_if ((bread_stock > 0) and (gold >= 2)) #Buy bread
+#       *set gold -2
+#       *set bread_stock -1
+#       You buy bread. ${gold} gold left.
+#       *goto shop
+#     *selectable_if ((ale_stock > 0) and (gold >= 3)) #Buy ale
+#       *set gold -3
+#       *set ale_stock -1
+#       You buy ale. ${gold} gold left.
+#       *goto shop
+#     #Leave
+#       *ending

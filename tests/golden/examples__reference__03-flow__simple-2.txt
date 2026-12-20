@@ -1,0 +1,5 @@
+--- first (tick 1) ---
+The first scene.
+--- second (tick 2) ---
+The second scene.
+[stop=finished ending='Flow' scenes=2]

@@ -1,63 +1,68 @@
-log: list[text] = []
+# =============================================================================
+# ELEMENT : rules combined: a village economy
+# SHOWS   : farmers grow food, everyone eats, a market day happens weekly, and
+#           a scene tells the story when the granary runs low. Rules have
+#           priorities; one rule is a whole-world rule, one is on a kind.
+# WHY     : the world moves while the player reads, so scenes only have to
+#           notice what happened.
+# =============================================================================
+grain: int = 12
+mood: int = 5
 
-entity Plant
+entity Villager
   name: text
-  height: int = 0
-  every day                           # a rule that belongs to the kind: runs for every Plant
-    height += 1
+  fed: bool = true
 
-Plant fern
-  name = "fern"
-Plant moss
-  name = "moss"
+Villager anna
+  name = "Anna"
+Villager tom
+  name = "Tom"
 
-rule first
-  priority 5                           # higher priority runs first within a tick
-  every day
-    log.append("first")
+rule harvest
+  priority 5
+  every 3 days
+    grain += 6
 
-rule second
-  priority 1
-  every 2 days                        # every other tick
-    log.append("second")
+rule eating
+  priority 3
+  every day, for each v in Villager
+    if grain >= 2
+      grain -= 2
+      v.fed = true
+    else
+      v.fed = false
+      mood -= 1
 
-rule labels
-  every day, for each p in Plant      # once for each Plant, with `p` standing for it
-    if p.height == 2
-      log.append(p.name + " is 2")
-
-scene wait
-  when day < 5
+scene daily
+  when grain >= 2
+  "Day {day}: grain {grain}, mood {mood}."
   continue
 
-scene done
-  when day >= 5
-  "{join(log, ", ")}"
-  "fern {fern.height}, moss {moss.height}"
-  finish_game "Done"
+scene famine
+  when not anna.fed or not tom.fed
+  priority 5
+  "Day {day}: the granary is empty. The mood is {mood}."
+  finish_game "Famine"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create fern 0 *create moss 0 *create day 1
-#   *label wait
-#   *if (day < 5)
-#     *gosub tick
-#     *goto wait
-#   fern ${fern}, moss ${moss}
-#   *ending
-#   *label tick
-#   *set day +1
-#   *comment 'priority' is the order you write these in; 'every 2 days' is a modulo test:
-#   *set fern +1
-#   *set moss +1
-#   *if (day modulo 2 = 0)
-#     second
-#   *return
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no rules, clock or entities. The whole simulation is a hand-written
+# loop that you update every time a day passes.
 #
-# What differs from Ley:
-#  - You must remember to call `tick` at every place time passes. Miss one and the world
-#    quietly stops. In Ley the game calls every rule for you, and every `takes` advances
-#    time.
-#  - Per-character rules are repeated for each character.
+#   *create grain 12
+#   *create mood 5
+#   *create day 1
+#   *label day_loop
+#   *if (day modulo 3) = 0
+#     *set grain +6
+#   *set grain -2
+#   *set grain -2
+#   *if grain < 0
+#     *set mood -1
+#   Day ${day}: grain ${grain}, mood ${mood}.
+#   *set day +1
+#   *if grain > 0
+#     *goto day_loop
+#   The granary is empty.
+#   *ending

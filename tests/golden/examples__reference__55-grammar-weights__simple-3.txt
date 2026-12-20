@@ -1,0 +1,3 @@
+--- sample (tick 1) ---
+Slow openings: 301 of 1000 (aim: about 300).
+[stop=finished ending='Done' scenes=1]

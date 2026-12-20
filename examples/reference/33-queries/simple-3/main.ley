@@ -1,0 +1,49 @@
+# =============================================================================
+# ELEMENT : `sum`, `average`, `median`, `sorted` and list comprehensions
+# SHOWS   : `[n.name for n in Npc where n.mood < 40]` builds a list. `sum`,
+#           `average` and `median` work on any numbers; `sorted(... by ...,
+#           reverse=true)` sorts. `default=` answers an empty group.
+# WHY     : reports, leaderboards, "who is first?".
+# =============================================================================
+entity Npc
+  name: text
+  mood: int = 50
+  gold: int = 0
+
+Npc ann
+  name = "Ann"
+  mood = 10
+  gold = 5
+Npc bob
+  name = "Bob"
+  mood = 80
+  gold = 40
+Npc cy
+  name = "Cy"
+  mood = 30
+  gold = 12
+
+sad = []
+
+scene s
+  when true
+  sad = [n.name for n in Npc where n.mood < 40]
+  "Sad: {join_and(sad)}"
+  "Total gold {sum(n.gold for n in Npc)}, average {average(n.gold for n in Npc)}, median {median([n.gold for n in Npc])}"
+  "By mood, best first: {join_and([n.name for n in sorted(n in Npc by n.mood, reverse=true)])}"
+  "Nobody that rich: {max([n.gold for n in Npc where n.gold > 100], default=0)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no lists, comprehensions or sort. Everything is fixed variables
+# and `*set`.
+#
+#   *create ann_gold 5
+#   *create bob_gold 40
+#   *create cy_gold 12
+#   *create total 0
+#   *set total ann_gold+bob_gold+cy_gold
+#   Total gold ${total}
+#   *ending

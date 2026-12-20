@@ -1,0 +1,4 @@
+--- colour (tick 1) ---
+Pick a colour:
+  > red
+[stop=finished ending='You like red.' scenes=1]

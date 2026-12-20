@@ -1,0 +1,4 @@
+--- treasure (tick 1) ---
+[TODO: describe the dragon's hoard]
+You leave with 100 gold.
+[stop=finished ending='Rich' scenes=1]

@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+A price: 27
+Leaning low: 9; leaning high: 80
+[stop=finished ending='Done' scenes=1]

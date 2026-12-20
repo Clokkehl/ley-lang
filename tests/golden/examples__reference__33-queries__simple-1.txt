@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Ann is unhappy.
+Cy is unhappy.
+How many: 2 of 3
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Ann 10, Bo 20
+Blessed: Ann 12, Bo 24
+[stop=finished ending='Done' scenes=1]

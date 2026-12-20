@@ -1,35 +1,52 @@
-# A `let` may sit inside a loop, a hub option or an `if`. Running the same `let` again just starts it over.
-# A `let` cannot reuse the name of a global, a character, a scene, a function or a built-in, and a second, different
-# `let` with the same name in the same scene is an error. The same goes for functions: `let` works inside `fn`.
-gold: int = 0
+# =============================================================================
+# ELEMENT : `let` combined with functions, loops, queries and a hub
+# SHOWS   : a scene reads data into locals, loops over them with a private
+#           accumulator, and uses a helper function that has its own locals.
+# WHY     : readable steps with no top-level clutter.
+# =============================================================================
+entity Npc
+  name: text
+  gold: int = 0
 
-fn total(items)
-  let sum_so_far = 0
-  for each n in items
-    sum_so_far += n
-  return sum_so_far
+Npc ann
+  name = "Ann"
+  gold = 30
+Npc bo
+  name = "Bo"
+  gold = 10
 
-scene tally
+fn pay(who, amount)
+  let paid = min(amount, who.gold)
+  who.gold -= paid
+  return paid
+
+scene taxes
   when true
   once
-  for each turn in 1..3
-    let bonus = turn * 10     # fresh every time round the loop
-    gold += bonus
-  "Gold: {gold}. Total of 1, 2, 3: {total([1, 2, 3])}."
+  let owed = 20
+  let collected = 0
+  for each n in Npc
+    let part = pay(n, owed / 2)
+    collected += part
+    "{n.name} pays {part}."
+  "Collected {collected} of {owed}."
   finish_game "Done"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *create gold 0
-#   *temp bonus 0
-#   *temp turn 1
-#   *label loop
-#   *set bonus turn*10
-#   *set gold +bonus
-#   *set turn +1
-#   *if turn <= 3
-#     *goto loop
-#   Gold: ${gold}.
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `*gosub` cannot return a value and `*temp` names live for the whole scene file, so `pay()` becomes a routine that writes a variable.
+#   *create ann_gold 30
+#   *create bo_gold 10
+#   *temp collected 0
+#   *temp part 0
+#   *gosub pay "Ann"
+#   *gosub pay "Bo"
+#   Collected ${collected} of 20.
 #   *ending
-#   (ChoiceScript has no loops or functions, so the helper cannot be written; `*temp` must come first in the scene.)
+#   *label pay
+#   *params who
+#   *set part 10
+#   ${who} pays ${part}.
+#   *set collected +part
+#   *return

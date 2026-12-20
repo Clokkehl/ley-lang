@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : `x -= 10%` against `x -= 10`
+# SHOWS   : `10%` glued to a number is a percentage. `gold -= 10%` takes 10%
+#           of what you have NOW; `gold -= 10` takes a flat 10. Whole-number
+#           variables are rounded to the nearest whole number afterwards.
+# WHY     : interest, tax, damage by a share, without doing the sum by hand.
+# =============================================================================
+gold: int = 200
+
+scene s
+  when true
+  gold -= 10%
+  "{gold}"
+  gold -= 10
+  "{gold}"
+  gold += 25%
+  "{gold}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no percentage values or `-= 10%`: every percentage is a multiplication plus `round()`.
+# The percentage is multiplied out by hand. (Fairmath `%+` / `%-` is a
+# different sum: a percentage of the distance to 100 or to 0.)
+#
+#   *create gold 200
+#   *set gold round(gold*0.9)
+#   ${gold}
+#   *set gold -10
+#   ${gold}
+#   *set gold round(gold*1.25)
+#   ${gold}
+#   *ending

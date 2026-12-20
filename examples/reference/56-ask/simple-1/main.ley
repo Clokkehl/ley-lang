@@ -1,0 +1,29 @@
+# =============================================================================
+# ELEMENT : `ask("question")`
+# SHOWS   : makes the player type a line of text. Whatever they type is a
+#           plain value: shown as written and never read as game code. It is
+#           saved with the game, so loading a save gives the same name again.
+#           Automatic players (tests, `--every-option`) answer with a sample
+#           (Alex, Sam, Robin or Jo), so the game still runs on its own.
+#           `ley run PROJECT --answer "Mara"` supplies one ahead of time.
+# WHY     : names and free text, without breaking replays or tests.
+# =============================================================================
+hero: text = "nobody"
+
+scene start
+  when true
+  once
+  hero = ask("What is your name?")
+  "{hero} steps off the boat."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# `*input_text` reads a typed line into a variable.
+#
+#   *create hero ""
+#   What is your name?
+#   *input_text hero
+#   ${hero} steps off the boat.
+#   *ending

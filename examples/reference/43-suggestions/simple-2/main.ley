@@ -1,0 +1,42 @@
+# =============================================================================
+# ELEMENT : suggestions S002 and S003
+# SHOWS   : S002: a loop that only counts can be `count(n in Npc where ...)`.
+#           S003: an `if` / `else` that sets the same variable in both branches
+#           can be `x = a if cond else b`.
+# WHY     : fewer lines, same meaning.
+# =============================================================================
+entity Npc
+  name: text
+  mood: int = 5
+
+Npc ann
+  name = "Ann"
+
+sad_count: int = 0
+label: text = ""
+
+scene s
+  when true
+  for each n in Npc
+    if n.mood < 10
+      sad_count += 1
+  if sad_count > 2
+    label = "gloomy"
+  else
+    label = "fine"
+  "{label}, {sad_count} sad."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no linter. (The long form is the ONLY form in ChoiceScript.)
+#
+#   *create sad_count 1
+#   *create label ""
+#   *if sad_count > 2
+#     *set label "gloomy"
+#   *else
+#     *set label "fine"
+#   ${label}, ${sad_count} sad.
+#   *ending

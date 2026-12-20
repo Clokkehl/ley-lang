@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : a scene started by `whenever`
+# SHOWS   : a scene with `whenever COND` interrupts: it plays as soon as the
+#           current scene ends, before time moves on. `when` allows a scene
+#           while a state holds; `whenever` starts one on a change.
+# WHY     : a "you are starving" interruption, a surprise ending.
+# =============================================================================
+hunger: int = 3
+
+scene walk
+  when true
+  "You trudge on. Hunger {hunger}."
+  hunger += 1
+  continue
+
+scene starving
+  whenever hunger >= 5
+  priority 9
+  once
+  "You are starving."
+  finish_game "Starved"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no scene interruptions. The check is a line after every change.
+#
+#   *create hunger 3
+#   *label walk
+#   You trudge on. Hunger ${hunger}.
+#   *set hunger +1
+#   *if hunger >= 5
+#     You are starving.
+#     *ending
+#   *goto walk

@@ -1,50 +1,46 @@
-enum Door = closed | open | locked
-enum Mood = calm | angry
+# =============================================================================
+# ELEMENT : enums combined: a state machine driven by a rule
+# SHOWS   : a lamp cycles through its states by a daily rule. `match` picks
+#           the next state. `fn` returns an enum value.
+# WHY     : states that move on by themselves, typo-proof.
+# =============================================================================
+enum Lamp = bright | dim | dark
+lamp: Lamp = bright
 
-entity Guard
-  name: text
-  mood: Mood = calm
-
-Guard ann
-  name = "Ann"
-
-door: Door = locked
-steps: int = 0
-
-scene s
-  when true
-  match door
-    locked
-      "It is locked."
-      door = closed
-    closed
-      "It is closed."
-      door = open
+fn next_state(s)
+  match s
+    bright
+      return dim
+    dim
+      return dark
     else
-      "It is open."
-  steps += 1
-  if door == open
-    ann.mood = angry
-    "{ann.name} is {ann.mood}: she wanted it locked."
-    finish_game "Open"
+      return dark
+
+rule fade
+  every day
+    lamp = next_state(lamp)
+
+scene watch
+  when lamp != dark
+  "Day {day}: the lamp is {lamp}."
   continue
 
+scene night
+  when lamp == dark
+  "Day {day}: the lamp is {lamp}."
+  finish_game "Dark"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create door "locked"  *create mood "calm"
-#   *if (door = "locked")
-#     It is locked.
-#     *set door "closed"
-#   *elseif (door = "closed")
-#     It is closed.
-#     *set door "open"
-#   *if (door = "open")
-#     *set mood "angry"
-#     Ann is ${mood}: she wanted it locked.
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no enums, no rules, no clock. The state is a text or number
+# variable, advanced in each scene by hand.
 #
-# What differs from Ley:
-#  - A typo (`"lockd"`) is not caught. Ley's enum names are checked, and 'did you mean'
-#    helps.
+#   *create lamp 3
+#   *label watch
+#   *if lamp > 1
+#     The lamp is ${lamp} out of three.
+#     *set lamp -1
+#     *goto watch
+#   The lamp is dark.
+#   *ending

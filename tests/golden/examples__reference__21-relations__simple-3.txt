@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Ann trusts Bo (80).
+Ann is wary of Cy (10).
+[stop=finished ending='Done' scenes=1]

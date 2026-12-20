@@ -1,0 +1,38 @@
+# =============================================================================
+# ELEMENT : the `pronouns` field and `{n.they}`, `{n.them}`, `{n.their}`
+# SHOWS   : give a kind a `pronouns` field (`"she/her"`, `"he/him"`). Then the
+#           text helpers `{ann.they}`, `{ann.them}`, `{ann.their}` and the
+#           capital `{ann.They}` write the right words.
+# WHY     : one sentence that is right for every character, so you never write
+#           "she" or "he" by hand.
+# =============================================================================
+entity Npc
+  name: text
+  pronouns: text = "she/her"
+
+Npc ann
+  name = "Ann"
+Npc bob
+  name = "Bob"
+  pronouns = "he/him"
+
+scene s
+  when true
+  "{ann.name} waves. {ann.They} smiles at you, and you wave back at {ann.them}."
+  "{bob.name} nods. {bob.They} has a hat; it is {bob.their} hat."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `{n.they}` helpers: pronouns are variables you create and set per character.
+# ChoiceScript's own way is a set of pronoun variables per character, and
+# `$!{they}` for the capital.
+#
+#   *create ann_they "she"
+#   *create ann_them "her"
+#   *create bob_they "he"
+#   *create bob_their "his"
+#   Ann waves. $!{ann_they} smiles at you, and you wave back at ${ann_them}.
+#   Bob nods. $!{bob_they} has a hat; it is ${bob_their} hat.
+#   *ending

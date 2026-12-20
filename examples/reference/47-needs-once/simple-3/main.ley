@@ -1,0 +1,55 @@
+# =============================================================================
+# ELEMENT : `if`, `unless`, `needs` and `once` on one option
+# SHOWS   : the order on an option line is: text, then `if` / `unless`, then
+#           `needs`, then `once`. The lock reason is `needs <item>` for `"item"
+#           in collection` and plain `locked` for any other condition.
+# WHY     : precise control of what the player sees and can do.
+# =============================================================================
+bag: list[text] = []
+strength: int = 3
+open_gate: bool = false
+
+scene gate
+  when true
+  hub
+    "Search the cart" once
+      bag gains "crowbar"
+      "You find a crowbar."
+    "Pry the gate open" needs "crowbar" in bag and strength >= 3 once
+      hint "Needs the crowbar and some muscle."
+      open_gate = true
+      "The gate groans open."
+    "Walk through" if open_gate
+      finish_game "Through"
+    "Lift the boulder" needs strength >= 10
+      "Impossible."
+    "Turn back"
+      finish_game "Home"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `*if`, `*selectable_if` and `*hide_reuse` can be combined, and map
+# one to one, but ChoiceScript has no `hint` and shows no lock reason.
+#
+#   *create has_crowbar false
+#   *create strength 3
+#   *create open_gate false
+#   *label gate
+#   *choice
+#     *hide_reuse #Search the cart
+#       *set has_crowbar true
+#       You find a crowbar.
+#       *goto gate
+#     *hide_reuse *selectable_if (has_crowbar and (strength >= 3)) #Pry the gate open
+#       *set open_gate true
+#       The gate groans open.
+#       *goto gate
+#     *if open_gate
+#       #Walk through
+#         *ending
+#     *selectable_if (strength >= 10) #Lift the boulder
+#       Impossible.
+#       *goto gate
+#     #Turn back
+#       *ending

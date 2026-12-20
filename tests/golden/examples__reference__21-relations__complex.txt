@@ -1,6 +1,8 @@
---- s (tick 1) ---
-Bo is Ann's friend: true. Ann is Bo's friend: true.
-Ann trusts Bo: 80
-Ann trusts Cy: 10
-Bo is friends with Ann
-[stop=finished ending='Done' scenes=1]
+--- wait (day 1) ---
+Bo trusts Ann 50.
+--- wait (day 2) ---
+Bo trusts Ann 60.
+They become friends.
+--- done (day 3) ---
+Bo's view of everyone: {Ann: 60}
+[stop=finished ending='Friends' scenes=3]

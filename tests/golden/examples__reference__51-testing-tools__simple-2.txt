@@ -1,0 +1,4 @@
+--- reading (tick 1) ---
+One two three six 2.
+  > A choice of four words
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,40 @@
+# =============================================================================
+# ELEMENT : `choose_pronouns(who, "question")`
+# SHOWS   : your own question text. The pick is stored on `who.pronouns` and
+#           the function gives the chosen text (such as "she/her") back, so
+#           you can use it.
+# WHY     : ask about someone other than the player ("how does the guide
+#           refer to you?").
+# =============================================================================
+entity Person
+  name: text
+  pronouns: text = "they/them"
+
+Person you
+  name = "Sam"
+
+picked: text = ""
+
+scene start
+  when true
+  once
+  picked = choose_pronouns(you, "How should the guide refer to you?")
+  "The guide sees {you.name} and says: {you.They} {you.have} arrived. Chosen: {picked}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `choose_pronouns(who, question)` and no value returned from a menu; it is a hand-made `*choice`.
+#   *create they "they"
+#   *create have "have"
+#   How should the guide refer to you?
+#   *choice
+#     #She/her
+#       *set they "she"
+#       *set have "has"
+#     #They/them
+#       *set they "they"
+#       *set have "have"
+#   The guide says: $!{they} ${have} arrived.
+#   *ending

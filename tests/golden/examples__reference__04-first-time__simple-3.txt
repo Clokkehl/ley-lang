@@ -1,0 +1,5 @@
+--- start (tick 1) ---
+You knock, and a small voice asks who is there.
+Knock.
+Knock.
+[stop=finished ending='Inside' scenes=1]

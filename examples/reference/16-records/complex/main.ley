@@ -1,32 +1,41 @@
-# A record is plain data: no rules, no traits. Use it for bundles like dialogue lines.
+# =============================================================================
+# ELEMENT : records combined: a dialogue script as data
+# SHOWS   : a list of `Line` records plays in a loop; a function turns a
+#           record into text; one field is changed afterwards.
+# WHY     : story text as a table, so a writer can add lines without touching
+#           any logic.
+# =============================================================================
 record Line
   speaker: text
   words: text
   mood: int = 0
 
-lines: list[Line] = [Line(speaker="Ann", words="Hello"), Line("Bo", "Hi there", 2)]
+script: list[Line] = [Line(speaker="Ann", words="Hello"), Line("Bo", "Hi there", 2), Line("Ann", "Lovely day", 1)]
+total_mood: int = 0
 
 fn shout(line)
   return upper(line.words) + "!"
 
-scene s
+scene play
   when true
-  for each l in lines
+  for each l in script
     "{l.speaker} (mood {l.mood}): {l.words}  {shout(l)}"
-  lines[0].mood = 5
-  "{lines[0].speaker}'s mood is now {lines[0].mood}"
+    total_mood += l.mood
+  script[0].mood = 5
+  "{script[0].speaker}'s mood is now {script[0].mood}; mood so far {total_mood}"
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment A list of three lines of dialogue = 3 x (speaker, words, mood) variables, written out by hand:
-#   *comment startup.txt: *create line1_speaker "Ann" *create line1_words "Hello" *create line1_mood 0
-#   *comment            *create line2_speaker "Bo"  *create line2_words "Hi there" *create line2_mood 2
-#   ${line1_speaker}: ${line1_words}
-#   ${line2_speaker}: ${line2_words}
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no records, lists or `for each`. The dialogue is written as plain
+# lines in the scene file (which is what ChoiceScript authors normally do).
 #
-# What differs from Ley:
-#  - No grouping. The more things you track, the longer `startup.txt` gets.
+#   *create total_mood 0
+#   Ann (mood 0): Hello  HELLO!
+#   Bo (mood 2): Hi there  HI THERE!
+#   *set total_mood +2
+#   Ann (mood 1): Lovely day  LOVELY DAY!
+#   *set total_mood +1
+#   Mood so far ${total_mood}.
+#   *ending

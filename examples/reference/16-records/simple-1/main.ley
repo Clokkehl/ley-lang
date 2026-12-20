@@ -1,0 +1,32 @@
+# =============================================================================
+# ELEMENT : `record` (a plain bundle of fields)
+# SHOWS   : declare fields with types and defaults, make one with
+#           `Point(x=3)` or positionally `Point(3, 7)`, read and change fields.
+# WHY     : a map coordinate, an inventory entry, a dialogue line. Plain data:
+#           no rules, no traits (use an `entity` when rules must act on it).
+# =============================================================================
+record Point
+  x: int
+  y: int = 0
+
+p: Point = Point(x=3)
+q: Point = Point(5, 6)
+
+scene s
+  when true
+  p.y = 7
+  "p is {p.x}, {p.y}; q is {q.x}, {q.y}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grouping of variables. One variable per field, named by hand.
+#
+#   *create p_x 3
+#   *create p_y 0
+#   *create q_x 5
+#   *create q_y 6
+#   *set p_y 7
+#   p is ${p_x}, ${p_y}; q is ${q_x}, ${q_y}
+#   *ending

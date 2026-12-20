@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : `xs.sort(by="field")` and `reverse=true`
+# SHOWS   : sorts characters by one of their fields.
+# WHY     : rank anyone by any stat.
+# =============================================================================
+entity P
+  name: text
+  s: int = 1
+
+P a
+  name = "Ann"
+  s = 5
+
+P b
+  name = "Bo"
+  s = 2
+
+P c
+  name = "Cy"
+  s = 9
+
+scene s
+  when true
+  once
+  let xs = [a, b, c]
+  xs.sort(by="s")
+  finish_game "{[p.name for p in xs]}"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript has no lists, so there is nothing to sort: every ranking is hand-written *if comparisons.
+#
+# (no equivalent)

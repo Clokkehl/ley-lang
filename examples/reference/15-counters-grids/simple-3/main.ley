@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : `neighbours` on a grid
+# SHOWS   : the cells next to a cell, 4-way by default, 8-way with
+#           `diagonals=true`, in row order, as (x, y) tuples. Used with
+#           `for each x, y in ...`.
+# WHY     : spread a fire, light a lamp, find the exits from a room.
+# =============================================================================
+board: grid[int] = grid(3, 3, 0)
+
+scene s
+  when true
+  "next to the centre: {board.neighbours(1, 1)}"
+  "with diagonals: {length(board.neighbours(1, 1, diagonals=true))} cells"
+  "a corner has {length(board.neighbours(0, 0))}"
+  board[1, 1] = 9
+  for each x, y in board.neighbours(1, 1)
+    board[x, y] += 1
+  "{board[1, 0]} {board[0, 1]} {board[0, 0]}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grid, no loops over neighbours. Each neighbour is written by
+# hand, and the edges need their own `*if` lines.
+#
+#   *create c_top 0
+#   *create c_left 0
+#   *set c_top +1
+#   *set c_left +1
+#   *ending

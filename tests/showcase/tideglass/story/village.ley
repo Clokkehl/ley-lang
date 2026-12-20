@@ -1,0 +1,93 @@
+# ======================================================================
+# FILE: story/village.ley  -  SALLOW REACH: the market, the dice game, Mr Pell, and the smugglers' bargain.
+# ----------------------------------------------------------------------
+# WHAT THIS FILE SHOWS
+#   Skill checks (`check`, `check_chance`), `match`, a hub whose options call parametrised scenes, `knows`/`tell`
+#   across several people, a library entity (`port.clerk`) used as a character, `force next` (sequence
+#   breaking, allowed by `allow_force = true` in ley.toml), `lasting` and `until` effects, and `achieve`.
+#
+# CHOICESCRIPT, FOR THE WHOLE FILE
+#   A market is a `*choice` with `*if (coin >= 6)` guards and `*set coin coin - 6`. A skill check is `*rand` and an
+#   `*if`. A secret ending that interrupts the normal order is a plain `*goto` to a label, which is exactly the
+#   "spaghetti" Ley avoids: any scene can jump to any label, and nothing says which jumps exist.
+# ======================================================================
+scene village
+  tag "market"
+  "Sallow Reach smells of tar, onions and opinion. {port.clerk.name} watches your boat from the harbour office."
+  hub
+    "Buy lamp oil ({prices.get("oil", 6)} coin)" if coin >= 6
+      coin -= prices["oil"]
+      add_oil(25)
+      "A barrel of oil rolls down the plank. The lamp will thank you."
+    "Buy bread ({prices["bread"]} coin)" if coin >= 2
+      coin -= prices["bread"]
+      food += 3
+      "Warm, and slightly sandy."
+    "Chat with the clerk" once
+      call pell_chat
+    "Show {port.clerk.name} the old keeper's signal" if "the smugglers' signal" in you.knows once
+      call pell_deal
+      return
+    "Row home"
+      return
+
+scene pell_chat
+  tag "social"
+  "{port.clerk.name} polishes a spoon that does not need it. \"The old keeper owed the harbour, you know. {port.dues_owed} coin this season alone. He is not coming back.\""
+  port.clerk.knows gains "the old keeper's debts"
+  warm(you, ann, -5)
+  coin -= 1 if coin > 20 else 0
+
+scene pell_deal
+  tag "danger"
+  "You flash two short, one long with a candle. {port.clerk.name} stops polishing. \"Well. Someone reads the old books.\""
+  match check_chance(craft, 10)
+    0..40
+      "He smiles thinly and names a price too low for what you know."
+    else
+      "He leans closer: \"A dark night, tonight, and the cutter pays you in silver. Say yes, or say nothing at all.\""
+  hub
+    "Say yes"
+      achieve("bargain")
+      coin += 100
+      tower.lit = true
+      "The silver is cold. So is the room."
+      force next smugglers_night
+      return
+    "Say nothing"
+      dread += 2
+      "You row home with a cold back."
+      return
+
+# `force next smugglers_night` (above) queues this scene for the very next director pass, ahead of everything
+# else. It also has a `when` that can only be true after the storm day: a belt-and-braces fallback, and it
+# keeps the checker's "nothing can reach this scene" lint quiet (the lint does not yet follow `force next`).
+scene smugglers_night
+  when achieved("bargain") and day >= storm_day
+  priority 15
+  once
+  tag "danger"
+  "The cutter is early. You let the lamp gutter at midnight, on purpose. Three black hulls slide past the reef like thoughts you should not have."
+  "By morning the village has its flour, its rum and its wrecked boats. {ann.name} will not look at you."
+  finish_game "The Smugglers' Light"
+
+# ---- DICE: skill checks, `lasting` and `until` ---------------------------
+# WHAT: `check(skill, difficulty)` rolls with the `dice` stream (linear or d20, set in ley.toml);
+#       `check_chance` shows the percentage. `x += 3 lasting 2 days` and `x += 3 until <cond>` add a temporary
+#       effect that sits on top of the base value and never changes it.
+# CHOICESCRIPT: `*rand roll 1 20` and `*if (roll + luck >= 10)`; no temporary effects: you must undo them by hand.
+scene dice
+  tag "social"
+  coin -= 2
+  "Rin shakes a leather cup. {if luck > 3: Rin eyes your lucky streak.|Rin hums a {low|merry} tune.} \"Two coins a throw. The sea gives, the sea takes.\" You roll {roll(2, 6)}. {gull_cry}"
+  if check(luck + 8, 10)
+    dice_wins += 1
+    coin += 6
+    rin loses 5 coin
+    luck += 1 lasting 2 days
+    "You win! Wins so far: {dice_wins}. Luck {luck} for two days."
+    if dice_wins >= 2
+      achieve("good_catch")
+  else
+    craft += 1 until dice_wins >= 1
+    "Rin grins. \"The cup knows.\" You study the cup harder (craft {craft} until you win once)."

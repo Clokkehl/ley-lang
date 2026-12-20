@@ -1,0 +1,30 @@
+# =============================================================================
+# ELEMENT : text functions
+# SHOWS   : `length`, `upper`, `lower`, `capitalize`, `trim`, `replace`,
+#           `starts_with`, `ends_with`, `split` and `join`. Text is never
+#           changed in place: every function gives a NEW value.
+# WHY     : tidy up what a player typed, build labels, split a list on commas.
+# =============================================================================
+line: text = "  the Old lighthouse  "
+
+scene s
+  when true
+  let t = trim(line)
+  "[{t}] {length(t)} letters; {upper(t)} / {lower(t)} / {capitalize(t)}"
+  "{replace(t, "Old", "new")}; starts with the? {starts_with(t, "the")}; ends with house? {ends_with(t, "house")}"
+  let parts = split(t, " ")
+  "{parts} {length(parts)} words; joined with dashes: {join(parts, "-")}; {split("a b  c")}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: only `length(s)` exists, with `&` to join and `$!{}` / `$!!{}` to
+# capitalise the first letter or the whole word. There is no split, replace or
+# trim.
+#
+#   *create line "the Old lighthouse"
+#   *temp n 0
+#   *set n length(line)
+#   $!{line} has ${n} letters. $!!{line}
+#   *ending

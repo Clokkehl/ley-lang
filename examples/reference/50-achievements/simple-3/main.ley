@@ -1,0 +1,43 @@
+# =============================================================================
+# ELEMENT : achievements from a trigger
+# SHOWS   : a `whenever` rule awards an achievement at the moment a condition
+#           turns true, from anywhere in the game.
+# WHY     : award it once, in one place, however the player got there.
+# =============================================================================
+gold: int = 0
+
+rule rich_check
+  whenever gold >= 100
+    achieve("rich")
+
+scene earn
+  when gold < 100
+  gold += 40
+  "You earn 40. Gold {gold}."
+  continue
+
+scene end
+  priority 10
+  when gold >= 100
+  "Rich: {achieved("rich")}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: the check is written after every place gold changes, since nothing
+# watches the value.
+#
+#   ---- startup.txt ----
+#   *create gold 0
+#   *achievement rich visible 10 Hold 100 gold
+#       Rich!
+#       You hold 100 gold.
+#   ---- earn.txt ----
+#   *label earn
+#   *set gold +40
+#   You earn 40. Gold ${gold}.
+#   *if gold >= 100
+#     *achieve rich
+#     *ending
+#   *goto earn

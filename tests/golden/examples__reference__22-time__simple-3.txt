@@ -1,0 +1,9 @@
+--- look (day 0) ---
+A free look around. Day 0, ticks passed 0.
+--- wait (day 0) ---
+Day 0, ticks passed 0.
+--- wait (day 1) ---
+Day 1, ticks passed 1.
+--- end (day 2) ---
+Day 2, ticks passed 2.
+[stop=finished ending='Done' scenes=4]

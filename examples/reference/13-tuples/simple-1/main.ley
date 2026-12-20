@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : `tuple`: a small fixed group of mixed values
+# SHOWS   : `(3, 4)`, read by position `t[0]`, and a type `(int, text)`. A
+#           tuple cannot be changed after it is made; make a new one.
+# WHY     : a position, a pair, a (name, age): a few values that travel together.
+# =============================================================================
+pos: (int, int) = (3, 4)
+person: (text, int) = ("Ann", 30)
+
+scene s
+  when true
+  "at {pos[0]}, {pos[1]}; {person[0]} is {person[1]}"
+  pos = (pos[0] + 1, pos[1])          # a new tuple: tuples never change in place
+  "now {pos}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no tuples. Two variables.
+#
+#   *create pos_x 3
+#   *create pos_y 4
+#   *set pos_x +1
+#   Now ${pos_x}, ${pos_y}.
+#   *ending

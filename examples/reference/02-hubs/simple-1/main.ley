@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : hub (a menu that comes back)
+# SHOWS   : a hub with two options. Picking "Talk to the guard" shows text and
+#           the menu returns. Picking "Walk on" ends the game, which ends the
+#           hub. The `once` makes the talk option disappear after one use, so
+#           the example always ends the same way.
+# WHY     : a hub gives the player control. It repeats until an option leaves
+#           the scene (`return`, `continue` or `finish_game`).
+# =============================================================================
+scene gate
+  when true
+  "A guard blocks the road."
+  hub
+    "Talk to the guard" once
+      "He grunts."
+    "Walk on"
+      finish_game "Through the gate"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: ChoiceScript returns to the menu only through a manual `*goto`; `*hide_reuse` is `once`.
+# ChoiceScript returns to the menu only if you `*goto` it. `*hide_reuse`
+# hides an option after use, like `once`.
+#
+#   A guard blocks the road.
+#   *label menu
+#   *hide_reuse
+#   *choice
+#     #Talk to the guard
+#       He grunts.
+#       *goto menu
+#     #Walk on
+#       *ending

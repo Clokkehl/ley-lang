@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : grammar weights `"text" 30%`
+# SHOWS   : put a percentage after an alternative to say how often it comes
+#           up. `""` is an empty alternative, so this adds " slowly" about 30%
+#           of the time.
+# WHY     : optional bits of text, with odds you choose.
+# =============================================================================
+grammar door
+  start = "The door opens{style}."
+  style = "" 70% | " slowly" 30%
+
+scene hall
+  when true
+  once
+  repeat 6 times
+    "{door}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grammar weights: the odds are a `*rand` number compared by hand.
+#   *temp r 0
+#   *rand r 1 100
+#   The door opens@{(r <= 30)  slowly|}.
+#   *ending

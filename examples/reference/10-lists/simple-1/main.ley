@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : `list[T]`: making one, reading, adding
+# SHOWS   : `[a, b, c]`, reading by position (the first is 0, `-1` is the last),
+#           `append`, `length` and a `for each` over it.
+# WHY     : an ordered pile of things: an inventory, a queue of visitors.
+# =============================================================================
+items: list[text] = ["sword", "torch"]
+
+scene s
+  when true
+  items.append("rope")
+  "{items}: {length(items)} items; first {items[0]}, last {items[-1]}"
+  for each item in items
+    "You carry a {item}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no list type. A fixed number of variables stand in
+# (`*create_array` makes `items_1`, `items_2`, ... of fixed size and no `append`).
+#
+#   ---- startup.txt ----
+#   *create_array items 3 ""
+#   *create count 2
+#   ---- s.txt ----
+#   *set items[1] "sword"
+#   *set items[2] "torch"
+#   *set count 2
+#   *set count +1
+#   *set items[count] "rope"
+#   You carry ${items[1]}, ${items[2]} and ${items[3]}.
+#   *ending

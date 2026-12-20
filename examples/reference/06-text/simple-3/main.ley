@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : conditional text `{if cond: a|else if cond: b|c}`
+# SHOWS   : an inline `if`, with `else if` links and a last plain
+#           alternative, chosen by a condition (not by chance).
+# WHY     : one sentence that changes with the world, without splitting the
+#           line into an `if` block.
+# =============================================================================
+mood: int = 3
+
+scene s
+  when true
+  hub
+    "Look at Maren" once
+      "{if mood > 5:Maren beams.|else if mood > 2:Maren nods.|Maren glares.}"
+      mood += 4
+    "Look again" needs mood > 5
+      "{if mood > 5:Maren beams.|else if mood > 2:Maren nods.|Maren glares.}"
+    "Leave"
+      finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: `@{ }` or an `*if` block both work.
+# `@{condition yes|no}` is the inline form, and it nests like Ley's chain.
+# A hub-with-`needs` becomes `*selectable_if`.
+#
+#   *create mood 3
+#   *label menu
+#   *choice
+#     *hide_reuse #Look at Maren
+#       @{(mood > 5) Maren beams.|@{(mood > 2) Maren nods.|Maren glares.}}
+#       *set mood +4
+#       *goto menu
+#     *selectable_if (mood > 5) #Look again
+#       @{(mood > 5) Maren beams.|@{(mood > 2) Maren nods.|Maren glares.}}
+#       *goto menu
+#     #Leave
+#       *ending

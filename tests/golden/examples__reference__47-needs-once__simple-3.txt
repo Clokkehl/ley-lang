@@ -1,0 +1,5 @@
+--- gate (tick 1) ---
+  > Search the cart
+You find a crowbar.
+  > Turn back
+[stop=finished ending='Home' scenes=1]

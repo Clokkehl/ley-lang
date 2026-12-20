@@ -1,0 +1,5 @@
+--- camp (tick 1) ---
+  > Poke the fire
+Sparks fly.
+  > Break camp
+[stop=finished ending='Moved on' scenes=1]

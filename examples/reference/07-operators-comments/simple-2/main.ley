@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `and`, `or`, `not`, `in`, `not in` and `if ... else` expressions
+# SHOWS   : logic is written in words. Use brackets to group. `x in xs` tests a
+#           list, set, map (keys) or text. `a if cond else b` picks a value.
+#           Comparisons do not chain: write `1 < x and x < 5`.
+# WHY     : short, readable conditions.
+# =============================================================================
+xs: list[int] = [1, 2, 3]
+line: text = "ab" * 2 + "!"        # text: + joins, * repeats
+a: int = 7
+b: int = 2
+
+scene s
+  when true
+  "{line}: has ab {"ab" in line}, starts with a {starts_with(line, "a")}"
+  "{2 in xs} {5 not in xs}"
+  "{a > 1 and not (b > 5) or false}"
+  "{"big" if a > 5 else "small"}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has `and`, `or`, `not()` (with brackets around every
+# part when mixed), but no `in`, and no `x if c else y`. `&` joins text,
+# but there is no `*` repeat.
+#
+#   *create a 7
+#   *create b 2
+#   *create line "abab!"
+#   *if (a > 1) and (not(b > 5))
+#     true
+#   *if a > 5
+#     big
+#   *else
+#     small
+#   *ending

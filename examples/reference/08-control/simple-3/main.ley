@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : `match` with values, lists of values, ranges and `else`
+# SHOWS   : the first arm that fits runs. An arm is a value, several values
+#           separated by commas, or a range such as `6..9`.
+# WHY     : a long `if / else if` chain on one value reads better as `match`.
+# =============================================================================
+die: int = 7
+
+scene s
+  when true
+  match die
+    1, 2
+      "tiny"
+    3..6
+      "small"
+    7
+      "lucky seven"
+    else
+      "other"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `match`. Every arm is a full condition.
+#
+#   *create die 7
+#   *if (die = 1) or (die = 2)
+#     tiny
+#   *elseif (die >= 3) and (die <= 6)
+#     small
+#   *elseif die = 7
+#     lucky seven
+#   *else
+#     other
+#   *ending

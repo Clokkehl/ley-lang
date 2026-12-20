@@ -1,0 +1,5 @@
+scene meet
+  when met == false
+  "You meet {guide}, the guide."
+  met = true
+  continue

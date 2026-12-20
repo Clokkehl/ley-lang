@@ -1,0 +1,47 @@
+# =============================================================================
+# ELEMENT : an `after N days` block
+# SHOWS   : `after 3 days` with an indented block under it runs that block
+#           later, as if the lines had been written on that day. Time units
+#           from ley.toml work too (`after 1 week`).
+# WHY     : "in three days, the cart arrives": the text and the effect sit
+#           right next to the decision.
+# =============================================================================
+food: int = 1
+
+scene order
+  once
+  when true
+  "You order food from the farm."
+  after 3 days
+    food += 5
+    "The farmer's cart arrives. Food {food}."
+  continue
+
+scene wait
+  when day < 6
+  "Day {day}: food {food}."
+  continue
+
+scene end
+  priority 10
+  when day >= 6
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no delayed blocks. Remember when it is due, test it every day.
+#
+#   *create day 1
+#   *create food 1
+#   *create cart_day 0
+#   You order food from the farm.
+#   *set cart_day day+3
+#   *label wait
+#   *set day +1
+#   *if day = cart_day
+#     *set food +5
+#     The farmer's cart arrives. Food ${food}.
+#   *if day < 6
+#     *goto wait
+#   *ending

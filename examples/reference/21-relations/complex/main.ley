@@ -1,3 +1,11 @@
+# =============================================================================
+# ELEMENT : relations combined: a rule that shifts trust, an event, a symmetric
+#           friendship and `related`
+# SHOWS   : gossip. Each day Ann tells Bo something; Bo trusts Ann a little
+#           more and they become friends at 60. The game ends when the
+#           friendship forms.
+# WHY     : relationships that move by themselves.
+# =============================================================================
 entity Npc
   name: text
 
@@ -5,38 +13,41 @@ Npc ann
   name = "Ann"
 Npc bo
   name = "Bo"
-Npc cy
-  name = "Cy"
 
-relation trust: int[0..100] = 50 between Npc and Npc
-relation friends: bool = false between Npc and Npc symmetric     # the same both ways
+relation trust: int[0..100] = 40 between Npc and Npc
+relation friends: bool = false between Npc and Npc symmetric
 
-scene s
-  when true
-  trust[ann, bo] = 80
-  trust[ann, cy] = 10
-  friends[ann, bo] = true
-  "Bo is Ann's friend: {friends[ann, bo]}. Ann is Bo's friend: {friends[bo, ann]}."
-  for each other, value in related(trust, ann).items()      # everyone Ann has a value for
-    "Ann trusts {other.name}: {value}"
-  for each other, value in related(friends, bo).items()
-    if value
-      "Bo is friends with {other.name}"
-  finish_game "Done"
+rule gossip
+  every day
+    trust[bo, ann] += 10
+    "Bo trusts Ann {trust[bo, ann]}."
 
+rule befriend
+  whenever trust[bo, ann] >= 60
+    friends[ann, bo] = true
+    "They become friends."
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment Three people = 6 trust variables and 3 friendship variables, each set twice if mutual.
-#   *comment startup.txt: *create trust_ann_bo 80 *create trust_ann_cy 10 *create friends_ann_bo true *create friends_bo_ann true
-#   *if (friends_bo_ann)
-#     Ann is Bo's friend.
-#   Ann trusts Bo: ${trust_ann_bo}
-#   Ann trusts Cy: ${trust_ann_cy}
-#   *comment 'everyone Ann has a value for' (related) needs one line per person.
-#   *ending
+scene wait
+  when not friends[ann, bo]
+  continue
+
+scene done
+  when friends[ann, bo]
+  "Bo's view of everyone: {related(trust, bo)}"
+  finish_game "Friends"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no relations, rules or clock. Pairs are variables; the daily rule
+# is a loop you write.
 #
-# What differs from Ley:
-#  - Pairs grow with the square of the cast. Ten characters is 90 variables. Ley's
-#    relation is one line.
+#   *create bo_trusts_ann 40
+#   *create friends false
+#   *label gossip
+#   *set bo_trusts_ann +10
+#   Bo trusts Ann ${bo_trusts_ann}.
+#   *if bo_trusts_ann >= 60
+#     They become friends.
+#     *ending
+#   *goto gossip

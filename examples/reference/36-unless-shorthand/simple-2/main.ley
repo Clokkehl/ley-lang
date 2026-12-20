@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : `a if cond else b` (a value chosen in one line)
+# SHOWS   : the expression `rank = "rich" if gold > 100 else "poor"`, also
+#           inside text and arguments.
+# WHY     : pick between two values without a four-line `if`.
+# =============================================================================
+gold: int = 120
+rank: text = ""
+visited: set[text] = {"market"}
+
+scene s
+  when true
+  rank = "rich" if gold > 100 else "poor"
+  "You feel {rank}."
+  "You feel {"pleased" if "market" in visited else "lost"}."
+  "{gold} gold, {max(gold, 200) if gold < 150 else 0}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no value-if. An `*if` block that sets a variable, or the inline
+# `@{condition a|b}` (which can print but not be used as a value).
+#
+#   *create gold 120
+#   *create rank ""
+#   *if gold > 100
+#     *set rank "rich"
+#   *else
+#     *set rank "poor"
+#   You feel ${rank}.
+#   You feel @{(gold > 100) pleased|lost}.
+#   *ending

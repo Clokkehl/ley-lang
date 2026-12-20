@@ -1,8 +1,4 @@
---- morning (day 1) ---
-The sky is grey and the wind is calm.
-The sky is clear and the wind is calm.
-The sky is stormy and the wind is gusty.
-The sky is grey and the wind is calm.
-The sky is grey and the wind is calm.
-The sky is clear and the wind is gusty.
+--- find (tick 1) ---
+You find a ring: fine iron ring.
+In 500 more: 17 legendary (aim: about 25), 47 cursed (aim: about 50).
 [stop=finished ending='Done' scenes=1]

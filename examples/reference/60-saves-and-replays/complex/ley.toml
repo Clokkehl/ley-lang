@@ -1,0 +1,6 @@
+[project]
+name = "saves"
+seed = 7
+
+[time]
+tick = "day"

@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Skill 3 against difficulty 12: 60%.
+Skill 3 against difficulty 21: 15%.
+The lock holds.
+[stop=finished ending='Done' scenes=1]

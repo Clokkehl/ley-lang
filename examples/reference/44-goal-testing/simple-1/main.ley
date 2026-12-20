@@ -1,0 +1,29 @@
+# =============================================================================
+# ELEMENT : `ley test --goal ending:NAME`
+# SHOWS   : "is there any way to reach the ending Cave?" The tester searches
+#           the player's choices and prints the seed and choices that get
+#           there:
+#             python3 proto/ley.py test examples/reference/44-goal-testing/simple-1 --goal ending:Cave
+# WHY     : prove an ending can be reached, and get the exact route to replay.
+# =============================================================================
+scene fork
+  when true
+  hub
+    "Take the road"
+      finish_game "Village"
+    "Take the path"
+      finish_game "Cave"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript's `randomtest` plays random paths and `quicktest`
+# visits every choice, but neither searches for a named goal or prints a route.
+#
+#   *choice
+#     #Take the road
+#       You reach the village.
+#       *ending
+#     #Take the path
+#       You reach the cave.
+#       *ending

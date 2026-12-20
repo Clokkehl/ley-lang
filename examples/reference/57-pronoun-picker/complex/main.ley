@@ -1,29 +1,62 @@
-# "Something else" asks the player to type five forms (they/them/their/theirs/themself). Add a sixth part,
-# `/plural`, when the pronoun takes plural verbs, like "they are": `xe/xem/xyr/xyrs/xemself/plural`.
-# A mistyped answer is asked again, and the five forms feed the same `{who.they}` words as the built-in sets.
-# A game can also set a custom set by hand, which is how the second character below gets "ze".
+# =============================================================================
+# ELEMENT : pronoun picker combined with `ask`, `let` and a hub
+# SHOWS   : a ferry scene: the player types a name and chooses pronouns, then
+#           the crew speak to them with the right words in every line, and a
+#           hub lets them talk to the crew several ways.
+# WHY     : everything the player chose shows up correctly throughout.
+# =============================================================================
 entity Person
   name: text
   pronouns: text = "they/them"
 
 Person you
-  name = "Sam"
+  name = "nobody"
+Person pilot
+  name = "Wren"
+  pronouns = "she/her"
 
-Person guide
-  name = "Lio"
-  pronouns = "ze/zir/zir/zirs/zirself"
-
-scene start
+scene board
   when true
   once
-  choose_pronouns(you, "How should the guide refer to you?")
-  "{you.name} arrives. {guide.name} greets {you.them} and says {you.they} {you.are} early; {you.they} {you.have} the key."
-  "{guide.They} {guide.are} sure of it. {guide.They} hand{guide.s} over a map."
-  "{you.They} thank{you.s} {guide.them} and take{you.s} {you.their} bag. It is {you.theirs}, after all."
-  finish_game "Done"
+  you.name = ask("What is your name?", ["Mara", "Odd", "Ines"])
+  choose_pronouns(you)
+  "{pilot.name} looks up. 'Welcome aboard, {you.name}.' {pilot.They} {pilot.have} been told {you.they} {you.are} coming."
+  hub
+    "Say yes" once
+      "{you.They} nod{you.s}. {pilot.They} smile{pilot.s} at {you.them}."
+    "Ask about {pilot.their} job" once
+      "{pilot.They} {pilot.have} flown this route for years."
+    "Cast off"
+      finish_game "Under way"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   (ChoiceScript has *gender-style tricks only for fixed sets; a typed custom set needs *input_text plus an *if
-#    ladder around every pronoun and verb in the game, so most games offer three sets and stop.)
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: pronoun variables are 1:1, but verbs need `@{ }` flags at every
+# place, and pronouns of other characters (here Wren) need variables of their
+# own.
+#
+#   *create name ""
+#   *create they "they"
+#   *create them "them"
+#   *create plural true
+#   What is your name?
+#   *input_text name
+#   *choice
+#     #She/her
+#       *set they "she"
+#       *set them "her"
+#       *set plural false
+#     #They/them
+#       *set they "they"
+#       *set them "them"
+#       *set plural true
+#   Wren looks up. 'Welcome aboard, ${name}.'
+#   *label talk
+#   *hide_reuse
+#   *choice
+#     #Say yes
+#       $!{they} nod@{plural |s}. Wren smiles at ${them}.
+#       *goto talk
+#     #Cast off
+#       *ending

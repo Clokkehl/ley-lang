@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : `[limits] call_depth`
+# SHOWS   : a function that calls itself (or scenes that `call` each other)
+#           more than `call_depth` levels deep (200 by default; 10 here) stops
+#           with an error naming the setting. This one goes 8 deep, so it is
+#           fine.
+# WHY     : endless recursion is a clear error, not a crash.
+# =============================================================================
+fn countdown(n: int) -> int
+  if n == 0
+    return 0
+  return 1 + countdown(n - 1)
+
+scene s
+  when true
+  "Depth reached: {countdown(8)}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `*gosub` nesting has an engine limit that an author cannot change.
+#
+#   *create depth 0
+#   *gosub down 8
+#   Depth reached: ${depth}.
+#   *ending
+#   *label down
+#   *params n
+#   *if n > 0
+#     *set depth +1
+#     *gosub down (n-1)
+#   *return

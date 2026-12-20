@@ -1,0 +1,29 @@
+# =============================================================================
+# ELEMENT : `achieved("name")` and `achievements()`
+# SHOWS   : `achieved(...)` asks whether it is unlocked. `achievements()` lists
+#           the unlocked ones in order. An unknown name is an error with a
+#           "did you mean".
+# WHY     : change the story because of what the player has done.
+# =============================================================================
+scene start
+  when true
+  once
+  "Before: {achieved("brave")}, {achievements()}"
+  achieve("brave")
+  "After: {achieved("brave")}, {achievements()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# `*check_achievement` reads one into a variable (it is a command, not a
+# function, and there is no list of all unlocked).
+#
+#   ---- startup.txt ----
+#   *achievement brave visible 10 Be brave
+#       Well done.
+#       You were brave.
+#   ---- start.txt ----
+#   *check_achievement brave
+#   *achieve brave
+#   *ending

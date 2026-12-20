@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : `random_int` and `weighted_pick`
+# SHOWS   : `random_int(5, 9)` is a whole number from 5 to 9, both included.
+#           `weighted_pick({"calm": 6, "angry": 3, "silly": 1})` picks a key
+#           where a bigger number is likelier.
+# WHY     : loot tables, moods, random encounters with odds you choose.
+# =============================================================================
+mood: text = ""
+
+scene s
+  when true
+  "A number from 5 to 9: {random_int(5, 9)}"
+  mood = weighted_pick({"calm": 6, "angry": 3, "silly": 1})
+  "The goblin is {mood}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `weighted_pick`: odds are bands of one `*rand` number (`random_int` itself is a plain `*rand`).
+# `*rand n 5 9` is `random_int`. A weighted pick is a number from 1 to 10
+# split into bands.
+#
+#   *create mood ""
+#   *rand n 5 9
+#   A number from 5 to 9: ${n}
+#   *rand w 1 10
+#   *if w <= 6
+#     *set mood "calm"
+#   *elseif w <= 9
+#     *set mood "angry"
+#   *else
+#     *set mood "silly"
+#   The goblin is ${mood}.
+#   *ending

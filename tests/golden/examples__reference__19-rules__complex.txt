@@ -1,8 +1,13 @@
---- wait (day 1) ---
---- wait (day 2) ---
---- wait (day 3) ---
---- wait (day 4) ---
---- done (day 5) ---
-first, first, second, first, fern is 2, moss is 2, first, second
-fern 4, moss 4
-[stop=finished ending='Done' scenes=5]
+--- daily (day 1) ---
+Day 1: grain 12, mood 5.
+--- daily (day 2) ---
+Day 2: grain 8, mood 5.
+--- daily (day 3) ---
+Day 3: grain 4, mood 5.
+--- daily (day 4) ---
+Day 4: grain 6, mood 5.
+--- daily (day 5) ---
+Day 5: grain 2, mood 5.
+--- famine (day 6) ---
+Day 6: the granary is empty. The mood is 4.
+[stop=finished ending='Famine' scenes=6]

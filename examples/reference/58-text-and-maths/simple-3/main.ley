@@ -1,0 +1,29 @@
+# =============================================================================
+# ELEMENT : maths functions
+# SHOWS   : `min`, `max` (also on a list), `clamp`, `abs`, `round`, `floor`,
+#           `ceil`, `sum`, `sqrt`, `pow` and `%`. `/` always gives a decimal
+#           (`7 / 2` is 3.5; use `floor(7 / 2)` for 3). Halves round away from
+#           zero. Dividing by zero is an error that names the line.
+# WHY     : damage, prices, distances.
+# =============================================================================
+prices: list[int] = [12, 5, 9]
+
+scene s
+  when true
+  "{min(3, 9)} {max(prices)} {clamp(15, 0, 10)} {abs(0 - 4)} {sum(prices)}"
+  "{7 / 2} {floor(7 / 2)} {ceil(7 / 2)} {round(2.5)} {round(-2.5)} {round(3.4)}"
+  "{sqrt(16)} {pow(2, 8)} {17 % 5} {-1 % 5}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `round()` exists, with `^` for power and `modulo` for the
+# remainder, but there is no `clamp`, `sqrt`, `sum` or list maths: write the
+# `*if` lines yourself.
+#
+#   *set a 2^8
+#   *set b 17 modulo 5
+#   *set c round(2.5)
+#   ${a} ${b} ${c}
+#   *ending

@@ -1,0 +1,49 @@
+# =============================================================================
+# ELEMENT : wants that come from a trait
+# SHOWS   : a trait can carry `want_X` and `do_X`, so every character that has
+#           the trait gets the behaviour. Here `Greedy` makes both characters
+#           want to steal, while only `Npc` adds sulking.
+# WHY     : add a personality to many characters at once.
+# =============================================================================
+trait Greedy
+  fn want_steal()
+    return 5
+  fn do_steal()
+    "{name} pockets something."
+
+entity Npc has Greedy
+  name: text
+  mood: int = 50
+  fn want_sulk()
+    return 50 - mood
+  fn do_sulk()
+    mood += 20
+    "{name} sulks."
+
+Npc ann
+  name = "Ann"
+  mood = 10
+Npc bo
+  name = "Bo"
+
+scene s
+  when true
+  for each n in Npc
+    "{n.name} did: {act(n)}"
+  for each n in Npc
+    "{n.name} did: {act(n)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no traits or goal scoring. Behaviour is copied per character.
+#
+#   *create ann_mood 10
+#   *if ann_mood < 45
+#     Ann sulks.
+#     *set ann_mood +20
+#   *else
+#     Ann pockets something.
+#   Bo pockets something.
+#   *ending

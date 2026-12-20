@@ -1,0 +1,8 @@
+# The world: shared by every file in the project.
+gold: int = 10
+
+entity Npc
+  name: text
+
+Npc maren
+  name = "Maren"

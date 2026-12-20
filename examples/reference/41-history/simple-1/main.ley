@@ -1,0 +1,32 @@
+# =============================================================================
+# ELEMENT : `.times` on a scene
+# SHOWS   : every scene remembers how often it has played, with no variable to
+#           set. `festival.times` reads that count.
+# WHY     : "you have been here three times" with nothing to maintain.
+# =============================================================================
+scene festival
+  when day < 5
+  "Day {day}: the festival. You have been here {festival.times} time(s)."
+  continue
+
+scene end
+  priority 10
+  when day >= 5
+  "The festival ran {festival.times} times."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no history. A counter variable bumped at the top of each scene.
+#
+#   *create festival_times 0
+#   *create day 1
+#   *label festival
+#   *set festival_times +1
+#   Day ${day}: the festival. You have been here ${festival_times} time(s).
+#   *set day +1
+#   *if day < 5
+#     *goto festival
+#   The festival ran ${festival_times} times.
+#   *ending

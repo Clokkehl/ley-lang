@@ -1,0 +1,4 @@
+--- start (tick 1) ---
+Luck bonus for 1: 9 (1 + the base step 1 + lucky 7).
+The mood is luck.calm.
+[stop=finished ending='Done' scenes=1]

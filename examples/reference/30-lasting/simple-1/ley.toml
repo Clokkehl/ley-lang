@@ -1,0 +1,6 @@
+[project]
+name = "lasting"
+seed = 1
+
+[time]
+tick = "day"

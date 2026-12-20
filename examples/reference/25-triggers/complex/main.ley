@@ -1,5 +1,11 @@
-# State-based triggers, like Magic's state-based actions: after every change settles, the game checks
-# every `whenever`, runs what just became true, and checks again until nothing new happens.
+# =============================================================================
+# ELEMENT : triggers combined: a chain reaction between rules, events and
+#           scenes
+# SHOWS   : Ann falls; a rule notices and hurts Bo; Bo's own trigger fires;
+#           two scenes start (one per event, one for the state of everyone
+#           down) in priority order, and the last ends the game.
+# WHY     : cascades that need no extra code to wire up.
+# =============================================================================
 event fainted(who)
 
 entity Npc
@@ -12,22 +18,22 @@ Npc bo
   name = "Bo"
 
 rule faint
-  whenever p.hp <= 0, for each p in Npc       # watched separately for each Npc
+  whenever p.hp <= 0, for each p in Npc
     fire fainted(p)
 
 rule chain_reaction
   whenever ann.hp <= 0
-    bo.hp -= 5                                 # Ann's fall hurts Bo, which the next check notices
+    bo.hp -= 5
 
-scene collapse(who)                            # a scene started by an event
+scene collapse(who)
   on event fainted
   priority 10
   "{who.name} collapses."
   continue
 
-scene wipe                                     # a scene started by a state
-  whenever ann.hp <= 0 and bo.hp <= 0          # plays when the current scene ends
-  priority 9                                   # lower than `collapse`, so it comes second
+scene wipe
+  whenever ann.hp <= 0 and bo.hp <= 0
+  priority 9
   once
   "Everyone is down."
   finish_game "Wipe"
@@ -39,31 +45,18 @@ scene brawl
   ann.hp -= 5
   continue
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment every line that can change hp must be followed by *gosub check. Miss one and the trigger never fires.
-#   *comment startup.txt: *create ann_hp 5 *create bo_hp 5 *create ann_down false *create bo_down false
-#   *set ann_hp -5
-#   *gosub check
-#   *ending
-#   *label check
-#   *if (ann_hp <= 0 and not(ann_down))
-#     *set ann_down true
-#     Ann collapses.
-#     *set bo_hp -5
-#     *gosub check
-#   *if (bo_hp <= 0 and not(bo_down))
-#     *set bo_down true
-#     Bo collapses.
-#     *if (ann_down and bo_down)
-#       Everyone is down.
-#       *ending
-#   *return
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no triggers, no events. The order of effects is written out by hand
+# and any new reaction means editing this place.
 #
-# What differs from Ley:
-#  - The edge ('just became true') is your own flag (`alarmed`), and the 'check again
-#    until calm' loop is you calling `check` from inside `check`.
-#  - This is the biggest gap. In Ley you write the condition once; in ChoiceScript you
-#    thread a check through the whole story.
+#   *create ann_hp 5
+#   *create bo_hp 5
+#   Ann takes a heavy blow.
+#   *set ann_hp -5
+#   Ann collapses.
+#   *set bo_hp -5
+#   Bo collapses.
+#   Everyone is down.
+#   *ending

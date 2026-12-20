@@ -1,0 +1,5 @@
+--- vault (tick 1) ---
+  > Pick up the rusty key
+You pocket the key.
+  > Give up
+[stop=finished ending='Gave up' scenes=1]

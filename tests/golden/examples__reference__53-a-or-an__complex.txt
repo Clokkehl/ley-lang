@@ -1,14 +1,8 @@
---- sounds (day 1) ---
-an hour
-a university
-an FBI
-an SUV
-a UK
-an x-ray
-an 8
-an 11th
-an unimportant
-a unicorn
-an honest
-Left as it was: a owl
+--- shelf (tick 1) ---
+On the shelf: an axe, a unicorn horn, an hourglass and a map.
+  > Look at the axe
+You pick up an axe.
+  > Look at the hourglass
+You pick up an hourglass.
+  > Leave
 [stop=finished ending='Done' scenes=1]

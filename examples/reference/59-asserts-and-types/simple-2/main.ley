@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : `type_of(x)`
+# SHOWS   : the type name of a value as text, for debugging (a whole number,
+#           a decimal, text, a set, a tuple, a list, a map, a bool).
+# WHY     : see what a variable really holds while you track down a bug.
+# =============================================================================
+gold: int = 5
+price: double = 2.5
+name: text = "Ann"
+flags: set[text] = {"a"}
+pair: (int, text) = (1, "x")
+
+scene s
+  when true
+  "{type_of(gold)} {type_of(price)} {type_of(name)} {type_of(flags)} {type_of(pair)} {type_of([1, 2])} {type_of({"a": 1})} {type_of(true)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no way to ask a variable its type. Printing it with `${}` is all
+# there is.
+#
+#   *create gold 5
+#   Gold: ${gold}
+#   *ending

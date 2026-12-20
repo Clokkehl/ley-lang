@@ -1,0 +1,30 @@
+# =============================================================================
+# ELEMENT : `enum` (a fixed set of named choices)
+# SHOWS   : `enum Weather = sunny | rainy | snowy`. The values are bare words,
+#           compared with `==`, and print as their name.
+# WHY     : a variable that can only be one of a few things, so a typo is
+#           caught: `today = rany` is an error, not a new state.
+# =============================================================================
+enum Weather = sunny | rainy | snowy
+today: Weather = sunny
+
+scene s
+  when true
+  if today == sunny
+    "Sun."
+  today = rainy
+  "Now it is {today}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no enums. A text variable works, but a typo in it is silently
+# a new state.
+#
+#   *create today "sunny"
+#   *if today = "sunny"
+#     Sun.
+#   *set today "rainy"
+#   Now it is ${today}.
+#   *ending

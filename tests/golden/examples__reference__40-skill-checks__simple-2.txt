@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Door (14): 40%.  With luck: 50%.
+Riddle (12) by wits: 35%. By either skill: 50%.
+Hopeless (99): 5%. Trivial (0): 95%.
+[stop=finished ending='Done' scenes=1]

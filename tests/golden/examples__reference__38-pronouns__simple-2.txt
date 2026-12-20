@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Ann says: She is ready. She walks to her post and has the key. She was early.
+Rin says: They are ready. They walk to their post and have the key. They were early.
+Unit 7 says: It is ready. It walks to its post and has the key. It was early.
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : `entity` and instances
+# SHOWS   : `entity Npc` declares a KIND of thing with fields and defaults.
+#           `Npc ann` makes one, with its own starting values below. `for
+#           each n in Npc` visits all of them in the order written.
+# WHY     : people, creatures and objects with their own facts.
+# =============================================================================
+entity Npc
+  name: text
+  mood: int = 50
+
+Npc ann
+  name = "Ann"
+
+Npc bo
+  name = "Bo"
+  mood = 20
+
+scene s
+  when true
+  for each n in Npc
+    "{n.name}: {n.mood}"
+  ann.mood += 10
+  "{ann.name} now {ann.mood}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no entities. Each fact of each person is a variable named by hand.
+#
+#   *create ann_mood 50
+#   *create bo_mood 20
+#   *set ann_mood +10
+#   Ann now ${ann_mood}.
+#   *ending

@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : hub options with `if` and `unless`
+# SHOWS   : `if COND` hides an option when the condition is false, `unless
+#           COND` hides it when true. The player never sees hidden options.
+# WHY     : show only what makes sense: no "Buy bread" when you are broke.
+# =============================================================================
+gold: int = 5
+has_key = false
+
+scene market
+  when true
+  "The market is loud. You have {gold} gold."
+  hub
+    "Buy bread (2 gold)" if gold >= 2
+      gold -= 2
+      "You eat. {gold} gold left."
+    "Find a key" unless has_key once
+      has_key = true
+      "You find a key in the straw."
+    "Leave"
+      finish_game "Left the market"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# `*if (cond) #Option` hides an option. `unless` is `*if not(...)`.
+# `*hide_reuse` is `once`.
+#
+#   *create gold 5
+#   *create has_key false
+#   *label market
+#   The market is loud. You have ${gold} gold.
+#   *choice
+#     *if gold >= 2
+#       #Buy bread (2 gold)
+#         *set gold -2
+#         You eat. ${gold} gold left.
+#         *goto market
+#     *if not(has_key)
+#       *hide_reuse #Find a key
+#         *set has_key true
+#         You find a key in the straw.
+#         *goto market
+#     #Leave
+#       *ending

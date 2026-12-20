@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : `grammar`
+# SHOWS   : a grammar writes varied text from rules. `{tavern}` in any text
+#           expands its `start` rule. Inside the grammar, a `{word}` that is the
+#           name of one of its rules is filled in by that rule, and a rule with
+#           several quoted texts joined by `|` picks one of them (never the same
+#           one twice in a row).
+# WHY     : a place or a person described a little differently every time.
+# =============================================================================
+grammar tavern
+  start = "It is {size}, {smell}."
+  size = "small" | "cramped" | "long and low"
+  smell = "thick with pipe smoke" | "full of the smell of wet dog"
+
+scene inside
+  when true
+  once
+  repeat 3 times
+    "{tavern}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grammars. Every random piece is a `*rand` and an `*if` chain, and
+# you must write the "never repeat" rule yourself.
+#
+#   *temp size 0
+#   *temp smell 0
+#   *rand size 1 3
+#   *rand smell 1 2
+#   It is @{(size=1) small|@{(size=2) cramped|long and low}}, @{(smell=1) thick with pipe smoke|full of the smell of wet dog}.
+#   *ending

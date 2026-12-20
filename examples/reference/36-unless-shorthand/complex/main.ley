@@ -1,50 +1,43 @@
-# Three shorthands. `unless` (reads like English), `A if cond else B` (a value picked by a condition),
-# and `a ?? b` (use `a`, or `b` when `a` is a missing item: a map key that is not there, a list position past the end, an empty query).
+# =============================================================================
+# ELEMENT : the shorthands combined: `unless`, `if else` expressions and `??`
+# SHOWS   : a shop day, with values chosen in one line, defaults for missing
+#           stock, and an `unless` block and scene condition.
+# WHY     : short, readable code for the common cases.
+# =============================================================================
 gold: int = 120
 prices: map[text, int] = {"bread": 2, "sword": 90}
 poisoned: bool = false
 visited: set[text] = {"market"}
-rank: text = ""
-mood: text = ""
-price: int = 0
-gems: int = 0
 
 scene a_shop_day
   when true
-  unless poisoned                         # on its own line at the top of a scene it is a condition too
-  rank = "rich" if gold > 100 else "poor"       # a value chosen in one line
+  unless poisoned
+  let rank = "rich" if gold > 100 else "poor"
   "You feel {rank}."
-
-  price = prices["sword"] ?? 0                  # a missing key would be an error; ?? supplies a default
-  gems = prices["gem"] ?? 0
+  let price = prices["sword"] ?? 0
+  let gems = prices["gem"] ?? 0
   "A sword costs {price}. A gem costs {gems} (we sell none)."
-
-  mood = "pleased" if "market" in visited else "lost"
+  let mood = "pleased" if "market" in visited else "lost"
   "You feel {mood}."
-
   unless "temple" in visited
     "You have never been to the temple."
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment ChoiceScript has no ternary. Every conditional value is an *if/*else with a *set in each branch.
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `if else` values, no `??`, no maps, no scene conditions. Each
+# is an `*if` block that sets a variable.
+#
 #   *create gold 120
 #   *create poisoned false
-#   *create visited_market true
 #   *create visited_temple false
-#   *if (gold > 100)
-#     *set rank "rich"
-#   *else
-#     *set rank "poor"
-#   You feel ${rank}.
-#   *if (not(visited_temple))
-#     You have never been to the temple.
-#   *comment Prices are separate variables; a missing key is simply a variable you never created (an error).
+#   *if not(poisoned)
+#     *temp rank "poor"
+#     *if gold > 100
+#       *set rank "rich"
+#     You feel ${rank}.
+#     A sword costs 90. A gem costs 0 (we sell none).
+#     *if not(visited_temple)
+#       You have never been to the temple.
 #   *ending
-#
-#   What differs from Ley:
-#   - `unless` reads better than `if not` when the condition is a plain "does not have".
-#   - A line like `unless x` at the top of a scene, with nothing indented under it, is a condition for the scene; with a block under it, it is a normal `unless` statement. That one rule decides every case.

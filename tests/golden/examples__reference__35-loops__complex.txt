@@ -1,8 +1,7 @@
---- s (day 1) ---
-Odd numbers up to 7 add to 16.
-First sad person: Bob.
+--- search (tick 1) ---
+Bob checks room 1.
+Bob checks room 3.
+Cy checks room 1.
+3 rooms checked.
 Hunger 60.
-Ann 1
-Bob 1
-Cy 1
 [stop=finished ending='Done' scenes=1]

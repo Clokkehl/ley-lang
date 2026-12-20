@@ -1,7 +1,14 @@
-fn fact(n: int) -> int                  # types are optional, and checked later by `ley check`
+# =============================================================================
+# ELEMENT : functions combined: recursion, named arguments, functions that
+#           call each other, a function with a loop, early return
+# SHOWS   : `fact` calls itself. `describe` picks a word. `add_all` takes a
+#           list and a bonus.
+# WHY     : the small helpers every real game ends up needing.
+# =============================================================================
+fn fact(n: int) -> int
   if n <= 1
     return 1
-  return n * fact(n - 1)                # a function can call itself
+  return n * fact(n - 1)
 
 fn describe(x)
   if x > 100
@@ -9,33 +16,39 @@ fn describe(x)
   return "small"
 
 fn add_all(items, bonus)
-  return sum(items) + bonus
+  let total = 0
+  for each i in items
+    total += i
+  return total + bonus
+
+fn first_even(items)
+  for each i in items
+    if i % 2 == 0
+      return i
+  return 0
 
 scene s
   when true
   "5! = {fact(5)}   {describe(fact(5))}   {add_all([1, 2, 3], bonus=10)}"
+  "{first_even([3, 5, 8, 10])} {first_even([1, 3])}"
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create result 0  *create word ""
-#   *gosub fact 5
-#   5! = ${result}
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: a `*gosub` can recurse and take parameters, but cannot return a value and has
+# no lists. Results go into globals; the list is fixed in the code.
+#
+#   *create f 1
+#   *create n 5
+#   *label loop
+#   *if n > 1
+#     *set f f*n
+#     *set n -1
+#     *goto loop
+#   5! = ${f}
+#   *if f > 100
+#     huge
+#   *else
+#     small
 #   *ending
-#
-#   *label fact
-#   *params n
-#   *comment recursion is allowed, but there is no return value, so this takes care:
-#   *if (n <= 1)
-#     *set result 1
-#     *return
-#   *gosub fact (n - 1)
-#   *set result n * result
-#   *return
-#
-# What differs from Ley:
-#  - No return values. `describe(x)` returning text has to set a global and read it
-#    afterwards.
-#  - Parameters are untyped, as in Ley's optional typing, but nothing checks them.

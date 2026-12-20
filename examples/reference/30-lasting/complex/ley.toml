@@ -1,7 +1,6 @@
 [project]
-name = "example"
+name = "lasting"
 seed = 1
 
 [time]
 tick = "day"
-units = { week = 7 }

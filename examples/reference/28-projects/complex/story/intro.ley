@@ -1,31 +1,4 @@
 scene intro
-  when day == 1
-  once
-  priority 5
-  "{ann.name} greets you."
+  when warmth > 0
+  "Day {day}: the fire is {warmth} logs high. {keeper.name} watches it."
   continue
-
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt
-#   *create mood 0
-#   *create ann_name "Ann"
-#   *scene_list
-#     startup
-#     intro
-#     end
-#
-#   *comment intro.txt
-#   ${ann_name} greets you.
-#   *finish
-#
-#   *comment end.txt
-#   Mood ${mood}.
-#   *ending
-#
-# What differs from Ley:
-#  - Scene files are ordered by you (`*scene_list`, `*goto_scene`, `*finish`). Ley loads
-#    every `.ley` file in the folder as one project, in any folder layout.
-#  - All global variables must be in `startup.txt`.

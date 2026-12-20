@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : the game clock and `takes N unit`
+# SHOWS   : `tick = "day"` in ley.toml gives a clock called `day` (starts at
+#           1). A scene costs 1 tick by default. `takes 3 days` overrides it.
+# WHY     : a journey that takes days, a rest that takes a night.
+# =============================================================================
+scene travel
+  when day == 1
+  once
+  takes 3 days
+  "You set out on day {day}."
+  continue
+
+scene arrive
+  when day >= 4
+  "You arrive on day {day}."
+  finish_game "Arrived"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no clock. A `day` variable you advance by hand.
+#
+#   *create day 1
+#   You set out on day ${day}.
+#   *set day +3
+#   You arrive on day ${day}.
+#   *ending

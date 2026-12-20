@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : the rules for `let` names
+# SHOWS   : a `let` may not reuse the name of a global, a character, a scene, a
+#           function or a built-in, and two different `let`s of one name in one
+#           scene are an error. The checker names the clash. This example uses
+#           `let` correctly in a hub option and in an `if`.
+# WHY     : a name never means two things.
+# =============================================================================
+gold: int = 8
+
+scene shop
+  when true
+  hub
+    "Buy a sword" once
+      let cost = 5
+      gold -= cost
+      "The sword costs {cost}. Gold {gold}."
+    "Buy a map" once
+      let cost = 2
+      if gold >= cost
+        let left = gold - cost
+        gold = left
+        "The map costs {cost}. Gold {gold}."
+    "Leave"
+      finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `*temp` names live for the whole scene file: a second `*temp cost`
+# is an error, so the two options must use different names. (Ley lets each
+# hub option have its own `cost`.)
+#
+#   *create gold 8
+#   *temp cost1 5
+#   *temp cost2 2
+#   *choice
+#     #Buy a sword
+#       *set gold -cost1
+#       The sword costs ${cost1}. Gold ${gold}.
+#       *ending
+#     #Buy a map
+#       *set gold -cost2
+#       The map costs ${cost2}. Gold ${gold}.
+#       *ending

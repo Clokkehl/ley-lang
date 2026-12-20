@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+next to the centre: [(1, 0), (0, 1), (2, 1), (1, 2)]
+with diagonals: 8 cells
+a corner has 2
+1 1 0
+[stop=finished ending='Done' scenes=1]

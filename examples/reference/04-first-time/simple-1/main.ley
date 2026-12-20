@@ -1,0 +1,38 @@
+# =============================================================================
+# ELEMENT : `first_time` ... `else`
+# SHOWS   : the indented block under `first_time` runs only the first time the
+#           game reaches that exact spot. The `else` block runs every time
+#           after. The loop passes the spot three times.
+# WHY     : "You have never been here before" text, with no flag variable to
+#           invent, name and remember. The game keeps the hidden flag and
+#           saves it for you.
+# =============================================================================
+scene shop
+  when true
+  repeat 3 times
+    first_time
+      "The bell rings. You have never been here before."
+    else
+      "The bell rings. Welcome back."
+  finish_game "Left"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no "only the first time" block. You must create a
+# named flag for every spot, set it yourself, and test it.
+#
+#   ---- startup.txt ----
+#   *create shop_seen false
+#   *create rounds 0
+#   ---- shop.txt ----
+#   *label again
+#   *if shop_seen
+#     The bell rings. Welcome back.
+#   *else
+#     The bell rings. You have never been here before.
+#     *set shop_seen true
+#   *set rounds +1
+#   *if rounds < 3
+#     *goto again
+#   *ending

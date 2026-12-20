@@ -1,0 +1,9 @@
+# A library with several kinds of thing in it. Inside it uses its own names freely; outside they are `fight.hp`, `fight.Foe`, ...
+entity Foe
+  hp: int = 10
+
+Foe wolf
+  hp = 8
+
+fn damage(base, bonus)
+  return base + bonus

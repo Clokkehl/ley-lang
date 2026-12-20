@@ -1,7 +1,9 @@
---- s (tick 1) ---
-0 kiwis (get with a default)
-{apples: 10, pears: 0, plums: 7}
-keys [apples, pears, plums]  values [10, 0, 7]
-17 items in all; has plums: true
-2 kinds left
-[stop=finished ending='Done' scenes=1]
+--- shop (tick 1) ---
+Gold: 6.
+Bread: 2 gold, 1 left.
+Ale: 3 gold, 2 left.
+Pie: 5 gold, 0 left.
+  > Buy bread
+You buy bread. 4 gold left.
+  > Leave
+[stop=finished ending='Left with 4 gold' scenes=1]

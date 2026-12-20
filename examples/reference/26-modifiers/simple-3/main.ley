@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : `while COND, for each x in Kind` (one effect per thing)
+# SHOWS   : a modifier that applies to every Hero while a condition holds,
+#           and one that names a single hero.
+# WHY     : an aura or a spell that touches a whole group.
+# =============================================================================
+entity Hero
+  name: text
+  speed: int = 10
+
+Hero ann
+  name = "Ann"
+Hero bo
+  name = "Bo"
+
+blessed: bool = false
+hasted: set[text] = {"Bo"}
+
+modifier blessing
+  while blessed, for each h in Hero
+    h.speed += 2
+
+modifier haste
+  while "Bo" in hasted
+    bo.speed *= 2
+
+scene s
+  when true
+  "Ann {ann.speed}, Bo {bo.speed}"
+  blessed = true
+  "Blessed: Ann {ann.speed}, Bo {bo.speed}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no modifiers or groups; each effect is applied to each person by
+# hand.
+#
+#   *create ann_speed 10
+#   *create bo_speed 20
+#   *set ann_speed +2
+#   *set bo_speed +2
+#   Blessed: Ann ${ann_speed}, Bo ${bo_speed}.
+#   *ending

@@ -1,0 +1,6 @@
+[project]
+name = "history"
+seed = 1
+
+[time]
+tick = "day"

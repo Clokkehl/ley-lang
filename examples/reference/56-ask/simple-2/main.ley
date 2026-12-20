@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : `ask` with your own sample answers
+# SHOWS   : the second argument is a list of samples. Automatic players pick
+#           one with the seeded `player` stream, so tests stay repeatable.
+# WHY     : tests that use names that suit your story.
+# =============================================================================
+hero: text = "nobody"
+pet: text = "nobody"
+
+scene start
+  when true
+  once
+  hero = ask("What is your name?", ["Mara", "Odd", "Ines"])
+  pet = ask("And your cat's name?", ["Biscuit", "Soot"])
+  "{capitalize(hero)} and {pet} step off the boat."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: ChoiceScript has no sample answers for tests.
+# ChoiceScript's `randomtest` types random words; you cannot supply samples.
+#
+#   *create hero ""
+#   *create pet ""
+#   What is your name?
+#   *input_text hero
+#   And your cat's name?
+#   *input_text pet
+#   $!{hero} and ${pet} step off the boat.
+#   *ending

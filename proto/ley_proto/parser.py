@@ -42,7 +42,9 @@ def parse_parts(s, line):
     while i < len(s):
         c = s[i]
         if c == "\\":
-            lit.append(ESCAPES.get(s[i + 1:i + 2], ""))
+            if s[i + 1:i + 2] not in ESCAPES:
+                raise LeyError(f"unknown escape `\\{s[i + 1:i + 2]}`", line)
+            lit.append(ESCAPES[s[i + 1:i + 2]])
             i += 2
         elif c == "{":
             depth, j = 1, i + 1
@@ -55,11 +57,15 @@ def parse_parts(s, line):
                     continue
                 depth += (s[j] == "{") - (s[j] == "}")
                 j += 1
+            if depth:
+                raise LeyError("a `{` in this text is never closed", line)
             if lit:
                 parts.append(A.Lit("".join(lit)))
                 lit = []
             parts.append(interpolation_node(s[i + 1:j - 1], line))
             i = j
+        elif c == "}":
+            raise LeyError("a `}` in this text has no matching `{` (write `\\}` for a literal brace)", line)
         else:
             lit.append(c)
             i += 1
@@ -165,6 +171,14 @@ class Parser:
         if v in RESERVED:
             self.fail(f"`{v}` is a reserved word and cannot be used as a name")
         return self.next()[1]
+
+    def scene_ref(self):
+        """A scene or event name, possibly from a library: `booth` or `port.booth`."""
+        name = self.ident()
+        while self.is_op("."):
+            self.next()
+            name += "." + self.ident()
+        return name
 
     def newline(self):
         self.expect_kind("NEWLINE")
@@ -280,6 +294,8 @@ class Parser:
         line = self.line()
         typ = self.ident()
         name = self.ident()
+        if typ == "player":                      # `player Hero` declares the player character, always called `player`
+            typ, name = name, "player"
         self.newline()
         values = []
         if self.kind() == "INDENT":
@@ -735,7 +751,7 @@ class Parser:
         self.reserved_as_name()
         if v in ("call", "fire"):
             self.next()
-            name = self.ident()
+            name = self.scene_ref()
             args = self.args() if self.is_op("(") else []
             node = (A.CallScene if v == "call" else A.Fire)(name, args, line)
             if v == "fire" and self.is_kw("after"):
@@ -806,7 +822,7 @@ class Parser:
         if v == "force":
             self.next()
             self.expect_kw("next")
-            name = self.ident()
+            name = self.scene_ref()
             args = self.args() if self.is_op("(") else []
             self.newline()
             return A.Force(name, args, line)
@@ -960,38 +976,64 @@ class Parser:
             self.fail("a hub needs at least one option")
         options = []
         while self.kind() != "DEDENT":
-            if self.kind() != "TEXT":
-                self.fail(f"a hub option starts with quoted text, found {self.describe()}")
-            _, raw, ln = self.next()
-            guard = None
-            if self.is_kw("if"):
+            if self.is_kw("for"):
                 self.next()
-                guard = self.expr()
-            elif self.is_kw("unless"):
-                self.next()
-                guard = A.Unary("not", self.expr(), ln)
-            needs, once = None, False
-            if self.is_kw("needs"):
-                self.next()
-                needs = self.expr()
-            if self.is_kw("once"):
-                self.next()
-                once = True
-            self.newline()
-            self.expect_kind("INDENT")
-            hint = None
-            if self.is_kw("hint") and self.kind(1) == "TEXT":
-                self.next()
-                _, hraw, hln = self.next()
-                hint = make_text(hraw, hln)
+                self.expect_kw("each")
+                names = [self.ident()]
+                while self.is_op(","):
+                    self.next()
+                    names.append(self.ident())
+                self.expect_kw("in")
+                src = self.expr()
+                where = None
+                if self.is_kw("where"):
+                    self.next()
+                    where = self.expr()
                 self.newline()
-            body = []
-            while self.kind() != "DEDENT":
-                body.append(self.stmt())
-            self.next()
-            options.append(A.HubOption(make_text(raw, ln), guard, body, ln, hint, needs, once))
+                self.expect_kind("INDENT")
+                if self.kind() == "DEDENT":
+                    self.fail("`for each` in a hub needs at least one option under it")
+                while self.kind() != "DEDENT":
+                    o = self.hub_option()
+                    o.each = (names, src, where)
+                    options.append(o)
+                self.next()
+            else:
+                options.append(self.hub_option())
         self.next()
         return A.Hub(options, line)
+
+    def hub_option(self):
+        if self.kind() != "TEXT":
+            self.fail(f"a hub option starts with quoted text or `for each`, found {self.describe()}")
+        _, raw, ln = self.next()
+        guard = None
+        if self.is_kw("if"):
+            self.next()
+            guard = self.expr()
+        elif self.is_kw("unless"):
+            self.next()
+            guard = A.Unary("not", self.expr(), ln)
+        needs, once = None, False
+        if self.is_kw("needs"):
+            self.next()
+            needs = self.expr()
+        if self.is_kw("once"):
+            self.next()
+            once = True
+        self.newline()
+        self.expect_kind("INDENT")
+        hint = None
+        if self.is_kw("hint") and self.kind(1) == "TEXT":
+            self.next()
+            _, hraw, hln = self.next()
+            hint = make_text(hraw, hln)
+            self.newline()
+        body = []
+        while self.kind() != "DEDENT":
+            body.append(self.stmt())
+        self.next()
+        return A.HubOption(make_text(raw, ln), guard, body, ln, hint, needs, once)
 
     # expressions ----------------------------------------------------
     def expr(self):

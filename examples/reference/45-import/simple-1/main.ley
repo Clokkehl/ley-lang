@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : `import` of a library
+# SHOWS   : `import dice` reads `libs/dice.ley`. Everything it declares is
+#           used with the import name in front: `dice.sides`,
+#           `dice.double_roll(3)`. A library can never clash with your own
+#           names: your `sides` and the library's `dice.sides` are different.
+# WHY     : share code between games, or between files, safely.
+# =============================================================================
+import dice
+sides: int = 99
+
+scene start
+  when true
+  "Your sides: {sides}. The library's sides: {dice.sides}."
+  "A double roll with +3 is {dice.double_roll(3)}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no libraries. The closest is a scene file you call with
+# `*gosub_scene`, which has its own temp scope (but shares globals, so names
+# can clash).
+#
+#   ---- startup.txt ----
+#   *create sides 99
+#   ---- start.txt ----
+#   Your sides: ${sides}.
+#   *gosub_scene dice double_roll 3
+#   *ending
+#   ---- dice.txt ----
+#   *label double_roll
+#   *params bonus
+#   A double roll with +${bonus} is ${12+bonus}.
+#   *return

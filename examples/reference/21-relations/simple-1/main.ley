@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : `relation` (a value for every PAIR of things)
+# SHOWS   : `relation trust: int[0..100] = 50 between Npc and Npc` gives
+#           every pair a starting value. `trust[ann, bo]` and `trust[bo, ann]`
+#           are separate: trust need not be mutual.
+# WHY     : who trusts whom, who owes whom, who fears whom.
+# =============================================================================
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+
+relation trust: int[0..100] = 50 between Npc and Npc
+
+scene s
+  when true
+  trust[ann, bo] += 20
+  "Ann trusts Bo: {trust[ann, bo]}. Bo trusts Ann: {trust[bo, ann]}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no pairs. One variable for every ordered pair, named by hand: with
+# n people that is n x n variables.
+#
+#   *create ann_trusts_bo 50
+#   *create bo_trusts_ann 50
+#   *set ann_trusts_bo +20
+#   Ann trusts Bo: ${ann_trusts_bo}. Bo trusts Ann: ${bo_trusts_ann}.
+#   *ending

@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `gains Trait` and `loses Trait`
+# SHOWS   : an entity can pick up or lose a trait while the game runs. `ann
+#           gains Armed` gives Ann everything Armed has (fields, functions,
+#           rules).
+# WHY     : learning a skill, being cursed, putting on a ring.
+# =============================================================================
+trait Armed
+  damage: int = 2
+  fn hit()
+    return damage * 2
+
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+
+scene s
+  when true
+  ann gains Armed
+  "{ann.name} hits for {ann.hit()}."
+  ann loses Armed
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no traits. A flag and `*if` guards in every place the ability is
+# used.
+#
+#   *create ann_armed false
+#   *set ann_armed true
+#   *if ann_armed
+#     Ann hits for 4.
+#   *set ann_armed false
+#   *ending

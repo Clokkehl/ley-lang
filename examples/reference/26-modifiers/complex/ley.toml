@@ -1,0 +1,6 @@
+[project]
+name = "modifiers"
+seed = 1
+
+[time]
+tick = "day"

@@ -1,0 +1,4 @@
+--- start (tick 1) ---
+Which pronouns do you use?
+  > she/her
+[stop=finished ending='Sam says she is ready.' scenes=1]

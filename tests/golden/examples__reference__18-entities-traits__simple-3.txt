@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+Rex hits for 7
+[stop=finished ending='Done' scenes=1]

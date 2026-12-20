@@ -1,0 +1,2 @@
+--- s (tick 1) ---
+[stop=finished ending='[Cy, Ann, Bo]' scenes=1]

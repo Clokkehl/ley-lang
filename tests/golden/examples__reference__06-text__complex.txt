@@ -2,8 +2,8 @@
   > Look around
 The lamp flickers.
 A bird sings loudly.
- Fine.
-Quotes inside braces work: 4 apples.
-Escapes: {not code} and "quoted".
+Fine.
+Quotes inside braces work: 4 gold an apple.
+Escapes: {not code} and "quoted". Time of day: dawn.
   > Leave
 [stop=finished ending='Done' scenes=1]

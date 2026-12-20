@@ -1,0 +1,38 @@
+# =============================================================================
+# ELEMENT : `continue` (hand control back to the game loop)
+# SHOWS   : `continue` ends this scene WITHOUT choosing what comes next. The
+#           game then picks the best eligible scene by itself. Here `first`
+#           runs once, then `second` (lower priority) takes its turn.
+# WHY     : it is how a Ley story moves on without a `goto`. The scene says
+#           "I am done"; the other scenes say when they are ready.
+# =============================================================================
+scene first
+  when true
+  priority 5
+  once
+  "The first scene."
+  continue
+
+scene second
+  when true
+  priority 1
+  "The second scene."
+  finish_game "Flow"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no loop that picks the next scene from
+# conditions, so `continue` has no meaning there. `*finish` moves to the next
+# scene in `*scene_list`, which is a fixed order the author writes by hand.
+#
+#   ---- startup.txt ----
+#   *scene_list
+#     first
+#     second
+#   ---- first.txt ----
+#   The first scene.
+#   *finish
+#   ---- second.txt ----
+#   The second scene.
+#   *ending

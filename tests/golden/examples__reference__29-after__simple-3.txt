@@ -1,0 +1,14 @@
+--- order (day 1) ---
+You order food from the farm.
+--- wait (day 2) ---
+Day 2: food 1.
+--- wait (day 3) ---
+Day 3: food 1.
+--- after (day 4) ---
+The farmer's cart arrives. Food 6.
+--- wait (day 4) ---
+Day 4: food 6.
+--- wait (day 5) ---
+Day 5: food 6.
+--- end (day 6) ---
+[stop=finished ending='Done' scenes=6]

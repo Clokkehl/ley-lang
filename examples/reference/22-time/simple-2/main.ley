@@ -1,0 +1,44 @@
+# =============================================================================
+# ELEMENT : time units, `elapsed()` and `every_nth()`
+# SHOWS   : `units = { week = 7 }` in ley.toml names a bigger unit.
+#           `elapsed("week")` counts whole weeks passed. `every_nth(5)` is true
+#           on days 5, 10, 15 (a calendar position); `every 5 days` is a
+#           rhythm that fires 5 days after it last fired.
+# WHY     : market days, weekly pay, seasons.
+# =============================================================================
+gold: int = 0
+
+rule payday
+  every week
+    gold += 10
+
+scene wait
+  when day < 16
+  "Day {day}, week {elapsed("week")}, gold {gold}."
+  if every_nth(5)
+    "Market day!"
+  continue
+
+scene end
+  when day >= 16
+  "Day {day}: {gold} gold."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no clock, no units. `modulo` on a day counter gives the same effect
+# by hand.
+#
+#   *create day 1
+#   *create gold 0
+#   *label loop
+#   *if (day modulo 5) = 0
+#     Market day!
+#   *if (day modulo 7) = 0
+#     *set gold +10
+#   Day ${day}, gold ${gold}.
+#   *set day +1
+#   *if day < 16
+#     *goto loop
+#   *ending

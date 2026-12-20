@@ -1,8 +1,5 @@
---- s (tick 1) ---
-abab!  has ab: true  starts with a: true
-in a list: true   not in: true
-logic: true
-slices: ab  [2, 3]  first: 1
-percent: 40  0.1
-maths: 2 7 7 3 3
-[stop=finished ending='Done' scenes=1]
+--- till (tick 1) ---
+Total: 43.2
+Open: 2 items, tax 8
+Banned in cart: false
+[stop=finished ending='Paid' scenes=1]

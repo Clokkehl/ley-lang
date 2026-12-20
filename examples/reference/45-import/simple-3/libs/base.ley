@@ -1,0 +1,4 @@
+step: int = 1
+
+fn plus_step(n)
+  return n + step

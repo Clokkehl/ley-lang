@@ -1,0 +1,7 @@
+--- born (tick 1) ---
+Where were you born?
+  > The Docks
+A hard start.
+Where do you live now?
+  > Hill Row
+[stop=finished ending='The Docks, then Hill Row.' scenes=1]

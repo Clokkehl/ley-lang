@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+1 + 2 + 3 + 4 + 5 = 15
+true false [1, 4, 9, 16]
+[stop=finished ending='Done' scenes=1]

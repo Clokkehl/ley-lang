@@ -1,0 +1,4 @@
+--- cellar (tick 1) ---
+  > Go down
+Gold glitters.
+[stop=finished ending='Rich' scenes=1]

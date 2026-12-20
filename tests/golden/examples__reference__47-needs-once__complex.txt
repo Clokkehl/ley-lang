@@ -1,5 +1,6 @@
---- gate (day 1) ---
-  > Search the cart
-You find a crowbar and a lantern.
-  > Turn back
-[stop=finished ending='Home' scenes=1]
+--- cellar (tick 1) ---
+You carry nothing.
+  > Search the barrels
+You find a rusty key.
+  > Give up
+[stop=finished ending='Gave up' scenes=1]

@@ -1,0 +1,57 @@
+# =============================================================================
+# ELEMENT : `x += 10 until CONDITION`
+# SHOWS   : an effect that ends when a condition becomes true. The condition
+#           is checked when the game settles (after scenes, rules and events),
+#           never when the value is read.
+# WHY     : "until the ward breaks", "until you reach the town".
+# =============================================================================
+armor: int = 5
+warded: bool = false
+
+scene shield
+  once
+  when day == 2
+  armor += 10 until warded
+  "You raise a shield. Armor {armor}."
+  continue
+
+scene ward_breaks
+  once
+  priority 5
+  when day == 4
+  warded = true
+  "The ward breaks."
+  continue
+
+scene watch
+  when day < 6
+  "Day {day}: armor {armor}."
+  continue
+
+scene end
+  priority 10
+  when day >= 6
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no temporary effects. You add, and remove it at the place the
+# condition changes.
+#
+#   *create armor 5
+#   *create warded false
+#   *create day 1
+#   *label watch
+#   *set day +1
+#   *if day = 2
+#     *set armor +10
+#     You raise a shield. Armor ${armor}.
+#   *if day = 4
+#     *set warded true
+#     *set armor -10
+#     The ward breaks.
+#   Day ${day}: armor ${armor}.
+#   *if day < 6
+#     *goto watch
+#   *ending

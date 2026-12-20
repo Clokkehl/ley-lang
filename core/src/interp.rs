@@ -188,7 +188,7 @@ pub struct Game {
     pub seq: HashMap<String, Vec<String>>,
     pub in_call: bool,
     pub hints: Vec<Option<String>>,
-    pub used_options: HashSet<usize>,
+    pub used_options: HashSet<(usize, Option<HKey>)>,
     pub unlocked: Vec<String>,
     pub hub_log: Option<HubLog>,
     pub answer_queue: Vec<String>,
@@ -227,7 +227,7 @@ fn num_f(n: &Num) -> f64 {
     }
 }
 
-fn fmt_num(n: &Num) -> String {
+pub fn fmt_num(n: &Num) -> String {
     match n {
         Num::I(i) => i.to_string(),
         Num::F(f) => fmt_float(*f),
@@ -235,6 +235,49 @@ fn fmt_num(n: &Num) -> String {
 }
 
 impl Game {
+    /// A character sheet: the name, then every field in declaration order; numbers with a range show it. Mirror of `sheet_text` in interp.py.
+    pub fn sheet_text(&self, o: &Rc<Obj>) -> String {
+        let sv = |v: &Value| -> String {
+            match v {
+                Value::List(l) => {
+                    let l = l.borrow();
+                    if l.is_empty() { "(nothing)".to_string() } else { l.iter().map(fmt).collect::<Vec<_>>().join(", ") }
+                }
+                Value::Set(s) => {
+                    let k = s.borrow().keys();
+                    if k.is_empty() { "(nothing)".to_string() } else { k.iter().map(fmt).collect::<Vec<_>>().join(", ") }
+                }
+                Value::Dict(d) => {
+                    let d = d.borrow();
+                    if d.iter().next().is_none() { "(nothing)".to_string() } else { d.iter().map(|(k, x)| format!("{}: {}", fmt(k), fmt(x))).collect::<Vec<_>>().join(", ") }
+                }
+                _ => fmt(v),
+            }
+        };
+        let ranges = self.types.get(&*o.typ).map(|t| &t.ranges);
+        let mut lines = vec![format!("== {} ({}) ==", o.show(), o.typ)];
+        for (name, v) in o.fields.borrow().iter() {
+            let n: &str = name;
+            if n == "name" {
+                continue;
+            }
+            if n == "knows" {
+                if let Value::Set(s) = v {
+                    if s.borrow().keys().is_empty() {
+                        continue;
+                    }
+                }
+            }
+            let r = ranges.and_then(|r| r.get(n));
+            let tail = match r {
+                Some((lo, hi)) => format!("  ({}..{})", fmt_num(lo), fmt_num(hi)),
+                None => String::new(),
+            };
+            lines.push(format!("{}: {}{}", n, sv(v), tail));
+        }
+        lines.join("\n")
+    }
+
     pub fn new(cfg: Config, items: Vec<Item>) -> R<Game> {
         let mut rngs = HashMap::new();
         for n in ["director", "text", "dice", "player", "world"] {

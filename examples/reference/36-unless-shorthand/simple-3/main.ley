@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : `a ?? b` (a default for a MISSING item)
+# SHOWS   : there is no null in Ley. A missing map key, a position past the
+#           end of a list or an empty `max` is an error with a clear message.
+#           `??` answers that error and nothing else. `m.get(k, d)` and
+#           `default=` do the same.
+# WHY     : "price of a gem, or 0 if we do not sell it".
+# =============================================================================
+prices: map[text, int] = {"bread": 2, "sword": 90}
+items: list[text] = ["a", "b"]
+
+scene s
+  when true
+  "A sword costs {prices["sword"] ?? 0}. A gem costs {prices["gem"] ?? 0} (we sell none)."
+  "Third item: {items[2] ?? "nothing"}"
+  "Biggest empty list value: {max([i for i in items where i == "z"], default=0)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no maps and no "missing" at all: an unknown variable is a hard
+# error that stops the scene, so you must create every variable up front.
+#
+#   *create sword_price 90
+#   *create gem_price 0
+#   A sword costs ${sword_price}. A gem costs ${gem_price} (we sell none).
+#   *ending

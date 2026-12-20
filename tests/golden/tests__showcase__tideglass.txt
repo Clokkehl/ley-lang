@@ -1,0 +1,303 @@
+--- the_crossing (day 1) ---
+What name does the Lighthouse Board have for you?
+  > Odd
+Which pronouns do you use?
+  > Something else
+Type your pronouns as five forms, like xe/xem/xyr/xyrs/xemself (add /plural if they take plural verbs, like "they are").
+  > xe/xem/xyr/xyrs/xemself
+The ferry from Sallow Reach is a bucket with ambitions. By the time it bumps the jetty at Tideglass Rock, you have decided never to eat breakfast again.
+The boatman reads your papers aloud. "Odd. Relief keeper." He says it like a diagnosis. Xe is the new keeper of the light, and xe has a letter to prove it.
+--- the_jetty (day 1) ---
+You stand on the quay at dawn. Mr Pell waves a ledger at you from a doorway too small for it.
+Fog sits on the water like wool. A gull calls once.
+ You have just enough for the toll.
+  > Pay the toll (2.5 coin, rounded up)
+Mr Pell stamps your papers. For your 5 bundles he charges 12 coin.
+--- the_keys (day 1) ---
+Two guests are already on the rock: Rin and Kit. Ann, the assistant keeper, hands you an iron key the size of a trowel.
+"Heaviest thing you brought is 3 stones of the oil," she says. "1st lesson: the lamp does not care how you feel."
+  > Take the brass key from the hook
+It is warm, as though someone had just let go of it.
+  > Climb to the lamp room
+The stairs spiral upward, 112 of them. You count 111 and lose faith.
+--- first_light (day 1) ---
+At the top the great lens waits under a sheet, like a ghost with good posture.
+You wind the clockwork.
+You wind the clockwork.
+You wind the clockwork.
+The sixth turn is the stiff one, and then the lens begins to sweep.
+Light spills from the lamp across the water. The water is dark and restless and the sky is low and grey.
+A gull complains.
+** Achievement unlocked: first_light - Light the lamp on your first night
+[TODO: write the old keeper's last log page (who took it?)]
+--- morning_round (day 1) ---
+Ann climbs the stairs with a can of oil and tops up the lamp.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Biscuit sleeps in the warm glow of the lamp room, one eye open.
+--- keeper_day (day 1) ---
+Day 1, slack low water. The water is green and slow and the sky has an angry storm front gathering.
+The beam reaches 10 miles. Oil 36, glass 40, food 16. Ann is steady.
+The larder will do.
+  > Read the old almanac
+  > Weather sayings
+The margin reads: "Red sky at night, keeper's delight" (34 letters). Shouted: RED SKY AT NIGHT, KEEPER'S DELIGHT. Whispered: red sky at night, keeper's delight.
+Mind the reef. Swap 'night' for 'morning' and it warns instead: Red sky at morning, keeper's delight.
+Starts with Red? true Ends with delight? true Mentions 'sky'? true. First three letters: Red.
+Pieces: [one, two, three], joined with dashes: one-two-three. Counting: 3 + 2 + 0.5.
+Repeated, as sailors do: ho ho ho . Types: tuple, int, str.
+Escapes: {not code}, a bar | and a quote "inside" text; nested quotes work too: Odd the keeper.
+  > The tide tables
+Depths in fathoms: [3, 7, 4, 9, 5]. Sorted: [3, 4, 5, 7, 9]. Deepest 9, shallowest 3, total 28.
+Average 5.6, median 5, and 5 readings. Beyond the table: 0.
+Rounding 2.5 gives 3; 7 / 2 is 3.5, floor 3, ceil 4; 7 fathoms is the same as 7; the square root of 81 is 9; 2 to the 5th is 32; 17 modulo 5 is 2; clamp 15 into 0..10 is 10.
+Today is day 1 (raw tick 0), week 0. Is it a fifth-day? false. Is the water slack right now? true.
+While the lamp burns, a keeper may add 2 to a reading.
+The first days: the tables say little.
+  > The keeper's luck
+A flat roll 4; a bell 63; a normal around 50 55; storms this week 7; hours to the next squall 10; a triangle 5.
+Leaning low 60, leaning high 72; two dice 5; whole number 5; a coin toss true.
+Your odds on a hard job: 65%; best of craft and strength: 65%; with a lucky charm: 75%.
+  > Close the book
+** Achievement unlocked: bookworm - Read every chapter of the old almanac
+--- morning_round (day 2) ---
+Ann climbs the stairs with a can of oil and tops up the lamp.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Biscuit sleeps in the warm glow of the lamp room, one eye open.
+--- keeper_day (day 2) ---
+Day 2, high water. The water is dark and restless and the sky has a cloud bank gathering.
+The beam reaches 10 miles. Oil 34, glass 40, food 17. Ann is steady.
+The larder will do.
+  > Search the old keeper's desk
+The old keeper's desk is locked, which is to say, it has a lock and a loose drawer.
+Under the logbook: a page of lamp patterns, one circled in ink. "Two short, one long. ONLY when the cutter signals."
+--- after (day 3) ---
+(A fisherman rows past and throws you a loaf. Food 18.)
+--- morning_round (day 3) ---
+Ann climbs the stairs with a can of oil and tops up the lamp.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Rin eats a bowl of fish stew.
+Biscuit sleeps in the warm glow of the lamp room, one eye open.
+--- keeper_day (day 3) ---
+Day 3, an ebbing tide. The water is flat as a plate and the sky is low and grey.
+The beam reaches 10 miles. Oil 32, glass 40, food 19. Ann is steady.
+The larder will do.
+It is market day in Sallow Reach; you can see the flags from here.
+  > Talk to the islanders
+  > Talk to Rin
+I am Rin, a merchant. They are steady, and they look at themself in the lamp room window.
+Rin rates Odd at 55.
+  > Ask Ann what is on her mind
+Ann wants: [(eat, 4), (tend, 8)]. If you left her alone, she would tend.
+  > Talk to Ann
+I am Ann, a keeper. She is steady, and she looks at herself in the lamp room window.
+Ann rates Odd at 55.
+  > Talk to Ann
+I am Ann, a keeper. She is steady, and she looks at herself in the lamp room window.
+Ann trusts you: 60.
+Ann rates Odd at 60.
+  > Talk to Bo
+I am Bo, a fisher. He is steady, and he looks at himself in the lamp room window.
+Bo rates Odd at 55.
+  > Back to work
+--- inspector (day 4) [triggered] ---
+The harbour inspector comes aboard and counts the cargo (5 bundles). Mr Pell is with him.
+--- morning_round (day 4) ---
+Ann eats a bowl of fish stew.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Biscuit eats a bowl of fish stew.
+--- keeper_day (day 4) ---
+Day 4, slack low water. The water is green and slow and the sky has an angry storm front gathering.
+The beam reaches 10 miles. Oil 24, glass 40, food 18. Ann is steady.
+The larder will do.
+  > Flash the lamp for the fleet
+You rotate the shutters: three long flashes, one short. Home, it says, in any language of the sea.
+Marigold swings round and runs for harbour. Bo raises a hand.
+Curlew swings round and runs for harbour. Old Tam raises a hand.
+Fair Wind swings round and runs for harbour. Rin raises a hand.
+** Achievement unlocked: all_hands - Bring every boat home before the storm
+Every boat is home. The harbour sounds like a party.
+--- morning_round (day 5) ---
+Ann climbs the stairs with a can of oil and tops up the lamp.
+Bo eats a bowl of fish stew.
+Old Tam eats a bowl of fish stew.
+Rin eats a bowl of fish stew.
+Biscuit pounces on a shadow. Biscuit wins.
+--- logbook_review (day 5) ---
+Day 5: the day scene has played 4 times, last on day 4 (1 day ago).
+The rumour event fired 2 times; the rent rule ran 0 times.
+Tags on the day scene: [daily]. The islanders, by mood: Old Tam, Rin, Kit, Biscuit and Bo. Everyone above zero? true. Anyone sulking? false. Best spirits: Old Tam; worst: Bo. Ask Old Tam, Rin, Kit or Biscuit for help.
+Social scenes played: 2 of 5. Work scenes: 2.
+--- keeper_day (day 5) ---
+Day 5, a flooding tide. The water is flat as a plate and the sky is low and grey.
+The beam reaches 10 miles. Oil 22, glass 40, food 14. Ann is steady.
+The larder will do.
+  > Tell Ann what the desk gave away
+** Achievement unlocked: gossip - Pass a secret to someone who did not know it
+Ann goes pale and nods slowly. "Then it is true."
+--- supply (day 6) [triggered] ---
+The supply boat noses in. Unloaded today: the fish cart, and a letter from the Board.
+--- morning_round (day 6) ---
+Ann climbs the stairs with a can of oil and tops up the lamp.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Biscuit sleeps in the warm glow of the lamp room, one eye open.
+--- keeper_day (day 6) ---
+Day 6, high water. The water is dark and restless and the sky is low and grey.
+The beam reaches 10 miles. Oil 35, glass 40, food 19. Ann is steady.
+The larder will do.
+It is market day in Sallow Reach; you can see the flags from here.
+  > Rest
+You rest. A gull screams.
+--- morning_round (day 7) ---
+Ann eats a bowl of fish stew.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Rin eats a bowl of fish stew.
+Biscuit eats a bowl of fish stew.
+--- keeper_day (day 7) ---
+Day 7, an ebbing tide. The water is flat as a plate and the sky is bright with gulls.
+The beam reaches 10 miles. Oil 27, glass 40, food 17. Ann is steady.
+The larder will do.
+  > Read the old almanac
+  > Close the book
+--- morning_round (day 8) ---
+Ann climbs the stairs with a can of oil and tops up the lamp.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Biscuit sleeps in the warm glow of the lamp room, one eye open.
+--- keeper_day (day 8) ---
+Day 8, slack low water. The water is dark and restless and the sky is low and grey.
+The beam reaches 10 miles. Oil 25, glass 40, food 18. Ann is steady.
+The larder will do.
+  > Talk to the islanders
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam rates Odd at 55.
+  > Talk to Bo
+I am Bo, a fisher. He is steady, and he looks at himself in the lamp room window.
+Bo trusts you: 60.
+Bo rates Odd at 60.
+  > Talk to Ann
+I am Ann, a keeper. She is steady, and she looks at herself in the lamp room window.
+Ann trusts you: 85.
+Ann rates Odd at 85.
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 60.
+Old Tam rates Odd at 60.
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 65.
+Old Tam rates Odd at 65.
+  > Talk to Ann
+I am Ann, a keeper. She is steady, and she looks at herself in the lamp room window.
+Ann trusts you: 90.
+Ann rates Odd at 90.
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 70.
+Old Tam rates Odd at 70.
+  > Talk to Ann
+I am Ann, a keeper. She is steady, and she looks at herself in the lamp room window.
+Ann trusts you: 95.
+Ann rates Odd at 95.
+  > Ask Ann what is on her mind
+Ann wants: [(eat, -8), (tend, 15)]. If you left her alone, she would tend.
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 75.
+Old Tam rates Odd at 75.
+  > Back to work
+--- morning_round (day 9) ---
+Ann climbs the stairs with a can of oil and tops up the lamp.
+Bo eats a bowl of fish stew.
+Old Tam eats a bowl of fish stew.
+Rin eats a bowl of fish stew.
+Biscuit sleeps in the warm glow of the lamp room, one eye open.
+--- logbook_review (day 9) ---
+Day 9: the day scene has played 8 times, last on day 8 (1 day ago).
+The rumour event fired 4 times; the rent rule ran 1 time.
+Tags on the day scene: [daily]. The islanders, by mood: Old Tam, Rin, Kit, Biscuit and Bo. Everyone above zero? true. Anyone sulking? false. Best spirits: Old Tam; worst: Bo. Ask Bo, Old Tam, Rin, Kit or Biscuit for help.
+Social scenes played: 2 of 5. Work scenes: 2.
+--- keeper_day (day 9) ---
+Day 9, a flooding tide. The water is flat as a plate and the sky is bright with gulls.
+The beam reaches 10 miles. Oil 23, glass 40, food 14. Ann is steady.
+The larder will do.
+It is market day in Sallow Reach; you can see the flags from here.
+  > Talk to the islanders
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 80.
+Old Tam rates Odd at 80.
+  > Ask Ann what is on her mind
+Ann wants: [(eat, 4), (tend, 17)]. If you left her alone, she would tend.
+  > Talk to Rin
+I am Rin, a merchant. They are steady, and they look at themself in the lamp room window.
+Rin trusts you: 60.
+Rin rates Odd at 60.
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 85.
+Old Tam rates Odd at 85.
+  > Talk to Ann
+I am Ann, a keeper. She is steady, and she looks at herself in the lamp room window.
+Ann trusts you: 100.
+Ann rates Odd at 100.
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 90.
+Old Tam rates Odd at 90.
+  > Ask Ann what is on her mind
+Ann wants: [(eat, 4), (tend, 17)]. If you left her alone, she would tend.
+  > Talk to Ann
+I am Ann, a keeper. She is steady, and she looks at herself in the lamp room window.
+Ann trusts you: 100.
+Ann rates Odd at 100.
+  > Back to work
+--- morning_round (day 10) ---
+Ann climbs the stairs with a can of oil and tops up the lamp.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Biscuit eats a bowl of fish stew.
+--- port.pell_rounds (day 10) ---
+Mr Pell rows out in a boat as flat as a tray. He collects the dues: 3 coin for the berth.
+--- morning_round (day 11) ---
+Ann eats a bowl of fish stew.
+Bo hauls in a net and tosses you a mackerel.
+Old Tam hauls in a net and tosses you a mackerel.
+Rin eats a bowl of fish stew.
+Biscuit pounces on a shadow. Biscuit wins.
+--- keeper_day (day 11) ---
+Day 11, an ebbing tide. The water is dark and restless and the sky is low and grey.
+The beam reaches 10 miles. Oil 13, glass 40, food 13. Ann is steady.
+The larder will do.
+  > Talk to the islanders
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 95.
+Old Tam rates Odd at 95.
+  > Talk to Old Tam
+I am Old Tam, a fisher. They are steady, and they look at themself in the lamp room window.
+Old Tam trusts you: 100.
+Old Tam rates Odd at 100.
+  > Talk to Ann
+I am Ann, a keeper. She is steady, and she looks at herself in the lamp room window.
+Ann trusts you: 100.
+Ann rates Odd at 100.
+  > Talk to Bo
+I am Bo, a fisher. He is steady, and he looks at himself in the lamp room window.
+Bo trusts you: 65.
+Bo rates Odd at 65.
+  > Back to work
+--- the_storm (day 12) ---
+Day 12. The Midwinter Storm arrives like a landlord. Boats home: 3 of 3. Oil 5, glass 40.
+  > Feed the lamp all night
+Unlocked so far: [first_light, bookworm, all_hands, gossip].
+The wind has not finished with the shutters.
+The night is 8 points long.
+At dawn every boat is home and the village is out on the quay, cheering a lamp.
+[stop=finished ending='Keeper of Sallow Reach' scenes=31]

@@ -1,0 +1,27 @@
+# =============================================================================
+# ELEMENT : `normal`, `poisson` and `exponential`
+# SHOWS   : `normal(170, 10)` is a bell around a mean (rarely wandering
+#           outside). `poisson(3)` is how many things happen in a period,
+#           averaging 3. `exponential(5)` is how long until the next one,
+#           averaging 5.
+# WHY     : heights, raids per week, days between visitors.
+# =============================================================================
+scene s
+  when true
+  "A height: {round(normal(170, 10))} cm"
+  "Raids this week: {poisson(3)}"
+  "Days until the next visitor: {round(exponential(5))}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: only flat `*rand`. A normal-looking number is a sum of several
+# rolls; Poisson and exponential have no equivalent short form.
+#
+#   *rand a 1 7
+#   *rand b 1 7
+#   *rand c 1 7
+#   *set h 150+a+b+c+a+b+c
+#   A height: ${h} cm
+#   *ending

@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : `if` / `else if` / `else`
+# SHOWS   : the usual three-way branch. Each block is indented by 2 spaces.
+# WHY     : change what happens by what is true.
+# =============================================================================
+n: int = 5
+
+scene s
+  when true
+  if n > 8
+    "big"
+  else if n > 3
+    "medium"
+  else
+    "small"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+#   *create n 5
+#   *if n > 8
+#     big
+#   *elseif n > 3
+#     medium
+#   *else
+#     small
+#   *ending

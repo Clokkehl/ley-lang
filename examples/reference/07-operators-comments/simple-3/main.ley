@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : slices, `%` percentages in maths, and the maths helpers
+# SHOWS   : `xs[1:3]`, `xs[-1]` and `text[0:2]` take a slice. `50% of 80` is
+#           40. `min`, `max`, `abs`, `round`, `floor`, `ceil`, `sqrt`, `pow`
+#           are built in.
+# WHY     : everyday lists and numbers without writing loops.
+# =============================================================================
+xs: list[int] = [10, 20, 30, 40]
+word: text = "lantern"
+
+scene s
+  when true
+  "{xs[1:3]} {xs[:2]} {xs[2:]} {xs[-1]} {word[0:3]} {word[-1]}"
+  "{50% of 80} {10%} {7%3}"                        # `50%` glued: a percentage; `7%3`: remainder
+  "{min(3, 9)} {max(xs)} {abs(0 - 4)} {round(2.5)} {floor(2.7)} {ceil(2.1)}"
+  "{sqrt(16)} {pow(2, 10)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no lists to slice, no percentages-of, and few maths functions
+# (`round`, `length`, `log`, `^` for power). A percentage is a multiplication
+# you write out.
+#
+#   *create x 80
+#   *set x x*0.5
+#   ${x}
+#   *set power 2^10
+#   ${power}
+#   *ending

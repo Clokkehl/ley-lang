@@ -1,0 +1,19 @@
+# =============================================================================
+# ELEMENT : `xs.sort(by="field")` and `reverse=true`
+# SHOWS   : plain `sort(reverse=true)` works on numbers and text.
+# WHY     : no field needed.
+# =============================================================================
+
+scene s
+  when true
+  once
+  let ns = [3, 1, 2]
+  ns.sort(reverse=true)
+  finish_game "{ns}"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript has no lists, so there is nothing to sort: every ranking is hand-written *if comparisons.
+#
+# (no equivalent)

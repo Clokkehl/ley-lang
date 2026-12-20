@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `ley test PROJECT --every-option`
+# SHOWS   : the tester walks every choice path (for a few seeds) and reports
+#           hub options that were never available. The option "Open the
+#           vault" below needs a key the story never gives out, so it is
+#           reported:
+#             python3 proto/ley.py test examples/reference/51-testing-tools/simple-1 --every-option
+# WHY     : find dead options before a player does.
+# =============================================================================
+scene vault
+  when true
+  once
+  hub
+    "Look around"
+      "Dusty."
+      finish_game "Looked"
+    "Open the vault" needs "key" in bag
+      "It opens!"
+      finish_game "Opened"
+
+bag: list[text] = []
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript's `quicktest` visits every choice and `randomtest`
+# plays random runs, both with line coverage and error reports, but they do
+# not say "this option was never available".
+#
+#   *create has_key false
+#   *choice
+#     #Look around
+#       Dusty.
+#       *ending
+#     *selectable_if (has_key) #Open the vault
+#       It opens!
+#       *ending

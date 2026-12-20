@@ -1,0 +1,52 @@
+# =============================================================================
+# ELEMENT : modifiers: `=`, flat changes, `*=` and `priority`
+# SHOWS   : modifiers apply in priority order, highest first. `=` replaces the
+#           value; `+=` adds; `*=` scales. Assigning in a scene changes the
+#           BASE, not the modified value.
+# WHY     : predictable stacking of buffs.
+# =============================================================================
+power: int = 10
+rage: bool = true
+blessed: bool = true
+frozen: bool = false
+
+modifier freeze
+  priority 9
+  while frozen
+    power = 1
+
+modifier blessing
+  priority 5
+  while blessed
+    power += 2
+
+modifier rage_up
+  priority 1
+  while rage
+    power *= 2
+
+scene s
+  when true
+  "power {power}"
+  frozen = true
+  "frozen: {power}"
+  power += 1
+  frozen = false
+  "base is now 11: {power}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no modifiers. The final value is recomputed by hand whenever any
+# input changes, so the order is whatever order you write the lines in.
+#
+#   *create base 10
+#   *create frozen false
+#   *create power 0
+#   *set power (base+2)*2
+#   power ${power}
+#   *set frozen true
+#   *set power (1+2)*2
+#   frozen: ${power}
+#   *ending

@@ -1,10 +1,17 @@
+# =============================================================================
+# ELEMENT : control flow combined: `for each` over a map and tuples, `if`
+#           chains, `match` on a total
+# SHOWS   : a bill. The loop gives two names to a map's key and value, then
+#           a list of tuples is unpacked in `for each`.
+# WHY     : walk through collected data and decide what to do with each item.
+# =============================================================================
 prices: map[text, int] = {"bread": 2, "ale": 3, "pie": 5}
 pairs: list[(int, text)] = [(1, "a"), (2, "b")]
 bill: int = 0
 
 scene s
   when true
-  for each item, cost in prices.items()          # two names: a map's key and value
+  for each item, cost in prices.items()          # a map's key and value
     if cost >= 5
       "{item}: expensive"
     else if cost >= 3
@@ -21,33 +28,22 @@ scene s
       "not ten"
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment No maps or lists, so 'for each item' means writing each one out:
-#   *comment startup.txt: *create bread 2  *create ale 3  *create pie 5  *create bill 0
-#   *gosub rate "bread" bread
-#   *gosub rate "ale" ale
-#   *gosub rate "pie" pie
-#   *set bill bread + ale + pie
-#   *if (bill = 10)
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no maps, tuples, `for each` or `match`. The data becomes
+# separate variables and the three items are written out.
+#
+#   *create bread 2
+#   *create ale 3
+#   *create pie 5
+#   *create bill 0
+#   bread: cheap
+#   ale: fair
+#   pie: expensive
+#   *set bill bread+ale+pie
+#   *if bill = 10
 #     exactly ten
 #   *else
 #     not ten
 #   *ending
-#
-#   *label rate
-#   *params item cost
-#   *if (cost >= 5)
-#     ${item}: expensive
-#   *elseif (cost >= 3)
-#     ${item}: fair
-#   *else
-#     ${item}: cheap
-#   *return
-#
-# What differs from Ley:
-#  - `for each` does not exist. Loops over several things are repeated lines, or a
-#    counter plus `*goto`. Ley's `for each` over a kind of thing has no equivalent at all.
-#  - `match` is `*elseif` chains.

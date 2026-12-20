@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : suggestion S004 and warning T020
+# SHOWS   : S004: `if not poor` reads better as `unless poor`. T020: a scene
+#           tag nobody uses (`scenes("romanse")` when the tag is "romance")
+#           gets a "did you mean" warning.
+# WHY     : typos in tags and names are caught before play.
+# =============================================================================
+poor: bool = false
+
+scene a_tag
+  when false
+  tag "romance"
+  "never"
+  continue
+
+scene s
+  when true
+  if not poor
+    "You are comfortable."
+  "{count(scenes("romanse"))} romance scenes."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no tags and no linter. `*if not(poor)` is the only spelling.
+#
+#   *create poor false
+#   *if not(poor)
+#     You are comfortable.
+#   *ending

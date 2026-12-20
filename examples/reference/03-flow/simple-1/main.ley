@@ -1,0 +1,32 @@
+# =============================================================================
+# ELEMENT : `call` and `return`
+# SHOWS   : `call greet` plays another scene, then comes back to the line
+#           after the call. `return` leaves the called scene early; the line
+#           after it never plays.
+# WHY     : reuse. A greeting, a shop or a fight is written once and called
+#           from as many places as you like.
+# =============================================================================
+scene start
+  when true
+  "Before the call."
+  call greet
+  "After the call."
+  finish_game "Flow"
+
+scene greet
+  "Hello from a called scene."
+  return
+  "This line is never shown."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# `*gosub` and `*return` are exactly this.
+#
+#   Before the call.
+#   *gosub greet
+#   After the call.
+#   *ending
+#   *label greet
+#   Hello from a called scene.
+#   *return

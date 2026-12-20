@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : `fire EVENT at day N` (an exact day)
+# SHOWS   : `at day 5` names an absolute day, using the clock's own name.
+#           `after 2 days` is relative; `at day 5` is the calendar.
+# WHY     : a festival on day 5, an attack on day 10.
+# =============================================================================
+event festival
+
+scene plan
+  once
+  when true
+  priority 5
+  "You hear a festival is planned."
+  fire festival at day 5
+  continue
+
+scene wait
+  when day < 8
+  "Day {day}."
+  continue
+
+scene party
+  on event festival
+  "Day {day}: the festival begins!"
+  continue
+
+scene end
+  priority 10
+  when day >= 8
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no clock or queue; an `*if day = 5` in the loop.
+#
+#   *create day 1
+#   You hear a festival is planned.
+#   *label wait
+#   *set day +1
+#   *if day = 5
+#     Day ${day}: the festival begins!
+#   *if day < 8
+#     *goto wait
+#   *ending

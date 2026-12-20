@@ -1,0 +1,4 @@
+scene farewell
+  when met
+  "{guide} waves goodbye."
+  finish_game "Done"

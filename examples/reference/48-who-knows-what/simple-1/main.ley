@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : `knows` (a set of facts on every character)
+# SHOWS   : every entity instance has a `knows` set with nothing to declare.
+#           `ann.knows gains "the code"` teaches a fact, `loses` forgets it,
+#           and `"the code" in ann.knows` tests it.
+# WHY     : secrets, rumours and "who has seen what" with no variable per fact.
+# =============================================================================
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+
+scene s
+  when true
+  ann.knows gains "the code"
+  "Ann knows it: {"the code" in ann.knows}. Bo knows it: {"the code" in bo.knows}."
+  ann.knows loses "the code"
+  "After forgetting: {"the code" in ann.knows}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no sets. One boolean per person per fact, so n people and m facts
+# need n x m variables.
+#
+#   *create ann_knows_code false
+#   *create bo_knows_code false
+#   *set ann_knows_code true
+#   Ann knows it: ${ann_knows_code}. Bo knows it: ${bo_knows_code}.
+#   *set ann_knows_code false
+#   *ending

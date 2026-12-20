@@ -1,0 +1,7 @@
+--- s (tick 1) ---
+a=2 b=1
+Ann is 30
+low 4, high 9
+Ann: 30
+Bo: 25
+[stop=finished ending='Done' scenes=1]

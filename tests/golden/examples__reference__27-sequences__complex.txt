@@ -6,6 +6,6 @@ The inn is warm. Someone hands you a torch.
 'Not tonight,' says the innkeeper.
   > Go outside
 --- the_fire (tick 3) ---
-The warehouse is burning. You have a torch; you could light more.
+The warehouse is burning. You have 1 torch.
 --- epilogue (tick 4) ---
 [stop=finished ending='Burned' scenes=4]

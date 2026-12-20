@@ -1,0 +1,131 @@
+# ======================================================================
+# FILE: story/prologue.ley  -  ARRIVAL: a `sequence`, typed input, pronouns, hubs with every option keyword.
+# ----------------------------------------------------------------------
+# WHAT THIS FILE SHOWS
+#   `sequence` (scenes that play once, in order), `takes 0 ticks`, `ask`, `choose_pronouns`, `let`,
+#   `first_time ... else`, text variants (`{a|b}`, `cycle:`, `stick:`, `{if ...}` chains, escapes), `hub` with
+#   `if`, `unless`, `needs`, `once`, `hint` and `takes`, `call`, `return`, `after` blocks, delayed `fire`
+#   (`after N days`, `at day N`), `repeat N times`, text helpers, `achieve`, and `todo`.
+#
+# WHY: this is the part of a game that ChoiceScript does well (a linear opening), so it is a fair side-by-side.
+#
+# CHOICESCRIPT, FOR THE WHOLE FILE
+#   A chapter is a file like `prologue.txt` of `*label`s joined by `*goto`. A "sequence" is just the order the lines
+#   appear in. There is no way to say "this scene may only play once"; you write a flag and an `*if` yourself.
+# ======================================================================
+
+# ---- THE SEQUENCE -------------------------------------------------------
+# WHAT: `sequence name` holds scenes that run in order, each once. They are ordinary scenes, so they can have
+#       `when`, `takes`, hubs and anything else. `takes 0 ticks` means the arrival costs no days.
+# CHOICESCRIPT: scenes in a file run top to bottom; `*finish` moves on to the next file in `*scene_list`.
+sequence prologue
+  # --- 1. Typed input and pronouns -------------------------------------
+  # WHAT: `ask(question, samples)` reads a typed line. The samples are what automatic test players type
+  #       (picked with the seeded `player` stream, so tests replay). `choose_pronouns(who)` shows a menu
+  #       (she/her, he/him, they/them, or "Something else", which asks for five forms, plus `/plural` if the
+  #       pronoun takes plural verbs). The result feeds `{you.they}`, `{you.are}`, `{you.s}` below.
+  # CHOICESCRIPT: `*input_text name` reads text. Pronouns need a hand-made menu, and every pronoun and verb in
+  #       the game is `@{gender he|she|they}` or an `*if` around it; custom pronouns are not practical.
+  scene the_crossing
+    when true
+    takes 0 ticks
+    you.name = ask("What name does the Lighthouse Board have for you?", ["Mara", "Odd", "Ines", "Jo"])
+    choose_pronouns(you)
+    "The ferry from Sallow Reach is a bucket with ambitions. By the time it bumps the jetty at Tideglass Rock, you have decided never to eat breakfast again."
+    "The boatman reads your papers aloud. \"{you.name}. Relief keeper.\" He says it like a diagnosis. {you.They} {you.are} the new keeper of the light, and {you.they} {you.have} a letter to prove it."
+
+  # --- 2. A hub with every option keyword -------------------------------
+  # WHAT: a hub option is `"text" [if C | unless C] [needs C] [once]`.
+  #       `if` hides the option, `unless` hides it the other way round, `needs` shows it LOCKED (so the player
+  #       sees what they are missing), `once` hides it for good after it is picked. `hint "..."` is flavour
+  #       shown under the option. `takes N unit` on an option costs time. An option that does not `return`
+  #       or `continue` leaves you in the hub.
+  # CHOICESCRIPT: `*choice` with `*hide_reuse #text` (once), `*if (cond) #text` (hide),
+  #       `*selectable_if (cond) #text` (lock). `unless` becomes `*if (not(cond))`. There is no `hint`: the
+  #       usual trick is to put the hint in the option text. `*goto` back to the label makes the "hub" loop.
+  scene the_jetty
+    takes 0 ticks
+    first_time
+      "You stand on the quay at dawn. {port.clerk.name} waves a ledger at you from a doorway too small for it."
+    else
+      "The jetty again."
+    "Fog sits on the water like {cycle:wool|milk|breath}. A gull calls {stick:twice|once}."
+    "{if coin > 40: You are rich.|else if coin > 20: You have just enough for the toll.|You are nearly broke.}"
+    hub
+      "Pay the toll ({fare} coin, rounded up)" if coin >= 3
+        hint "Everyone pays, even keepers."
+        coin -= 3
+        visited gains "toll booth"
+        "{port.clerk.name} stamps your papers. For your {cargo_weight()} bundles he charges {port.toll(cargo_weight())} coin."
+        coin -= port.toll(cargo_weight())
+        return
+      "Haggle" if coin >= 1 needs luck >= 2
+        hint "{odds(luck, 10)} to shave a coin. Costs no time."
+        takes 0 ticks
+        call haggle
+        return
+      "Tip the boatman" unless coin < 10
+        hint "He will remember it."
+        coin -= 1
+        warm(you, bo, 10)
+        "He tips his cap with two fingers."
+        return
+      "Count your coins" once
+        "You count: {coin} coin, {food} days of food, and a letter. The letter is the heavy one."
+      "Open the toll-booth strongbox" needs "brass key" in bag
+        "The key does not fit. Whoever owns the strongbox is not the old keeper."
+
+  # --- 3. Local values with `let`, plurals and articles -----------------
+  # WHAT: `let x = ...` makes a value that lives only inside this scene. `plural`, `article`, `the`, `words`,
+  #       `ordinal`, `join_and`, `join_or`, `capitalize` are text helpers that get the grammar right.
+  # CHOICESCRIPT: `*temp x 0` then `*set x ...` (must be declared first in the scene). Grammar helpers do not
+  #       exist; `@{n = 1 bundle|bundles}` is typed by hand wherever a count appears.
+  scene the_keys
+    takes 0 ticks
+    let n = length(guests)
+    let heavy = max(p.weight for p in cargo)
+    "{capitalize(words(n))} {plural(n, "guest")} {plural(n, "is", "are")} already on the rock: {join_and(guests)}. Ann, the assistant keeper, hands you {article("iron key")} the size of a trowel."
+    "\"Heaviest thing you brought is {heavy} {plural(heavy, "stone")} of {the("oil")},\" she says. \"{capitalize(ordinal(1))} lesson: the lamp does not care how you feel.\""
+    hub
+      "Take the brass key from the hook" once
+        bag gains "brass key"
+        "It is warm, as though someone had just let go of it."
+      "Ask Ann about the old keeper"
+        hint "She knows more than she says."
+        ann.knows gains "the old keeper left in a hurry"
+        "Ann looks at the sea for a while. \"He left in a hurry,\" she says. \"Which is not like him.\""
+      "Climb to the lamp room" needs "brass key" in bag
+        "The stairs spiral upward, 112 of them. You count 111 and lose faith."
+        return
+
+  # --- 4. Delayed things, loops and an achievement ---------------------
+  # WHAT: `after 2 days` with an indented block runs the block later. `fire x after 3 days` and
+  #       `fire x at day 6` queue an event for a relative or an exact day. `repeat N times` loops. `achieve` unlocks.
+  # CHOICESCRIPT: no timers. You would store `*create supply_day 6` and test it in every scene.
+  scene first_light
+    takes 0 ticks
+    "At the top the great lens waits under a sheet, like a ghost with good posture."
+    repeat 3 times
+      "You wind the clockwork."
+    "The {words(winds(3))}th turn is the stiff one, and then the lens begins to sweep."
+    "Light spills from the lamp across the water. {sea_view}"
+    "{gull_cry}"
+    achieve("first_light")
+    started = true
+    logbook.push(Entry(on_day=day, note="lit the lamp"))
+    chores.push("polish the lens", 3)
+    todo "write the old keeper's last log page (who took it?)"
+    after 2 days
+      food += 2
+      "(A fisherman rows past and throws you a loaf. Food {food}.)"
+    fire inspection after 3 days
+    fire supply_boat at day 6
+
+# A scene with no `when` is only reachable with `call`. Menu options use these.
+scene haggle
+  if check(luck, 10)
+    "The boatman sighs and drops the price. You keep a coin."
+    coin += 1
+  else
+    "He will not move."
+  coin += 10% of coin

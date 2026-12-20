@@ -1,0 +1,19 @@
+# ley.toml: project settings
+
+[project]
+name = "settings"
+seed = 7                  # same seed, same game
+# allow_force = true      # uncomment to allow `force next` (see 03-flow)
+
+[time]
+tick = "turn"             # the clock is called `turn`
+units = { round = 3 }     # `every round`, `elapsed("round")`
+start = 1                 # the clock starts at 1 (the default)
+
+[limits]                  # safety nets (the values shown are the defaults)
+loop_rounds = 100000      # `repeat` and `while` rounds
+hub_rounds = 500          # times one hub can repeat
+settle_rounds = 100       # `whenever` chains
+call_depth = 200          # `call` inside `call`
+scenes = 2000             # scenes one game may play
+output_chars = 5000000    # characters of output

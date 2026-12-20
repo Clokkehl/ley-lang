@@ -1,0 +1,4 @@
+--- road (tick 1) ---
+  > Take the high road
+You meet a hawk.
+[stop=finished ending='High' scenes=1]

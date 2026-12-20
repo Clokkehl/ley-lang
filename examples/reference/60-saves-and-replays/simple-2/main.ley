@@ -1,0 +1,32 @@
+# =============================================================================
+# ELEMENT : replaying with `--seed` and `--choices`
+# SHOWS   : a run is fixed by its seed and its choices (numbers, 1 for the
+#           first option). Replay any playthrough:
+#             python3 proto/ley.py run PROJECT --seed 5 --choices 2,1
+#           The tester prints exactly such a line for every failure or goal.
+# WHY     : a bug report is one line.
+# =============================================================================
+scene road
+  when true
+  hub
+    "Take the high road"
+      "You meet a hawk."
+      finish_game "High"
+    "Take the low road"
+      "You meet a fox."
+      finish_game "Low"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no seed and no replay line. The nearest is the browser's saved
+# state, and `randomtest` can be given `seed=N` to repeat a run of random
+# paths.
+#
+#   *choice
+#     #Take the high road
+#       You meet a hawk.
+#       *ending
+#     #Take the low road
+#       You meet a fox.
+#       *ending

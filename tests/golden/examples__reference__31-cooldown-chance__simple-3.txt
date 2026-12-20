@@ -1,0 +1,13 @@
+--- wait (day 1) ---
+--- wait (day 2) ---
+--- wait (day 3) ---
+--- wait (day 4) ---
+--- wait (day 5) ---
+--- wait (day 6) ---
+--- wait (day 7) ---
+--- wait (day 8) ---
+--- wait (day 9) ---
+--- wait (day 10) ---
+--- end (day 11) ---
+Day 11: gold 8, rumours 9.
+[stop=finished ending='Done' scenes=11]

@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+You carry a sword, an hourglass, a map and a unicorn horn.
+The end / SHOUT / quiet
+[stop=finished ending='Done' scenes=1]

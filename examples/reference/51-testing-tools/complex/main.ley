@@ -1,16 +1,49 @@
-# `ley words` counts narration, choices, hints and every alternative of `{a|b}` and `{if ...}` text;
-# each `{interpolation}` counts as one word.
-# `ley test PROJECT --every-option` also prints any playthrough that ended in an error, with the choices to replay it.
+# =============================================================================
+# ELEMENT : testing tools combined: a story with a dead option, a long scene,
+#           an error and an unreachable scene
+# SHOWS   : `ley words` for length, `--every-option` for dead options,
+#           `--goal` for reachability, `--runs` for balance. This game is
+#           small, but each tool has something to report about it.
+# WHY     : the author's QA toolbox on one page.
+# =============================================================================
+bag: list[text] = []
+
 scene reading
   when true
   once
   "One two {three|four five} six {1 + 1}."
   hub
-    "A choice of four words"
-      hint "and a hint"
-      finish_game "Done"
+    "Take the map" once
+      bag gains "map"
+      "A fine map."
+    "Open the vault" needs "key" in bag
+      "It opens!"
+      finish_game "Opened"
+    "Follow the map" needs "map" in bag
+      finish_game "Mapped"
+    "Give up"
+      finish_game "Looked"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   (no equivalent: see the simple example)
+scene nobody_comes
+  when false
+  "You never get here."
+  finish_game "Nobody"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `quicktest`, `randomtest` and a word counter exist (see the simple
+# examples) but they do not report dead options, per-ending frequency or
+# reachability of a named goal.
+#
+#   *create has_map false
+#   *label reading
+#   *choice
+#     *hide_reuse #Take the map
+#       *set has_map true
+#       A fine map.
+#       *goto reading
+#     *selectable_if (has_map) #Follow the map
+#       *ending
+#     #Give up
+#       *ending

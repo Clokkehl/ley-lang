@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : `fn` with `return`
+# SHOWS   : a function takes values and gives one back.
+# WHY     : maths or text you use in many places, written once.
+# =============================================================================
+fn double_it(n)
+  return n * 2
+
+scene s
+  when true
+  "{double_it(21)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `*gosub` cannot return a value. The answer goes into a global.
+#
+#   *create result 0
+#   *gosub double_it 21
+#   ${result}
+#   *ending
+#   *label double_it
+#   *params n
+#   *set result n*2
+#   *return

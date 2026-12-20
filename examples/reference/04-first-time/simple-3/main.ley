@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `first_time` inside a called scene
+# SHOWS   : the spot belongs to the scene's text, not to a call. Calling
+#           `knock` three times gives the long text once, then the short one.
+# WHY     : a reusable scene (a door, a greeting) can explain itself the first
+#           time only.
+# =============================================================================
+scene start
+  when true
+  call knock
+  call knock
+  call knock
+  finish_game "Inside"
+
+scene knock
+  first_time
+    "You knock, and a small voice asks who is there."
+  else
+    "Knock."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no built-in once-only block; a flag per spot.
+#
+#   *create knocked false
+#   *gosub knock
+#   *gosub knock
+#   *gosub knock
+#   *ending
+#   *label knock
+#   *if knocked
+#     Knock.
+#   *else
+#     You knock, and a small voice asks who is there.
+#     *set knocked true
+#   *return

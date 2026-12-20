@@ -1,0 +1,5 @@
+--- morning (tick 1) ---
+Ann eats.
+Ann naps.
+Ann naps.
+[stop=finished ending='Done' scenes=1]

@@ -1,41 +1,62 @@
+# =============================================================================
+# ELEMENT : `first_time` combined with a hub, a counter, `once` and `when`
+# SHOWS   : a cave you visit by choosing "Go in". The first visit explains
+#           itself; later visits are short. `first_time` (part of a scene)
+#           differs from `once` (the whole scene): see `daylight`.
+# WHY     : a story that remembers what the player has already seen.
+# =============================================================================
 visits: int = 0
 
 scene cave
   when visits < 3
-  first_time                        # this exact spot runs once per scene
-    "Your first time in the cave. It is dark."
-  else
-    "You know this cave now."
-  visits += 1
-  first_time                        # a second, separate spot: also runs once
-    "(Something drips, somewhere.)"
-  continue
+  priority 2
+  hub
+    "Go in" if visits < 2
+      first_time
+        "Your first time in the cave. It is dark."
+      else
+        "You know this cave now."
+      visits += 1
+      first_time
+        "(Something drips, somewhere.)"
+    "Turn back"
+      visits = 3
+      continue
 
 scene daylight
   when visits >= 3
+  once                        # the WHOLE scene plays only one time
   "Daylight."
   finish_game "Out"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create visits 0   *create seen_cave false   *create seen_drip false
-#   *label cave
-#   *if (visits < 3)
-#     *if (seen_cave)
-#       You know this cave now.
-#     *else
-#       Your first time in the cave. It is dark.
-#       *set seen_cave true
-#     *set visits +1
-#     *if (not(seen_drip))
-#       (Something drips, somewhere.)
-#       *set seen_drip true
-#     *goto cave
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `first_time`, no `once`, no scene `when`. Every once-only spot
+# is a flag created in startup.txt and set by hand.
+#
+#   ---- startup.txt ----
+#   *create visits 0
+#   *create seen_cave false
+#   *create seen_drip false
+#   ---- cave.txt ----
+#   *label hub
+#   *if visits >= 2
+#     *goto daylight
+#   *choice
+#     #Go in
+#       *if seen_cave
+#         You know this cave now.
+#       *else
+#         Your first time in the cave. It is dark.
+#         *set seen_cave true
+#       *set visits +1
+#       *if not(seen_drip)
+#         (Something drips, somewhere.)
+#         *set seen_drip true
+#       *goto hub
+#     #Turn back
+#       *goto daylight
+#   *label daylight
 #   Daylight.
 #   *ending
-#
-# What differs from Ley:
-#  - Every 'only once' spot needs its own named flag, created in `startup.txt`. Ley keeps the
-#    hidden flag for you (and saves it).

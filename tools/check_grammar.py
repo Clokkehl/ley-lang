@@ -216,6 +216,12 @@ class Parser:
             self.fail(f"`{v}` is a reserved word and cannot be used as a name")
         return self.next()[1]
 
+    def scene_ref(self):
+        self.ident()
+        while self.is_op("."):
+            self.next()
+            self.ident()
+
     def newline(self):
         self.expect_kind("NEWLINE")
 
@@ -664,7 +670,7 @@ class Parser:
         self.check_not_used_as_name()
         if v in ("call", "fire"):
             self.next()
-            self.ident()
+            self.scene_ref()
             if self.is_op("("):
                 self.args()
             if v == "fire" and self.is_kw("after"):
@@ -725,7 +731,7 @@ class Parser:
         if v == "force":
             self.next()
             self.expect_kw("next")
-            self.ident()
+            self.scene_ref()
             if self.is_op("("):
                 self.args()
             return self.newline()
@@ -838,28 +844,51 @@ class Parser:
         if self.kind() == "DEDENT":
             self.fail("a hub needs at least one option")
         while self.kind() != "DEDENT":
-            if self.kind() != "TEXT":
-                self.fail(f"a hub option starts with quoted text, found {self.describe()}")
+            if self.is_kw("for"):
+                self.next()
+                self.expect_kw("each")
+                self.ident()
+                while self.is_op(","):
+                    self.next()
+                    self.ident()
+                self.expect_kw("in")
+                self.expr()
+                if self.is_kw("where"):
+                    self.next()
+                    self.expr()
+                self.newline()
+                self.expect_kind("INDENT")
+                if self.kind() == "DEDENT":
+                    self.fail("`for each` in a hub needs at least one option under it")
+                while self.kind() != "DEDENT":
+                    self.hub_option()
+                self.next()
+            else:
+                self.hub_option()
+        self.next()
+
+    def hub_option(self):
+        if self.kind() != "TEXT":
+            self.fail(f"a hub option starts with quoted text or `for each`, found {self.describe()}")
+        self.text(self.val())
+        self.next()
+        if self.is_kw("if") or self.is_kw("unless"):
+            self.next()
+            self.expr()
+        if self.is_kw("needs"):
+            self.next()
+            self.expr()
+        if self.is_kw("once"):
+            self.next()
+        self.newline()
+        self.expect_kind("INDENT")
+        if self.is_kw("hint") and self.kind(1) == "TEXT":     # optional flavour line
+            self.next()
             self.text(self.val())
             self.next()
-            if self.is_kw("if") or self.is_kw("unless"):
-                self.next()
-                self.expr()
-            if self.is_kw("needs"):
-                self.next()
-                self.expr()
-            if self.is_kw("once"):
-                self.next()
             self.newline()
-            self.expect_kind("INDENT")
-            if self.is_kw("hint") and self.kind(1) == "TEXT":     # optional flavour line
-                self.next()
-                self.text(self.val())
-                self.next()
-                self.newline()
-            while self.kind() != "DEDENT":
-                self.stmt()
-            self.next()
+        while self.kind() != "DEDENT":
+            self.stmt()
         self.next()
 
     # expressions
@@ -1219,6 +1248,8 @@ GOOD = {
 "grammar weights": 'grammar g\n  start = "a" 70% | "b"\n',
 "let local": 'scene s\n  let x = 3\n  x += 1\n',
 "hub needs once": 'scene s\n  hub\n    "Open" if x > 1 needs "key" in bag once\n      return\n    "Leave"\n      return\n',
+"hub for each": 'scene s\n  hub\n    for each d in District where d.open\n      "{d.name}" if d.wealth > 1 needs d.wealth > 3 once\n        you.district = d\n        return\n    "Leave"\n      return\n',
+"player declaration": 'entity Hero\n  name: text\n\nplayer Hero\n  name = "You"\n',
 "hub hint": 'scene s\n  hub\n    "Rest"\n      hint "A cold bed, but a bed."\n      takes 1 days\n    "Leave"\n      return\n',
 "whenever rule": 'rule dies\n  whenever p.hp <= 0, for each p in Npc\n    fire died(p)\n',
 "whenever scene": 'scene s\n  whenever gold <= 0\n  priority 5\n  "broke"\n  continue\nscene t(who)\n  on event died\n  "x"\n  continue\n',
@@ -1270,6 +1301,7 @@ BAD = {
 "stray close brace": ('scene s\n  "oops }"\n', "no matching"),
 "empty hub": ('scene s\n  hub\n  "x"\n', "expected"),
 "hub non-text": ('scene s\n  hub\n    gold\n', "quoted text"),
+"hub for each empty": ('scene s\n  hub\n    for each d in District\n    "x"\n', "indent"),
 "requires outside trait": ('entity E\n  requires x: int\n', "only be used inside a trait"),
 "rule without trigger": ('rule r\n  priority 1\n  "x"\n', "needs `every"),
 "force without next": ('scene s\n  force x\n', "expected `next`"),

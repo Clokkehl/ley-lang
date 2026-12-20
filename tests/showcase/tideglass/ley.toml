@@ -1,0 +1,38 @@
+# ley.toml: the project settings for "The Keeper of Tideglass".
+#
+# WHAT THIS SHOWS
+#   [project]       name, the default seed, and `allow_force` (without it, `force next` is an error).
+#   [time]          the clock is called `day`; a `week` is 7 days. This is why the story can write `every week`,
+#                   `after 2 days`, `takes 1 days`, `elapsed("week")` and just `day`.
+#   [checks]        which dice model `check(skill, difficulty)` uses: "linear" (default) or "d20".
+#   [limits]        safety limits (every one ends in an error that names the setting, never a hang).
+#   [achievements]  the list of unlockable achievements. `achieve("name")` in the story unlocks one.
+#
+# CHOICESCRIPT
+#   ChoiceScript keeps this in startup.txt (title, author, *create variables, *scene_list) and in
+#   `*achievement` lines. It has no clock, no dice model and no safety limits, so there is nothing to compare for
+#   those. Each achievement there is declared like this, and unlocked with `*achieve first_light`:
+#       *achievement first_light visible 10 "First Light" "You lit the lamp." "Your first night on the rock."
+
+[project]
+name = "tideglass"
+seed = 7
+allow_force = true
+
+[time]
+tick = "day"
+units = { week = 7 }
+
+[checks]
+model = "d20"
+
+[limits]
+hub_rounds = 300
+
+[achievements]
+first_light = "Light the lamp on your first night"
+gossip = "Pass a secret to someone who did not know it"
+good_catch = "Win at dice against Rin"
+bookworm = "Read every chapter of the old almanac"
+all_hands = "Bring every boat home before the storm"
+bargain = "Strike a deal with Mr Pell"

@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Ann waves. She smiles at you, and you wave back at her.
+Bob nods. He has a hat; it is his hat.
+[stop=finished ending='Done' scenes=1]

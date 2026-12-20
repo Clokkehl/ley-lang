@@ -1,46 +1,50 @@
+# =============================================================================
+# ELEMENT : text combined: values, expressions, variants, conditionals,
+#           map lookups and escapes
+# SHOWS   : a hub where each visit changes the lamp, the bird and the mood
+#           line. Quotes inside braces work as in Python f-strings.
+# WHY     : living scene text, with no extra variables or scenes.
+# =============================================================================
 mood: int = 3
-names: map[text, int] = {"apple": 4}
+prices: map[text, int] = {"apple": 4}
+looks = 0
 
 scene s
   when true
   hub
-    "Look around"
-      "The lamp {cycle:flickers|dims|goes out}."          # takes turns, in order
-      "A bird sings {stick:loudly|softly}."               # picks once, then sticks to it
-      "{if mood > 5: Cheerful.|else if mood > 2: Fine.|Gloomy.}"   # chains with else
-      "Quotes inside braces work: {names["apple"]} apples."
-      "Escapes: \{not code\} and \"quoted\"."
+    "Look around" if looks < 3
+      looks += 1
+      "The lamp {cycle:flickers|dims|goes out}."
+      "A bird sings {stick:loudly|softly}."
+      "{if mood > 5:Cheerful.|else if mood > 2:Fine.|Gloomy.}"
+      "Quotes inside braces work: {prices["apple"]} gold an apple."
+      "Escapes: \{not code\} and \"quoted\". Time of day: {dawn|noon|dusk}."
       mood += 1
     "Leave"
       finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create mood 3  *create lamp 0  *create bird 0  *create apples 4
-#   *label look
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no random or cycling variants, no map lookups, no expressions
+# in `${ }`. Workaround: counters, `*rand`, and `@{ }` on a variable.
+#
+#   *create mood 3
+#   *create looks 0
+#   *create apple_price 4
+#   *create bird 0
+#   *rand bird 1 2
+#   *label menu
 #   *choice
-#     #Look around
-#       *set lamp (lamp modulo 3) + 1
-#       The lamp @{lamp flickers|dims|goes out}.
-#       *if (bird = 0)
-#         *rand bird 1 2
-#       A bird sings @{bird loudly|softly}.
-#       *if (mood > 5)
-#         Cheerful.
-#       *elseif (mood > 2)
-#         Fine.
-#       *else
-#         Gloomy.
-#       There are ${apples} apples.
-#       *set mood +1
-#       *goto look
+#     *if looks < 3
+#       #Look around
+#         *set looks +1
+#         The lamp @{(looks=1) flickers|@{(looks=2) dims|goes out}}.
+#         A bird sings @{(bird=1) loudly|softly}.
+#         @{(mood > 5) Cheerful.|@{(mood > 2) Fine.|Gloomy.}}
+#         ${apple_price} gold an apple.
+#         Escapes: {not code} and "quoted".
+#         *set mood +1
+#         *goto menu
 #     #Leave
 #       *ending
-#
-# What differs from Ley:
-#  - Random words need a `*rand` into a number first. `{cycle:...}` is a counter you
-#    update by hand; `{stick:...}` is a number you set once.
-#  - Conditional text chains are `*if/*elseif/*else` blocks, not inline.
-#  - No map lookups or expressions inside text: you copy the value into a variable first.

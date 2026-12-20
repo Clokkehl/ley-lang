@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : text and maths combined: a name checker and a receipt
+# SHOWS   : the typed name is trimmed and capitalised (its words one by one),
+#           the price is computed with rounding and clamped, and the line is
+#           formatted by joining pieces. `ask` supplies the name for tests.
+# WHY     : the daily plumbing of any game that shows names and money.
+# =============================================================================
+name: text = ""
+total: double = 0.0
+
+scene shop
+  when true
+  once
+  name = trim(ask("Your name?", ["  mara  ", "odd jon"]))
+  let words_in = split(lower(name), " ")
+  let pretty = join([capitalize(w) for w in words_in], " ")
+  "Welcome, {pretty} ({length(name)} letters)."
+  total = 3 * 4.5 + sqrt(16)
+  total = clamp(round(total * 1.2), 0, 100)
+  "Total with tax: {total}. Code: {replace(upper(pretty), " ", "-")}-{length(name)}."
+  finish_game "Paid"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `trim`, `split`, `lower`, `replace` or list comprehensions. The
+# maths itself is close: `round()` and `*set` arithmetic.
+#
+#   *create name ""
+#   *create total 0
+#   What is your name?
+#   *input_text name
+#   Welcome, $!{name}.
+#   *set total round((3*4.5+4)*1.2)
+#   Total with tax: ${total}.
+#   *ending

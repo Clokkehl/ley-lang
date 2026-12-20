@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : text and `{ }` interpolation
+# SHOWS   : a line in quotes is shown to the player. `{...}` inside it inserts
+#           a value or any expression. Numbers print plainly (no `.0`).
+#           `\{`, `\}`, `\|`, `\"` and `\\` write those characters themselves;
+#           `\n` starts a new line.
+# WHY     : story text with live values in it: names, gold, days.
+# =============================================================================
+name: text = "Ann"
+gold: int = 7
+
+scene s
+  when true
+  "Hello, {name}. You have {gold} gold, or {gold * 2} next week."
+  "Half of it is {gold / 2}. Is that a lot? {gold > 5}"
+  "Braces: \{not code\}. A quote: \"hi\". A bar \| and a slash \\.\nA new line starts here."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `${ }` inserts one variable only, never an expression such as `{gold * 2}` or `{gold > 5}`; the sum goes into a variable first.
+# `${var}` inserts a variable. It cannot hold a sum: do the maths in a
+# `*set` first. (`{gold > 5}` has no equal: print it with an `*if`.)
+#
+#   *create name "Ann"
+#   *create gold 7
+#   *create double_gold 0
+#   *create half 0
+#   *set double_gold gold*2
+#   *set half gold/2
+#   Hello, ${name}. You have ${gold} gold, or ${double_gold} next week.
+#   Half of it is ${half}.
+#   Braces: {not code}. A quote: "hi". A bar | and a slash \.
+#   A new line starts here.
+#   *ending

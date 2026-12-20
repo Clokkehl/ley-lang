@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : `player Kind`: the player character
+# SHOWS   : name, pronouns, stats and inventory in one place, used by a check.
+#           `ley run PROJECT --sheet` prints the sheet after the game, and typing
+#           `stats` at the play prompt shows it without losing your place.
+# WHY     : the character sheet Twine and ChoiceScript games need,
+#           without any extra bookkeeping.
+# =============================================================================
+entity Hero
+  name: text
+  pronouns: text = "they/them"
+  strength: int[0..10] = 3
+  luck: int[0..10] = 5
+  skills: map[text, int] = {"lockpick": 2}
+  inventory: set[text] = set()
+
+player Hero
+  name = "You"
+
+scene start
+  when true
+  once
+  player.name = ask("What is your name?", ["Mara", "Odd"])
+  choose_pronouns()
+  player.inventory gains "lamp"
+  if "lamp" in player.inventory and check(player.luck, 3)
+    "{player.name} finds the way by lamplight."
+  else
+    "{player.name} stumbles in the dark."
+  "{sheet()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript keeps stats as separate global variables (*create strength 3) and prints them with *stat_chart.
+# There is no player object, so inventory is a set of booleans like have_lamp.
+#
+# *create strength 3
+# *create luck 5
+# *create have_lamp false
+# *stat_chart
+#   percent strength
+#   percent luck
+#   text have_lamp "Lamp"

@@ -1,40 +1,67 @@
-# Wants can come from traits too, so every character with the trait gets the behaviour.
-# `scores(who)` shows every want with its score, `best_action(who)` names the winner without doing it.
-trait Greedy
-  fn want_steal()
-    return 5
-  fn do_steal()
-    "{name} pockets something."
+# =============================================================================
+# ELEMENT : goals combined with a daily rule, traits and a scene
+# SHOWS   : a rule lets every villager act once a day. Hunger rises, so the
+#           baker bakes when hungry, the guard patrols when rested, and the
+#           game ends when the baker has eaten three times.
+# WHY     : a living village from a handful of small wants.
+# =============================================================================
+trait Hungry
+  hunger: int = 0
+  meals: int = 0
+  every day
+    hunger += 2
+  fn want_eat()
+    return hunger - 3
+  fn do_eat()
+    hunger = 0
+    meals += 1
+    "{name} eats (meal {meals})."
 
-entity Npc has Greedy
+entity Villager has Hungry
   name: text
-  mood: int = 50
-  fn want_sulk()
-    return 50 - mood
-  fn do_sulk()
-    mood += 20
-    "{name} sulks."
+  fn want_idle()
+    return 1
+  fn do_idle()
+    "{name} potters about."
 
-Npc ann
-  name = "Ann"
-  mood = 10
+Villager baker
+  name = "The baker"
+Villager guard
+  name = "The guard"
+  hunger = -2
 
-Npc bo
-  name = "Bo"
+rule routine
+  every day, for each v in Villager
+    act(v)
 
-scene morning
-  when true
-  once
-  "Ann: {scores(ann)}, best {best_action(ann)}"
-  "Bo: {scores(bo)}, best {best_action(bo)}"
-  for each n in Npc
-    "{n.name} did: {act(n)}"
-  for each n in Npc
-    "{n.name} did: {act(n)}"
-  finish_game "Done"
+scene wait
+  when baker.meals < 3
+  "-- Day {day} --"
+  continue
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   Not practical: each character needs its own *if ladder comparing the numbers, repeated everywhere
-#   a character acts.
+scene end
+  when baker.meals >= 3
+  finish_game "Well fed"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no rule, trait or goal scoring. The loop has the decision written
+# for each person.
+#
+#   *create baker_hunger 0
+#   *create baker_meals 0
+#   *create day 1
+#   *label day
+#   -- Day ${day} --
+#   *set baker_hunger +2
+#   *if baker_hunger > 3
+#     The baker eats.
+#     *set baker_hunger 0
+#     *set baker_meals +1
+#   *else
+#     The baker potters about.
+#   *set day +1
+#   *if baker_meals < 3
+#     *goto day
+#   *ending

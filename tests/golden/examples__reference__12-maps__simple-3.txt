@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+floor 2: [bedroom, attic]; floor 1 has 2 rooms
+at (2, 1): tree; at (5, 5): nothing
+{fox: 2, owl: 1}
+[stop=finished ending='Done' scenes=1]

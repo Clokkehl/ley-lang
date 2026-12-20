@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : percentages on map entries, fields and rounding
+# SHOWS   : `stores["grain"] -= 10%` works on map entries and entity fields
+#           too. An `int` is rounded to the nearest whole number (halves away
+#           from zero): 189.0 stays 189, 4.5 becomes 5.
+# WHY     : one rounding rule everywhere, so results are predictable.
+# =============================================================================
+stores: map[text, int] = {"grain": 210, "salt": 9}
+
+entity Hero
+  hp: int = 9
+
+Hero ann
+
+scene s
+  when true
+  stores["grain"] -= 10%
+  stores["salt"] -= 50%
+  ann.hp -= 50%
+  "grain {stores["grain"]}, salt {stores["salt"]}, hp {ann.hp}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no maps or entities, and a different rounding rule (`round` is a
+# function you call; ChoiceScript prints decimals as they are otherwise).
+#
+#   *create grain 210
+#   *create salt 9
+#   *create hp 9
+#   *set grain round(grain*0.9)
+#   *set salt round(salt*0.5)
+#   *set hp round(hp*0.5)
+#   grain ${grain}, salt ${salt}, hp ${hp}
+#   *ending

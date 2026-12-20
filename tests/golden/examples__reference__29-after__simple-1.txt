@@ -1,0 +1,10 @@
+--- sow (day 1) ---
+You plant the seeds.
+--- wait (day 2) ---
+Day 2: still waiting.
+--- wait (day 3) ---
+Day 3: still waiting.
+--- reap (day 4) [triggered] ---
+Day 4: the harvest comes in. Gold 10.
+--- end (day 4) ---
+[stop=finished ending='Done' scenes=5]

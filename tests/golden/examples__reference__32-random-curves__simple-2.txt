@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+A height: 172 cm
+Raids this week: 4
+Days until the next visitor: 12
+[stop=finished ending='Done' scenes=1]

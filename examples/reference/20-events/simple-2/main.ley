@@ -1,0 +1,58 @@
+# =============================================================================
+# ELEMENT : events with details (and optional types)
+# SHOWS   : `event hit(who: Npc, amount: int)` carries values. `fire hit(ann,
+#           2)` sends them and `on event hit(who, amount)` names what it wants.
+#           An event can fire another event.
+# WHY     : "someone was hurt" with the who and how much, to any rule listening.
+# =============================================================================
+event hit(who: Npc, amount: int)
+event fainted(who: Npc)
+
+entity Npc
+  name: text
+  hp: int = 5
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+
+rule take_damage
+  on event hit(who, amount)
+    who.hp -= amount
+    "{who.name} takes {amount}."
+    if who.hp <= 0
+      fire fainted(who)
+
+rule notice
+  on event fainted(who)
+    "(everyone looks at {who.name})"
+
+scene fight
+  when true
+  once
+  fire hit(ann, 2)
+  fire hit(bo, 9)
+  continue
+
+scene over
+  when true
+  priority -1
+  "Ann {ann.hp}, Bo {bo.hp}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no events. A `*gosub` with parameters is the nearest thing, but the
+# caller must know the callee.
+#
+#   *create ann_hp 5
+#   *create bo_hp 5
+#   *gosub hit "Ann" 2
+#   *gosub hit "Bo" 9
+#   *ending
+#   *label hit
+#   *params who amount
+#   ${who} takes ${amount}.
+#   *return

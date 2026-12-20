@@ -1,0 +1,7 @@
+--- walk (tick 1) ---
+You trudge on. Hunger 3.
+--- walk (tick 2) ---
+You trudge on. Hunger 4.
+--- starving (tick 2) [triggered] ---
+You are starving.
+[stop=finished ending='Starved' scenes=3]

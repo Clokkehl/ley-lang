@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : enums as entity fields and map keys
+# SHOWS   : a field typed with an enum, an enum value as a map key, and the
+#           enum's value in text.
+# WHY     : moods, factions and states that belong to things.
+# =============================================================================
+enum Mood = calm | angry | afraid
+enum Faction = guild | crown
+
+entity Guard
+  name: text
+  mood: Mood = calm
+
+Guard ann
+  name = "Ann"
+
+standing: map[Faction, int] = {guild: 10, crown: -5}
+
+scene s
+  when true
+  "{ann.name} is {ann.mood}."
+  ann.mood = angry
+  standing[crown] -= 10
+  "{ann.name} is {ann.mood}; the crown thinks {standing[crown]}, the guild {standing[guild]}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no enums, entities or maps.
+#
+#   *create ann_mood "calm"
+#   *create crown_standing -5
+#   *set ann_mood "angry"
+#   *set crown_standing -10
+#   Ann is ${ann_mood}.
+#   *ending

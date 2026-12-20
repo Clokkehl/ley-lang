@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : `ley words PROJECT`
+# SHOWS   : counts the words a player can read, per scene: narration, choices,
+#           hints and every alternative of `{a|b}` and `{if ...}` text; each
+#           `{interpolation}` counts as one word.
+#             python3 proto/ley.py words examples/reference/51-testing-tools/simple-2
+# WHY     : plan a translation, check length, find a scene that is too long.
+# =============================================================================
+scene reading
+  when true
+  once
+  "One two {three|four five} six {1 + 1}."
+  hub
+    "A choice of four words"
+      hint "and a hint"
+      finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript's `wordcount` tool (a node script in the engine
+# folder) counts words per scene file too. It cannot count the variants, since
+# ChoiceScript has no inline variants; the two are close but not the same.
+#
+#   One two three six 2.
+#   *choice
+#     #A choice of four words
+#       *ending

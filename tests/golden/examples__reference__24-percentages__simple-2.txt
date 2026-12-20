@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+hp 60  tax 26.25  p 0.2  20  remainder 1
+always
+[stop=finished ending='Done' scenes=1]

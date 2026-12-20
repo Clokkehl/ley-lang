@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : `choose(items, "question")`
+# SHOWS   : a list of plain text works too, and you get the text back.
+# WHY     : quick menus of words.
+# =============================================================================
+
+scene colour
+  when true
+  once
+  let c = choose(["red", "green", "blue"], "Pick a colour:")
+  finish_game "You like {c}."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript has *choice, but the options are written by hand, and the answer is only a label you invent.
+#
+# *choice
+#   #red
+#     *set c "red"
+#   #green
+#     *set c "green"

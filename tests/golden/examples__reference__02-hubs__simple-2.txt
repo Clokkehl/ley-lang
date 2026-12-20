@@ -1,0 +1,8 @@
+--- market (tick 1) ---
+The market is loud. You have 5 gold.
+  > Buy bread (2 gold)
+You eat. 3 gold left.
+  > Find a key
+You find a key in the straw.
+  > Leave
+[stop=finished ending='Left the market' scenes=1]

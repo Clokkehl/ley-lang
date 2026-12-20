@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+Depth reached: 8.
+[stop=finished ending='Done' scenes=1]

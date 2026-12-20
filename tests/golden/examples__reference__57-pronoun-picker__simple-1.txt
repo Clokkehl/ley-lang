@@ -1,0 +1,5 @@
+--- start (tick 1) ---
+Which pronouns do you use?
+  > she/her
+Sam says she is ready, and the others nod at her.
+[stop=finished ending='Done' scenes=1]

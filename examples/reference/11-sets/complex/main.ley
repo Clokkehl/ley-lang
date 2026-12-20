@@ -1,34 +1,54 @@
-a: set[int] = {1, 2, 3}
-b: set[int] = {3, 4}
-joined: set[int] = set()
-shared: set[int] = set()
-only_a: set[int] = set()
+# =============================================================================
+# ELEMENT : sets combined with a hub, `needs` and `once`
+# SHOWS   : a map of places. Visiting adds to `seen`. The last option is
+#           locked until every place is in the set (`is_subset`).
+# WHY     : "has the player seen everything?" without one variable per place.
+# =============================================================================
+places: set[text] = {"mill", "chapel", "well"}
+seen: set[text] = set()
 
-scene s
+scene village
   when true
-  joined = a.union(b)
-  shared = a.intersect(b)
-  only_a = a.minus(b)
-  "union {joined}, shared {shared}, only in a {only_a}"
-  "{shared} inside a? {shared.is_subset(a)}"
-  a.remove(1)                      # an error if missing
-  a.discard(99)                    # fine if missing
-  "a is now {a}; one at random: {a.pick()}"
-  finish_game "Done"
+  "Seen so far: {join_and(seen)}."
+  hub
+    "Visit the mill" once
+      seen.add("mill")
+      "Flour dust hangs in the air."
+    "Visit the chapel" once
+      seen.add("chapel")
+      "It is cold and quiet."
+    "Visit the well" once
+      seen.add("well")
+      "You drop a coin in."
+    "Say you know the village" needs places.is_subset(seen)
+      finish_game "Knew it all"
+    "Give up" if length(seen) < 3
+      finish_game "Gave up"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment union, intersect, minus: compare variable by variable.
-#   *comment startup.txt: *create a1 true *create a2 true *create a3 true *create a4 false
-#   *comment            *create b1 false *create b2 false *create b3 true *create b4 true
-#   *if (a3 and b3)
-#     3 is in both
-#   *if (a1 and not(b1))
-#     1 is only in a
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no sets. A flag per place, and the "all seen" check is an `and`.
 #
-# What differs from Ley:
-#  - A set needs every possible member named in advance. Ley's set can hold anything,
-#    grown while playing.
+#   *create mill false
+#   *create chapel false
+#   *create well false
+#   *label village
+#   *choice
+#     *hide_reuse #Visit the mill
+#       *set mill true
+#       Flour dust hangs in the air.
+#       *goto village
+#     *hide_reuse #Visit the chapel
+#       *set chapel true
+#       It is cold and quiet.
+#       *goto village
+#     *hide_reuse #Visit the well
+#       *set well true
+#       You drop a coin in.
+#       *goto village
+#     *selectable_if (mill and chapel and well) #Say you know the village
+#       *ending
+#     *if not(mill and chapel and well)
+#       #Give up
+#         *ending

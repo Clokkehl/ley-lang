@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+queue(Ann, Bo, Cy): first is Ann
+serving Ann, then Bo
+1 left; next Cy; then nobody
+[stop=finished ending='Done' scenes=1]

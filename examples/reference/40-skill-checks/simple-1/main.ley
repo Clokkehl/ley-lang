@@ -1,0 +1,41 @@
+# =============================================================================
+# ELEMENT : `check_chance` and `check`
+# SHOWS   : `check_chance(skill, difficulty)` is a whole percentage, linear by
+#           default: 50% when skill equals difficulty, 5% more for each point
+#           above, 5% less below, never under 5% nor over 95%. `check(...)`
+#           rolls it with the seeded `dice` stream.
+# WHY     : a skill test where the player can be shown the odds.
+# =============================================================================
+strength: int = 12
+
+scene s
+  when true
+  "Your chance to force the door: {check_chance(strength, 14)}%."
+  if check(strength, 14)
+    "The door breaks."
+  else
+    "The door holds."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `check()` or `check_chance()`: the percentage is worked out by hand and compared with a `*rand`.
+# ChoiceScript's own tool is `*rand` against a number you compute. The
+# difficulty ladder is yours to write.
+#
+#   *create strength 12
+#   *temp chance 0
+#   *temp roll 0
+#   *set chance 50+((strength-14)*5)
+#   *if chance < 5
+#     *set chance 5
+#   *if chance > 95
+#     *set chance 95
+#   Your chance to force the door: ${chance}%.
+#   *rand roll 1 100
+#   *if roll <= chance
+#     The door breaks.
+#   *else
+#     The door holds.
+#   *ending

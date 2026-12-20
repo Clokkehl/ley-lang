@@ -1,0 +1,5 @@
+--- start (tick 1) ---
+Before the call.
+Hello from a called scene.
+After the call.
+[stop=finished ending='Flow' scenes=1]

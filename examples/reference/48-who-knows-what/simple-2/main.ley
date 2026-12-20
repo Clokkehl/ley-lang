@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `who_knows(fact)`
+# SHOWS   : a list of everyone who knows a fact, in the order the characters
+#           are written in the file.
+# WHY     : "who could have told the guard?"
+# =============================================================================
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+Npc cy
+  name = "Cy"
+
+scene s
+  when true
+  ann.knows gains "the king is ill"
+  cy.knows gains "the king is ill"
+  "Who knows? {join_and([n.name for n in who_knows("the king is ill")])}."
+  "Who knows the secret door? [{join_and(who_knows("the secret door"))}]"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: "who knows" is an `*if` chain over every person's flag.
+#
+#   *create ann_knows true
+#   *create bo_knows false
+#   *create cy_knows true
+#   *if ann_knows
+#     Ann knows.
+#   *if cy_knows
+#     Cy knows.
+#   *ending

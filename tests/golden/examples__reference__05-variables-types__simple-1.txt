@@ -1,0 +1,4 @@
+--- intro (tick 1) ---
+Ann is 30, 1.75 m tall. Alive: true. Luck 7.
+Next year: 31.
+[stop=finished ending='Done' scenes=1]

@@ -36,8 +36,9 @@ The owner is **not a programmer by trade**: they write stories and run a trading
 | `tools/mkref.py` | Helper used to author reference examples. |
 | `proto/ley.py` | CLI: `run`, `test` (also `--goal`), `graph`. |
 | `proto/ley_proto/` | `parser.py`, `ast.py`, `interp.py`, `analysis.py`. |
-| `examples/reference/NN-feature/{simple,complex}/` | One simple and one complex example for every feature. |
-| `examples/hollowmere`, `examples/tavern` | Larger example games. |
+| `examples/reference/NN-feature/{simple-1,simple-2,simple-3,complex}/` | Three simple and one complex example for every feature. |
+| `tests/showcase/tideglass` | The large multi-file showcase game (every element of the language). |
+| `CHOICESCRIPT-GAPS.md` | Audit of ChoiceScript/Twine/Ink features Ley lacks, with a prioritized list. |
 
 There are two parsers on purpose (`tools/check_grammar.py` and `proto/ley_proto/parser.py`). Every syntax change goes into **both**, written separately, so each checks the other.
 
@@ -46,7 +47,7 @@ There are two parsers on purpose (`tools/check_grammar.py` and `proto/ley_proto/
 1. Add the syntax to `tools/check_grammar.py` (validator), `core/src/parser.rs` (its Rust port, kept identical) and `proto/ley_proto/parser.py` + `ast.py` (real parser).
 2. Add the behaviour to `proto/ley_proto/interp.py`; update `analysis.py` (`walk`, `exprs_in`, `stmt_exprs`, `write_keys`) so the graph and the lints see it.
 3. Add GOOD and BAD cases to `selftest()` in `tools/check_grammar.py`.
-4. Add a **simple and a complex** example under `examples/reference/NN-name/`, each ending with a `# THE SAME THING IN ChoiceScript (...)` comment block (the complex one also has a "What differs from Ley" list). Add the row to `examples/reference/README.md`.
+4. Add **three simple examples and one complex one** under `examples/reference/NN-name/{simple-1,simple-2,simple-3,complex}`. Each starts with an ELEMENT / SHOWS / WHY comment block and ends with `# THE SAME THING IN ChoiceScript: 1:1` or `NOT 1:1`, the latter with the reason ChoiceScript cannot do it and the closest workaround. Add the row to `examples/reference/README.md`.
 5. Add a row to the `SPEC.md` decisions table, and update `GRAMMAR.md` and `STDLIB.md`.
 6. Run the checks below. Check outputs against hand calculations, not just "it ran".
 
@@ -90,14 +91,16 @@ Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.gi
 
 ## Core rule when expanding the language (from the project owner)
 
-1. Every new feature gets examples under `examples/reference/NN-name/{simple,complex}`, each with a ChoiceScript-equivalent comment block.
-2. When a batch of features is finished, use at least one of them in the full showcase game (`tests/showcase/last-ferry`), so it is exercised in a real multi-scene project (the `showcase` suite plays it 300 times).
+1. Every new feature gets examples under `examples/reference/NN-name/{simple-1,simple-2,simple-3,complex}`, each with a docstring block and a ChoiceScript-equivalent block that is 1:1 where possible and says why not where it is not.
+2. When a batch of features is finished, use at least one of them in the full showcase game (`tests/showcase/tideglass`), so it is exercised in a real multi-scene project (the `showcase` suite plays it 300 times).
 3. Change Python and Rust together, and prove they agree in `tools/run_tests.py`.
 
 ## Built-in names that exist for authors (keep them in both implementations)
 
 - Every entity instance gets a `knows` set; `who_knows`, `tell`; NPC goals via `want_X()` / `do_X()` with `act`, `best_action`, `scores`; achievements via `[achievements]` in `ley.toml` with `achieve`, `achieved`, `achievements`. A new built-in function must be added to `BUILTINS` (Python) and `BUILTIN_NAMES` plus `call_builtin` (Rust), and a helper name in `interp.py` must not collide with an existing `_helper` (a clash once broke `min`/`max`).
-- Hub options: `"text" [if|unless C] [needs C] [once]`.
+- Hub options: `"text" [if|unless C] [needs C] [once]`, or `for each NAME in SOURCE [where C]` above one or more options to generate one per item. `choose(items, question[, labels])` is the menu without a hub.
+- The player character: `player Kind` (an instance always named `player`); `sheet()`, `ley run --sheet`, and the `stats` command at the play prompt.
+- `ask`, `choose_pronouns`, `sort(by=, reverse=)`, dotted `call alias.scene`.
 
 ## Still open
 

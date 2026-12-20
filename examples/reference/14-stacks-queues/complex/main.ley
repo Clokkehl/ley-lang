@@ -1,36 +1,54 @@
-ends: deque[int] = deque()
-jobs: pqueue[text] = pqueue()          # best priority comes out first
-empty: stack[int] = stack()
-n: int = 0
-job: text = ""
+# =============================================================================
+# ELEMENT : queues combined: a work day driven by a `pqueue`, with a `stack`
+#           of what was done (for undo) and a `queue` of visitors
+# SHOWS   : each scene takes the most urgent job. Jobs push new jobs. The
+#           game ends when the queue is empty.
+# WHY     : a task list that reorders itself.
+# =============================================================================
+tasks: pqueue[text] = pqueue()
+done: stack[text] = stack()
+visitors: queue[text] = queue()
 
-scene s
+scene open_up
   when true
-  ends.push_back(2)
-  ends.push_front(1)
-  ends.push_back(3)
-  n = ends.pop_front()
-  "front was {n}; now {ends}; back is {ends.peek_back()}"
-  jobs.push("sweep", 1)
-  jobs.push("fire!", 9)
-  jobs.push("cook", 5)
-  jobs.push("feed", 5)                 # same priority: comes out after "cook"
-  job = jobs.pop()
-  "first job: {job}"
-  for each i in [1, 2, 3]
-    job = jobs.pop_or("nothing")
-    "then: {job}"
-  "stack empty? {empty.is_empty()}  popping it with a default: {empty.pop_or(0)}"
-  finish_game "Done"
+  once
+  priority 9
+  tasks.push("sweep", 1)
+  tasks.push("light the fire", 5)
+  tasks.push("unlock the door", 8)
+  visitors.enqueue("a farmer")
+  visitors.enqueue("a bard")
+  "The tavern opens."
+  continue
 
+scene work
+  when not tasks.is_empty()
+  let job = tasks.pop()
+  "You {job}."
+  done.push(job)
+  if job == "unlock the door"
+    tasks.push("greet {visitors.dequeue()}", 7)
+  continue
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment A queue or a priority queue is the same idea with shifting or searching, written by hand.
-#   *comment There is no practical way to do a priority queue in ChoiceScript.
-#   *ending
+scene closing
+  when tasks.is_empty() and not done.is_empty()
+  priority -1
+  "Last thing you did: {done.peek()}. Total {length(done)}."
+  finish_game "Closed"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `pqueue`, `stack` or `queue`, no scene picking and no `let`. The
+# order is written by hand.
 #
-# What differs from Ley:
-#  - A fixed maximum size (the number of variables you created).
-#  - Priority queues are out of reach in practice.
+#   *create last_job ""
+#   *create jobs 0
+#   The tavern opens.
+#   You unlock the door.
+#   You greet a farmer.
+#   You light the fire.
+#   You sweep.
+#   *set last_job "sweep"
+#   Last thing you did: ${last_job}. Total 4.
+#   *ending

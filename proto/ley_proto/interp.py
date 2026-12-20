@@ -1423,26 +1423,69 @@ class Game:
         finally:
             self.in_call = prev
 
+    def hub_entries(self, s, fr):
+        """The options of a hub as (option, bindings, key). A `for each` option becomes one entry per item (that passes
+        its `where`); the key says which item it is, so `once` hides only that one."""
+        out = []
+        for o in s.options:
+            if o.each is None:
+                out.append((o, None, id(o)))
+                continue
+            names, src, where = o.each
+            for nm in names:
+                self.check_loop_name(nm, fr, o.line)
+            for idx, item in enumerate(self.source_items(self.eval(src, fr))):
+                if len(names) == 1:
+                    b = {names[0]: item}
+                else:
+                    if len(item) != len(names):
+                        raise LeyError(f"cannot unpack {len(item)} values into {len(names)} names", o.line)
+                    b = dict(zip(names, item))
+                fr.locals.update(b)
+                if where is not None and not self.eval(where, fr):
+                    continue
+                try:
+                    key = (id(o), item)
+                    hash(key)
+                except TypeError:
+                    key = (id(o), idx)
+                out.append((o, b, key))
+        return out
+
     def x_Hub(self, s, fr):
         for _ in range(self.cfg.hub_rounds):
-            shown = [o for o in s.options if (o.guard is None or self.eval(o.guard, fr)) and not (o.once and id(o) in self.used_options)]
-            avail = [o for o in shown if o.needs is None or self.eval(o.needs, fr)]
-            self.locked = [(self.render(o.text, fr), self.lock_reason(o.needs)) for o in shown if not any(o is a for a in avail)]
+            def at(e):                      # bind a generated option's item, then hand the entry back
+                if e[1]:
+                    fr.locals.update(e[1])
+                return e[0]
+            shown, avail, locked = [], [], []
+            for e in self.hub_entries(s, fr):
+                o = at(e)
+                if not ((o.guard is None or self.eval(o.guard, fr)) and not (o.once and e[2] in self.used_options)):
+                    continue
+                shown.append(e)
+                if o.needs is None or self.eval(o.needs, fr):
+                    avail.append((e, self.render(o.text, fr), self.render(o.hint, fr) if o.hint else None))
+                else:
+                    locked.append((self.render(o.text, fr), self.lock_reason(o.needs)))
+            self.locked = locked
             if not avail:
                 raise LeyError("every option of this hub is switched off, locked or used up, so the player is stuck", s.line)
             if self.hub_log is not None:
                 for o in s.options:
                     self.hub_log["declared"].add((o.line, option_label(o.text)))
-                for o in avail:
-                    self.hub_log["offered"].add((o.line, option_label(o.text)))
-            texts = [self.render(o.text, fr) for o in avail]
-            self.hints = [self.render(o.hint, fr) if o.hint else None for o in avail]
+                for e, _, _ in avail:
+                    self.hub_log["offered"].add((e[0].line, option_label(e[0].text)))
+            texts = [a[1] for a in avail]
+            self.hints = [a[2] for a in avail]
             k = self.choose_option(texts)
+            e = avail[k][0]
+            o = at(e)
             if self.hub_log is not None:
-                self.hub_log["chosen"].add((avail[k].line, option_label(avail[k].text)))
-            if avail[k].once:
-                self.used_options.add(id(avail[k]))
-            self.exec_block(avail[k].body, fr)
+                self.hub_log["chosen"].add((o.line, option_label(o.text)))
+            if o.once:
+                self.used_options.add(e[2])
+            self.exec_block(o.body, fr)
             self.settle()
         raise LeyError(f"this hub has been shown {self.cfg.hub_rounds} times in a row; is there an option that ends it with `return`? "
                        f"(or raise `hub_rounds` under [limits] in ley.toml)", s.line)
@@ -2328,6 +2371,65 @@ def b_achievements(g, a, k, line):
 DEFAULT_SAMPLES = ["Alex", "Sam", "Robin", "Jo"]
 
 
+def _choice_label(x, line):
+    if isinstance(x, str):
+        return x
+    if isinstance(x, Obj) and isinstance(x.fields.get("name"), str):
+        return x.fields["name"]
+    raise LeyError("`choose` shows each item as text, or by its `name` field. Give a list of text, or of characters/places with a `name`, "
+                   "or give your own labels as a third list", line)
+
+
+def b_choose(g, a, k, line):
+    if len(a) not in (2, 3) or not isinstance(a[1], str):
+        raise LeyError("`choose(items, \"question\")` takes a list of things to pick from and the question to show (and optionally a list of labels)", line)
+    items = g.source_items(a[0]) if isinstance(a[0], (list, OSet)) else None
+    if items is None:
+        raise LeyError("`choose` needs a list or set of things to pick from, for example `choose([d for d in District], \"Where do you live?\")`", line)
+    if not items:
+        raise LeyError("`choose` was given nothing to pick from", line)
+    if len(a) == 3:
+        if not isinstance(a[2], list) or len(a[2]) != len(items) or not all(isinstance(x, str) for x in a[2]):
+            raise LeyError("the labels given to `choose` must be a list of text, one for each item", line)
+        labels = list(a[2])
+    else:
+        labels = [_choice_label(x, line) for x in items]
+    g.say(a[1])
+    return items[g.choose_option(labels)]
+
+
+def _sheet_value(v):
+    if type(v) is list or isinstance(v, OSet):
+        return ", ".join(fmt(x) for x in v) if len(v) else "(nothing)"
+    if type(v) is dict:
+        return ", ".join(f"{fmt(k)}: {fmt(x)}" for k, x in v.items()) if v else "(nothing)"
+    return fmt(v)
+
+
+def sheet_text(g, o):
+    """A character sheet: the name, then every field in the order the kind declares them. Numbers with a range show it."""
+    ranges = g.types[o.type]["ranges"]
+    lines = [f"== {o.fields.get('name', o.ident or o.type)} ({o.type}) =="]
+    for name, v in o.fields.items():
+        if name == "name" or (name == "knows" and isinstance(v, OSet) and not v):
+            continue
+        r = ranges.get(name)
+        lines.append(f"{name}: {_sheet_value(v)}" + (f"  ({fmt(r[0])}..{fmt(r[1])})" if r else ""))
+    return "\n".join(lines)
+
+
+def b_sheet(g, a, k, line):
+    if len(a) > 1:
+        raise LeyError("`sheet(who)` takes one character; with nothing in the brackets it shows the player", line)
+    who = a[0] if a else g.instances.get("player")
+    if who is None:
+        raise LeyError("`sheet()` shows the player, but this game has no player. Add `player Hero` (a kind you wrote) near the top, "
+                       "or give a character: `sheet(ann)`", line)
+    if not isinstance(who, Obj):
+        raise LeyError("`sheet` needs a character or thing, not a plain value", line)
+    return sheet_text(g, who)
+
+
 def b_ask(g, a, k, line):
     if not a or len(a) > 2 or not isinstance(a[0], str):
         raise LeyError("`ask(\"question\")` takes the question to show, and optionally a list of sample answers for automatic players", line)
@@ -2348,8 +2450,13 @@ def _pronouns_ok(text):
 
 
 def b_choose_pronouns(g, a, k, line):
-    if not a or len(a) > 2 or not isinstance(a[0], Obj):
-        raise LeyError("`choose_pronouns(who)` takes a character that has a `pronouns` field, and optionally the question to show", line)
+    if a and isinstance(a[0], str) and len(a) == 1:      # choose_pronouns("question"): the player
+        a = [g.instances.get("player"), a[0]]
+    if not a:
+        a = [g.instances.get("player")]
+    if len(a) > 2 or not isinstance(a[0], Obj):
+        raise LeyError("`choose_pronouns(who)` takes a character that has a `pronouns` field (or nothing, for the player), "
+                       "and optionally the question to show. Without a `player Hero` in the game it needs a character", line)
     who = a[0]
     if "pronouns" not in who.fields:
         raise LeyError(f"`{who}` has no `pronouns` field. Add `pronouns: text = \"they/them\"` to its kind", line)
@@ -2373,7 +2480,7 @@ def b_choose_pronouns(g, a, k, line):
 
 
 BUILTINS = {
-    "ask": b_ask, "choose_pronouns": b_choose_pronouns,
+    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "choose_pronouns": b_choose_pronouns,
     "who_knows": b_who_knows, "tell": b_tell, "act": b_act, "best_action": b_best_action, "scores": b_scores,
     "achieve": b_achieve, "achieved": b_achieved, "achievements": b_achievements,
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,
@@ -2468,6 +2575,32 @@ def _pick(g, o, a, k, line):
     return g.rngs["dice"].choice(items)
 
 
+def _sort_field(x, name, line):
+    if isinstance(x, Obj) and name in x.fields:
+        return x.fields[name]
+    if isinstance(x, dict) and name in x:
+        return x[name]
+    raise LeyError(f"`sort(by=\"{name}\")` needs every item to have a field called `{name}`, but {fmt(x)} does not", line)
+
+
+def _list_sort(g, o, a, k, line):
+    by, rev = k.get("by"), k.get("reverse", False)
+    if by is not None and not isinstance(by, str):
+        raise LeyError("`by=` takes the name of a field as text, for example `xs.sort(by=\"strength\")`", line)
+    if not isinstance(rev, bool):
+        raise LeyError("`reverse=` is `true` or `false`", line)
+    try:
+        o.sort(key=None if by is None else (lambda x: _sort_field(x, by, line)), reverse=rev)
+    except TypeError:
+        raise LeyError("cannot sort these items: they cannot be compared with each other", line) from None
+
+
+def _dict_remove(o, key, line):
+    if key not in o:
+        raise MissingError(f"there is no key {fmt(key)} in this map", line)
+    return o.pop(key)
+
+
 def _pop(g, o, a, k, line):
     if not o:
         raise MissingError("cannot take an item from an empty list", line)
@@ -2494,7 +2627,7 @@ METHODS = {
     ("list", "clear"): lambda g, o, a, k, l: o.clear(),
     ("list", "count"): lambda g, o, a, k, l: o.count(a[0]),
     ("list", "index_of"): lambda g, o, a, k, l: _index_of(o, a[0], l),
-    ("list", "sort"): lambda g, o, a, k, l: o.sort(),
+    ("list", "sort"): _list_sort,
     ("list", "reverse"): lambda g, o, a, k, l: o.reverse(),
     ("list", "shuffle"): lambda g, o, a, k, l: g.rngs["dice"].shuffle(o),
     ("list", "pick"): _pick,
@@ -2510,7 +2643,7 @@ METHODS = {
     ("dict", "keys"): lambda g, o, a, k, l: list(o.keys()),
     ("dict", "values"): lambda g, o, a, k, l: list(o.values()),
     ("dict", "items"): lambda g, o, a, k, l: list(o.items()),
-    ("dict", "remove"): lambda g, o, a, k, l: o.pop(a[0]),
+    ("dict", "remove"): lambda g, o, a, k, l: _dict_remove(o, a[0], l),
     ("dict", "discard"): lambda g, o, a, k, l: o.pop(a[0], None),
     ("dict", "merge"): lambda g, o, a, k, l: o.update(a[0]),
     ("dict", "clear"): lambda g, o, a, k, l: o.clear(),

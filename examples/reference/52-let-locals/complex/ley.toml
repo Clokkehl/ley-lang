@@ -1,7 +1,3 @@
 [project]
-name = "example"
+name = "52-let-locals"
 seed = 1
-
-[time]
-tick = "day"
-units = { week = 7 }

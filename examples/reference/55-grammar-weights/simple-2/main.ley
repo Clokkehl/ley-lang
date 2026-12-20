@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : mixing weighted and unweighted alternatives
+# SHOWS   : alternatives with no percentage share what is left equally. Rule
+#           weights must add up to 100% when every alternative has one, and may
+#           not go over 100% otherwise. A weighted rule follows its odds
+#           exactly (a repeat is allowed); an unweighted rule never repeats its
+#           previous pick.
+# WHY     : "mostly clear, sometimes stormy".
+# =============================================================================
+grammar weather
+  start = "The sky is {sky} and the wind is {wind}."
+  sky = "clear" 50% | "grey" 30% | "stormy" 20%
+  wind = "calm" | "gusty" | "bitter" 10%
+
+scene morning
+  when true
+  once
+  repeat 6 times
+    "{weather}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no weights. Bands of a `*rand 1 100`, and the "share what is left"
+# arithmetic is yours.
+#
+#   *temp r 0
+#   *rand r 1 100
+#   The sky is @{(r <= 50) clear|@{(r <= 80) grey|stormy}}.
+#   *ending

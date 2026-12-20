@@ -1,0 +1,6 @@
+--- gate (tick 1) ---
+A guard blocks the road.
+  > Talk to the guard
+He grunts.
+  > Walk on
+[stop=finished ending='Through the gate' scenes=1]

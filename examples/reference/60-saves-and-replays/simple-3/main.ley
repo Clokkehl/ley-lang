@@ -1,0 +1,27 @@
+# =============================================================================
+# ELEMENT : answers are saved too
+# SHOWS   : `ask` answers are stored next to the choices (`"answers"` in the
+#           save), so loading gives the same name. `--answer "Mara"` types one
+#           ahead of time.
+#             python3 proto/ley.py run PROJECT --answer "Mara" --save game.leysave
+#             python3 proto/ley.py run PROJECT --load game.leysave
+# WHY     : a saved game that asked for a name still knows it.
+# =============================================================================
+hero: text = "nobody"
+
+scene start
+  when true
+  once
+  hero = ask("What is your name?")
+  "{hero} steps off the boat."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: The ChoiceScript engine saves every variable, answers included.
+#   *create hero ""
+#   What is your name?
+#   *input_text hero
+#   ${hero} steps off the boat.
+#   *ending

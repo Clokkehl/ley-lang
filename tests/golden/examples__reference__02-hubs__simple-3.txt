@@ -1,0 +1,5 @@
+--- camp (tick 1) ---
+  > Rest until morning
+You wake rested.
+  > Break camp
+[stop=finished ending='On your way' scenes=1]

@@ -1,27 +1,67 @@
-spot: (int, int) = (3, 4)
+# =============================================================================
+# ELEMENT : tuples combined: a walk on a map with positions, a function that
+#           returns a tuple, and a tuple-keyed map
+# SHOWS   : `step` returns a new position. The map of tiles is keyed by
+#           position. A hub moves the player until they find the treasure.
+# WHY     : small coordinate maps without a grid or an entity.
+# =============================================================================
+tiles: map[(int, int), text] = {(0, 0): "start", (1, 0): "forest", (1, 1): "ruin", (0, 1): "lake"}
+pos: (int, int) = (0, 0)
 x: int = 0
 y: int = 0
-labels: map[(int, int), text] = {(0, 0): "start", (3, 4): "treasure"}
 
-fn swap(p)
-  return (p[1], p[0])
+fn step(p, dx, dy)
+  return (p[0] + dx, p[1] + dy)
 
-scene s
+scene walk
   when true
-  x, y = spot                                    # unpack
-  "x={x} y={y}"
-  "swapped {swap(spot)}"
-  "{labels[spot]} at {spot}  same? {spot == (3, 4)}"   # tuples compare by value
-  finish_game "Done"
+  "You are at {tiles[pos]} {pos}."
+  hub
+    "East" if (pos[0] + 1, pos[1]) in tiles
+      pos = step(pos, 1, 0)
+      return
+    "South" if (pos[0], pos[1] + 1) in tiles
+      pos = step(pos, 0, 1)
+      return
+    "West" if (pos[0] - 1, pos[1]) in tiles
+      pos = step(pos, -1, 0)
+      return
+    "North" if (pos[0], pos[1] - 1) in tiles
+      pos = step(pos, 0, -1)
+      return
 
+scene found
+  when tiles[pos] == "ruin"
+  priority 5
+  "Under the ruin you find a chest."
+  finish_game "Treasure"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create spot_x 3  *create spot_y 4
-#   *if (spot_x = 3 and spot_y = 4)
-#     treasure at (${spot_x}, ${spot_y})
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no tuples or maps, and functions cannot return a value. The
+# position is two variables; the tile name is a chain of `*if` lines.
 #
-# What differs from Ley:
-#  - No grouping, no unpacking, no tuple keys. Every pair is two names.
+#   *create x 0
+#   *create y 0
+#   *label walk
+#   *if (x = 1) and (y = 1)
+#     Under the ruin you find a chest.
+#     *ending
+#   *choice
+#     *if x < 1
+#       #East
+#         *set x +1
+#         *goto walk
+#     *if y < 1
+#       #South
+#         *set y +1
+#         *goto walk
+#     *if x > 0
+#       #West
+#         *set x -1
+#         *goto walk
+#     *if y > 0
+#       #North
+#         *set y -1
+#         *goto walk

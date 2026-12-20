@@ -1,0 +1,44 @@
+# =============================================================================
+# ELEMENT : `force next` (sequence breaking, an expert tool)
+# SHOWS   : `force next NAME(args)` makes NAME the next scene, whatever its
+#           `when` says. It is not a jump: calls, returns and saves still
+#           work. It only works when `allow_force = true` is set under
+#           [project] in ley.toml (see this folder's ley.toml).
+# WHY     : a rare story beat that must happen NOW (a surprise ending),
+#           without every other scene having to know about it.
+# =============================================================================
+scene walk
+  when true
+  priority 5
+  once
+  "You walk along the cliff."
+  force next fall(12)
+  continue
+
+scene fall(metres)
+  "You fall {metres} metres."
+  finish_game "Fell"
+
+scene calm
+  when true
+  "A peaceful afternoon."
+  finish_game "Calm"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no `allow_force` guard and no director to break out of; a jump is just a jump (no calls, returns or saves guarantees).
+# In ChoiceScript every jump is forced, so `*goto_scene` is the closest
+# match: it jumps to the other scene file. Values travel in a global variable
+# (a `*goto_scene` cannot pass arguments). The "not a jump" guarantees of Ley
+# (calls, returns and saves keep working) have no equivalent.
+#
+#   ---- startup.txt ----
+#   *create metres 0
+#   ---- walk.txt ----
+#   You walk along the cliff.
+#   *set metres 12
+#   *goto_scene fall
+#   ---- fall.txt ----
+#   You fall ${metres} metres.
+#   *ending

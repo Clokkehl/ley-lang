@@ -1,0 +1,263 @@
+# ======================================================================
+# FILE: world/setup.ley  -  THE WORLD: kinds of thing, who is in it, and the state of the game.
+# ----------------------------------------------------------------------
+# THE GAME IN ONE PARAGRAPH
+#   You are the relief keeper of Tideglass Light, a lighthouse on a rock off the fishing village of Sallow
+#   Reach. The old keeper has vanished. The Midwinter Storm is due on day 12. Keep the lamp burning, bring the
+#   fishing boats home, and decide who you can trust: the assistant keeper, the fishermen, a travelling
+#   merchant, a pilgrim, a very large cat, and the harbour clerk (who is not what he seems).
+#
+# WHAT THIS FILE SHOWS
+#   `import`, `enum`, `record`, `trait` (with `requires`), `entity` (with `is` and `has`), instances, `relation`
+#   (one-way and symmetric), `event` declarations (typed and untyped), and every kind of variable: typed, untyped,
+#   ranges on `int` and `double`, and every collection (list, tuple, set, map, stack, queue, deque, pqueue,
+#   counter, grid).
+#
+# All `.ley` files in one project folder share ONE namespace, so the story files can use everything declared
+# here with no import. Only `libs/` is separate (reached with `import`).
+#
+# CHOICESCRIPT, FOR THE WHOLE FILE
+#   ChoiceScript has one file for all of this: startup.txt, a flat list of `*create name value` lines. It has
+#   numbers, text and true/false and nothing else. No kinds of thing, no records, no collections, no
+#   relations, no enums. The usual workaround is a naming habit: `*create ann_mood 50`, `*create bo_mood 50`,
+#   `*create ann_trust_bo 50` ... one line per fact, so 6 people x 4 facts is 24 lines and a bug waiting to
+#   happen. Each comparison below says what the nearest ChoiceScript trick is, and says so plainly when there
+#   is none.
+# ======================================================================
+import harbour as port
+import charts.tide
+
+# ---- ENUMS AND RECORDS --------------------------------------------------
+# WHAT: `enum Role = a | b | c` is a fixed set of names (a typo in one is an error). A `record` is a plain
+#       bundle of fields with defaults; it has no rules and is copied like a number.
+# WHY:  roles and parcels never need rules of their own, so they do not need to be entities.
+# CHOICESCRIPT: no enum (use text and hope you spell it the same everywhere: `*if role = "keeper"`). No record
+#       (a parcel would be `parcel_1_what`, `parcel_1_weight`, `parcel_2_what` ... by hand).
+enum Role = keeper | fisher | merchant | pilgrim | cat
+
+record Parcel
+  what: text
+  weight: int = 1
+  fragile: bool = false
+
+record Entry
+  on_day: int
+  note: text
+
+# ---- TRAITS -------------------------------------------------------------
+# WHAT: a trait is a bundle of fields, functions and rules that any kind can add with `has`.
+#       `requires` says what the kind must supply (a field, or a function). A function called `want_X()` plus a
+#       matching `do_X()` is a goal the character can act on (see `act` in story/lighthouse.ley).
+#       An `every day` block inside a trait runs for every character that has the trait.
+# WHY:  hunger, gossip and fishing are habits shared by different kinds of person. Write them once.
+# CHOICESCRIPT: no traits. You would copy the hunger counter and the "eats a bowl of stew" line into every
+#       character by hand, and a daily rule needs a `*goto` at the end of every day for every character.
+trait Hardy
+  requires strength: int
+  damage: int = 2
+  fn haul()
+    return strength + damage
+
+trait Hungry
+  requires name: text
+  hunger: int = 0
+  every day
+    hunger += 1
+  fn want_eat()
+    return hunger * 12 - 20
+  fn do_eat()
+    hunger = 0
+    food -= 1
+    "{name} eats a bowl of fish stew."
+
+trait Gossip
+  requires name: text
+  requires fn greet() -> text
+  fn want_gossip()
+    return 6 * length(knows)
+  fn do_gossip()
+    let fact = knows.pick()
+    fire rumour(fact)
+    "{name} leans over the fence and murmurs: {fact}."
+
+trait Angler
+  requires name: text
+  fn want_fish()
+    return 25 if weather != "storm" else 0
+  fn do_fish()
+    food += 1
+    "{name} hauls in a net and tosses you a mackerel."
+
+# ---- ENTITIES -----------------------------------------------------------
+# WHAT: `entity Name` declares a kind of thing. `is` names one parent kind (it inherits fields and functions);
+#       `has` adds traits. A field with a type and `= value` is a default. `fn` inside is a method.
+#       An `every day` block here runs for each thing of the kind.
+# WHY:  one `Person` shape gives everyone a name, pronouns and mood, and the queries in the story
+#       (`for each p in Person`) work on all of them, including the subkinds.
+# CHOICESCRIPT: no equivalent. See the note at the top of the file.
+entity Person
+  name: text
+  pronouns: text = "she/her"
+  role: Role = fisher
+  strength: int = 3
+  mood: int[0..100] = 50
+  coin: int = 5
+  fn greet()
+    return "I am " + name + ", " + article(text(role)) + "."
+
+entity Keeper is Person has Hardy, Hungry
+  role = keeper
+  strength = 5
+  fn want_tend()
+    return 40 - tower.oil
+  fn do_tend()
+    add_oil(6)
+    "{name} climbs the stairs with a can of oil and tops up the lamp."
+
+entity Islander is Person has Hungry, Gossip
+  every day
+    mood = clamp(mood + 1, 0, 100)
+
+entity Fisher is Islander has Angler
+  role = fisher
+  strength = 4
+
+entity Cat is Islander
+  role = cat
+  strength = 1
+  fn want_nap()
+    return 15
+  fn do_nap()
+    "{name} sleeps in the warm glow of the lamp room, one eye open."
+  fn want_pounce()
+    return rand(0, 20)
+  fn do_pounce()
+    "{name} pounces on a shadow. {name} wins."
+
+entity Tower
+  oil: int[0..100] = 30
+  glass: int[0..100] = 40
+  lit: bool = true
+  beam: int = 10
+
+entity Boat
+  name: text
+  skipper: Person
+  at_sea: bool = true
+  safe: bool = false
+
+# ---- INSTANCES ----------------------------------------------------------
+# WHAT: `Kind name` and then indented values makes one specific thing. It is told apart from a variable by
+#       having two names and no `=`.
+# CHOICESCRIPT: `*create ann_name "Ann"`, `*create ann_mood 50`, ... for each fact of each person.
+Tower tower
+
+Person you
+  name = "You"
+  pronouns = "they/them"
+  role = pilgrim
+
+Keeper ann
+  name = "Ann"
+
+Fisher bo
+  name = "Bo"
+  pronouns = "he/him"
+  mood = 40
+
+Fisher tam
+  name = "Old Tam"
+  pronouns = "they/them/their/theirs/themself/plural"
+  strength = 2
+
+Islander rin
+  name = "Rin"
+  pronouns = "they/them"
+  role = merchant
+  coin = 20
+
+Islander kit
+  name = "Kit"
+  pronouns = "xe/xem/xyr/xyrs/xemself/plural"
+  role = pilgrim
+
+Cat biscuit
+  name = "Biscuit"
+  pronouns = "it/its"
+
+Boat marigold
+  name = "Marigold"
+  skipper = bo
+
+Boat curlew
+  name = "Curlew"
+  skipper = tam
+
+Boat fair_wind
+  name = "Fair Wind"
+  skipper = rin
+
+# ---- RELATIONS AND EVENTS -----------------------------------------------
+# WHAT: a `relation` holds one value for every PAIR of people. `trust[a, b]` is read and set with two names.
+#       `symmetric` means the same both ways (`friends[a, b]` is `friends[b, a]`). An `event` names something
+#       that can be `fire`d; typed details are optional and checked.
+# CHOICESCRIPT: nothing. With 6 people, "how much A trusts B" is 30 separate variables, each written out.
+relation trust: int[0..100] = 50 between Person and Person
+
+relation friends: bool = false between Person and Person symmetric
+
+event storm_hits(power: int)
+
+event rumour(topic: text)
+
+event gloom(who: Person)
+
+event supply_boat
+
+event inspection
+
+event dark_night
+
+# ---- STATE: ONE OF EVERY KIND OF VARIABLE -------------------------------
+# WHAT: a variable is declared once, at the top level. A type is optional (`gold = 3` works) and can limit a
+#       range (`int[0..100]`, `double[0.0..1.0]`). The collections are all built in.
+# WHY:  each one has a job in the story: the coins you carry, the logbook (a stack), the sounding chart (a
+#       grid), the chores (a priority queue) and so on. None of them is a decoration.
+# CHOICESCRIPT: `*create` makes numbers, text and true/false. No lists at all. A list is numbered variables,
+#       `*create item_1 ""`, `*create item_2 ""`, read with `item[n]` (ChoiceScript's only array-like feature);
+#       there are no maps, sets, stacks, queues or grids. Ranges are not enforced.
+storm_day: int = 12
+coin: int = 30
+fare: double = 2.5
+food: int = 14
+weather: text = "clear"
+started: bool = false
+charm: bool = false
+shaken: bool = false
+rowable: bool = true
+dread: int = 0
+craft: int = 4
+luck: int = 2
+rapport: double[0.0..1.0] = 0.2
+current_tide = tide.low
+coords: (int, int) = (3, 4)
+bag: list[text] = []
+guests: list[text] = ["Rin", "Kit"]
+cargo: list[Parcel] = [Parcel(what="lamp oil", weight=3), Parcel("spare glass", 2, true)]
+visited: set[text] = {"jetty"}
+prices: map[text, int] = {"bread": 2, "oil": 6, "rope": 4}
+chores: pqueue[text] = pqueue()
+watch: deque[text] = deque()
+logbook: stack[Entry] = stack()
+rumours: counter[text] = counter()
+soundings: grid[int] = grid(5, 4, 0)
+arrivals: queue[text] = queue()
+dice_wins: int = 0
+effort: int = 0
+chats: int = 0
+topics: list[text] = ["the old keeper's debts", "a ghost light on the reef", "cursed silk"]
+worked = []
+px: int = 0
+py: int = 0
+qa: int = 0
+qb: int = 0

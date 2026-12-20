@@ -1,0 +1,52 @@
+# =============================================================================
+# ELEMENT : `choose(items, "question")`
+# SHOWS   : `choose` in the middle of normal code: check the answer, ask again.
+# WHY     : character creation that adapts to what exists.
+# =============================================================================
+entity District
+  name: text
+  wealth: int = 1
+  open: bool = true
+
+entity Hero
+  name: text
+  district: District
+  home: District
+
+District docks
+  name = "The Docks"
+
+District hill
+  name = "Hill Row"
+  wealth = 5
+
+District slums
+  name = "The Slums"
+  open = false
+
+player Hero
+  name = "You"
+  district = docks
+  home = docks
+
+scene born
+  when true
+  once
+  player.home = choose([d for d in District where d.open], "Where were you born?")
+  if player.home.wealth > 3
+    "A rich start."
+  else
+    "A hard start."
+  player.district = choose([d for d in District where d.open], "Where do you live now?")
+  finish_game "{player.home.name}, then {player.district.name}."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript has *choice, but the options are written by hand, and the answer is only a label you invent.
+#
+# *choice
+#   #Hill Row
+#     *set home "hill"
+#   #The Docks
+#     *set home "docks"

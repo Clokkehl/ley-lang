@@ -1,0 +1,47 @@
+# =============================================================================
+# ELEMENT : history of events and rules
+# SHOWS   : events and rules have `.times`, `.last` and `.since` too:
+#           `raid.times`, `tax.times`.
+# WHY     : "this is the third raid this year".
+# =============================================================================
+event raid
+gold: int = 0
+
+rule tax
+  every 2 days
+    gold += 5
+
+scene lookout
+  priority 5
+  when day == 3 or day == 6
+  fire raid
+  "Day {day}: the lookout shouts."
+  continue
+
+scene raid_scene
+  on event raid
+  "Day {day}: raiders! (the {ordinal(raid.times)} time, last on day {raid.last})"
+
+scene wait
+  when day < 8
+  continue
+
+scene end
+  priority 10
+  when day >= 8
+  "The tax rule ran {tax.times} times. Gold {gold}. Raids: {raid.times}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no events or rules, so no history: counters set by hand.
+#
+#   *create raids 0
+#   *create gold 0
+#   *set raids +1
+#   Day 3: raiders! (the 1st time)
+#   *set raids +1
+#   Day 6: raiders! (the 2nd time)
+#   Raids: ${raids}.
+#   *ending

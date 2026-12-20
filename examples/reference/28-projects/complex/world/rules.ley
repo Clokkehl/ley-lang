@@ -1,5 +1,5 @@
-mood: int = 0
+warmth: int = 3
 
-rule moods
+rule burn
   every day
-    mood += 1
+    warmth -= 1

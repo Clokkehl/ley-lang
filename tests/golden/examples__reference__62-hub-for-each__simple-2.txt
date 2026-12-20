@@ -1,0 +1,4 @@
+--- pick (tick 1) ---
+Select your district:
+  > The Docks (wealth 1)
+[stop=finished ending='The Docks it is.' scenes=1]

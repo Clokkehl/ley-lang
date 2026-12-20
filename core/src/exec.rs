@@ -461,25 +461,65 @@ impl Game {
             }
             Stmt::Hub { options, line } => {
                 for _ in 0..self.cfg.hub_rounds {
-                    let mut shown = vec![];
+                    // the options as (option, bindings, key); a `for each` option is one entry per item that passes its `where`
+                    let mut entries: Vec<(&HubOption, Vec<(String, Value)>, (usize, Option<HKey>))> = vec![];
                     for o in options {
+                        let ptr = o as *const HubOption as usize;
+                        match &o.each {
+                            None => entries.push((o, vec![], (ptr, None))),
+                            Some(e) => {
+                                for nm in &e.names {
+                                    self.check_loop_name(nm, o.text.line)?;
+                                }
+                                let src = self.eval(&e.iter, fr)?;
+                                for (idx, item) in self.source_items(&src, o.text.line)?.into_iter().enumerate() {
+                                    let mut b = vec![];
+                                    if e.names.len() == 1 {
+                                        b.push((e.names[0].clone(), item.clone()));
+                                    } else {
+                                        let parts = iterate(&item).map_err(|_| LeyError::new(format!("cannot unpack {} into {} names", fmt(&item), e.names.len()), o.text.line))?;
+                                        if parts.len() != e.names.len() {
+                                            return err(format!("cannot unpack {} values into {} names", parts.len(), e.names.len()), o.text.line);
+                                        }
+                                        for (nm, v) in e.names.iter().zip(parts) {
+                                            b.push((nm.clone(), v));
+                                        }
+                                    }
+                                    for (nm, v) in &b {
+                                        fr.set(nm, v.clone());
+                                    }
+                                    if let Some(w) = &e.wher {
+                                        if !truthy(&self.eval(w, fr)?) {
+                                            continue;
+                                        }
+                                    }
+                                    let key = hkey(&item).unwrap_or(HKey::Int(idx as i64));
+                                    entries.push((o, b, (ptr, Some(key))));
+                                }
+                            }
+                        }
+                    }
+                    let mut avail: Vec<(&HubOption, Vec<(String, Value)>, (usize, Option<HKey>), String, Option<String>)> = vec![];
+                    let mut locked = vec![];
+                    for (o, b, key) in entries {
+                        for (nm, v) in &b {
+                            fr.set(nm, v.clone());
+                        }
                         let ok = match &o.guard {
                             None => true,
                             Some(g) => truthy(&self.eval(g, fr)?),
                         };
-                        if ok && !(o.once && self.used_options.contains(&(o as *const HubOption as usize))) {
-                            shown.push(o);
+                        if !(ok && !(o.once && self.used_options.contains(&key))) {
+                            continue;
                         }
-                    }
-                    let mut avail = vec![];
-                    let mut locked = vec![];
-                    for o in shown {
                         let open = match &o.needs {
                             None => true,
                             Some(n) => truthy(&self.eval(n, fr)?),
                         };
                         if open {
-                            avail.push(o);
+                            let text = self.render(&o.text, fr)?;
+                            let hint = match &o.hint { Some(h) => Some(self.render(h, fr)?), None => None };
+                            avail.push((o, b, key, text, hint));
                         } else {
                             locked.push((self.render(&o.text, fr)?, lock_reason(o.needs.as_ref().unwrap())));
                         }
@@ -492,27 +532,24 @@ impl Game {
                         for o in options {
                             log.declared.insert((o.text.line, option_label(&o.text)));
                         }
-                        for o in &avail {
-                            log.offered.insert((o.text.line, option_label(&o.text)));
+                        for a in &avail {
+                            log.offered.insert((a.0.text.line, option_label(&a.0.text)));
                         }
                     }
-                    let mut texts = vec![];
-                    for o in &avail {
-                        texts.push(self.render(&o.text, fr)?);
-                    }
-                    let mut hints = vec![];
-                    for o in &avail {
-                        hints.push(match &o.hint { Some(h) => Some(self.render(h, fr)?), None => None });
-                    }
-                    self.hints = hints;
+                    let texts: Vec<String> = avail.iter().map(|a| a.3.clone()).collect();
+                    self.hints = avail.iter().map(|a| a.4.clone()).collect();
                     let k = self.choose_option(&texts)?;
+                    let (o, b, key, _, _) = &avail[k];
+                    for (nm, v) in b {
+                        fr.set(nm, v.clone());
+                    }
                     if let Some(log) = self.hub_log.as_mut() {
-                        log.chosen.insert((avail[k].text.line, option_label(&avail[k].text)));
+                        log.chosen.insert((o.text.line, option_label(&o.text)));
                     }
-                    if avail[k].once {
-                        self.used_options.insert(avail[k] as *const HubOption as usize);
+                    if o.once {
+                        self.used_options.insert(key.clone());
                     }
-                    self.exec_block(&avail[k].body, fr)?;
+                    self.exec_block(&o.body, fr)?;
                     self.settle()?;
                 }
                 err(
@@ -856,12 +893,22 @@ impl Game {
             if line == "quit" {
                 std::process::exit(0);
             }
+            if line == "stats" || line == "sheet" || line == "inventory" {
+                match self.instances.get("player") {
+                    Some(Value::Obj(p)) => {
+                        let p = p.clone();
+                        println!("{}", self.sheet_text(&p));
+                    }
+                    _ => println!("  (this game has no player character)"),
+                }
+                continue;
+            }
             if let Ok(k) = line.parse::<usize>() {
                 if k >= 1 && k <= texts.len() {
                     return k - 1;
                 }
             }
-            println!("  Please type one of the numbers (or `save FILE`, or `quit`).");
+            println!("  Please type one of the numbers (or `stats`, `save FILE`, or `quit`).");
         }
     }
 

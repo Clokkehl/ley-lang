@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `% of`, percent as a value, and `chance(%)`
+# SHOWS   : `20% of base` is a flat amount (a share of ANOTHER number). A
+#           percentage is just the number 0.2, so `p = 20%` works. A space
+#           makes `%` the remainder operator: `7 % 3`.
+# WHY     : taxes worked out from a price, damage from an attack.
+# =============================================================================
+base: int = 40
+hp: int = 80
+tax: double = 0.0
+p: double = 0.0
+
+scene s
+  when true
+  hp -= 50% of base
+  tax = 12.5% of 210
+  p = 20%
+  "hp {hp}  tax {tax}  p {p}  {p * 100}  remainder {7 % 3}"
+  if chance(100%)
+    "always"
+  if chance(0%)
+    "never"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `% of`, no percent-as-a-value and no `chance(%)`: all are multiplications and a `*rand`.
+#   *create base 40
+#   *create hp 80
+#   *create tax 0
+#   *create rem 0
+#   *set hp hp-(base*0.5)
+#   *set tax 210*0.125
+#   *set rem 7 modulo 3
+#   hp ${hp}  tax ${tax}  remainder ${rem}
+#   *ending

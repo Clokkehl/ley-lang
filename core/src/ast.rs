@@ -103,6 +103,15 @@ pub struct HubOption {
     pub hint: Option<Rc<Text>>,
     pub needs: Option<Expr>,
     pub once: bool,
+    /// inside `for each NAMES in SOURCE [where C]`: one option per item
+    pub each: Option<Rc<HubEach>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct HubEach {
+    pub names: Vec<String>,
+    pub iter: Expr,
+    pub wher: Option<Expr>,
 }
 
 #[derive(Debug, Clone)]

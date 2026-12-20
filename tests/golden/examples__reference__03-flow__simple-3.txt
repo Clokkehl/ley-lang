@@ -1,0 +1,5 @@
+--- walk (tick 1) ---
+You walk along the cliff.
+--- fall (tick 2) ---
+You fall 12 metres.
+[stop=finished ending='Fell' scenes=2]

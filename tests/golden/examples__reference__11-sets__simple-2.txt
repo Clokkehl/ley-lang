@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+both: {fire, ice, wind, stone}
+shared: {ice}
+only Ann: {fire, wind}
+false true
+[stop=finished ending='Done' scenes=1]

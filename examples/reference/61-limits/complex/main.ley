@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : limits combined: `scenes` and `settle_rounds` with the others
+# SHOWS   : `scenes = 20` caps how many scenes one game may play, and
+#           `settle_rounds` caps `whenever` chains (default 100). This game
+#           plays 12 scenes and runs one short chain, so all is within bounds.
+#           `output_chars` caps the total text. See this folder's ley.toml.
+# WHY     : every runaway ends with an error that names the setting, never a
+#           hang.
+# =============================================================================
+steps: int = 0
+flag: bool = false
+
+rule trip
+  whenever steps >= 10
+    flag = true
+
+scene step
+  when steps < 12
+  steps += 1
+  continue
+
+scene end
+  priority 5
+  when steps >= 12
+  "{steps} steps, flag {flag}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no triggers and no settings. A counter and a loop.
+#
+#   *create steps 0
+#   *label step
+#   *set steps +1
+#   *if steps < 12
+#     *goto step
+#   12 steps, flag true.
+#   *ending

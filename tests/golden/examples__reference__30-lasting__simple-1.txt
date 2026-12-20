@@ -1,0 +1,12 @@
+--- drink (day 1) ---
+You drink the potion. Speed 15.
+--- watch (day 2) ---
+Day 2: speed 15.
+--- watch (day 3) ---
+Day 3: speed 10.
+--- watch (day 4) ---
+Day 4: speed 10.
+--- watch (day 5) ---
+Day 5: speed 10.
+--- end (day 6) ---
+[stop=finished ending='Done' scenes=6]

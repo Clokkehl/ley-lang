@@ -1,0 +1,23 @@
+# =============================================================================
+# ELEMENT : `todo "..."` (a placeholder you cannot forget)
+# SHOWS   : the scene compiles and plays. While playing it prints a
+#           [TODO: ...] marker. The checker counts every one (code N001):
+#           `python3 proto/ley.py graph PROJECT` lists them.
+# WHY     : write the story's skeleton first, fill in the dragon later, and
+#           never ship with a hole by accident.
+# =============================================================================
+scene dragon_fight
+  when true
+  todo "write the dragon fight"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no placeholder that plays AND is tracked. `*comment` is invisible
+# to the player and to the tools; `*bug` stops the game with an error, so it
+# cannot be played through.
+#
+#   *comment TODO: write the dragon fight
+#   [TODO: write the dragon fight]
+#   *ending

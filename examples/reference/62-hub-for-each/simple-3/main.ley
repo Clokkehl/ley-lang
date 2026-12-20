@@ -1,0 +1,57 @@
+# =============================================================================
+# ELEMENT : `for each` inside a `hub`: one option per item
+# SHOWS   : `if`, `needs` and `once` work on generated options too, and `once`
+#           hides only the item that was picked.
+# WHY     : locked options that still show, and one-time picks.
+# =============================================================================
+entity District
+  name: text
+  wealth: int = 1
+  open: bool = true
+
+entity Hero
+  name: text
+  district: District
+  home: District
+
+District docks
+  name = "The Docks"
+
+District hill
+  name = "Hill Row"
+  wealth = 5
+
+District slums
+  name = "The Slums"
+  open = false
+
+player Hero
+  name = "You"
+  district = docks
+  home = docks
+
+gold: int = 6
+visits: int = 0
+
+scene pick
+  when true
+  once
+  "Where to? You have {gold} gold."
+  hub
+    for each d in District where d.open
+      "Visit {d.name}" needs gold >= d.wealth once
+        visits += 1
+        "You visit {d.name}."
+        if visits == 2
+          finish_game "Two visits made."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript options are always written out by hand; there is no loop that builds `#options`.
+# The closest workaround is one `#option` per place with `*if` to hide closed ones, and a copy-paste
+# for every place you add later.
+# `*hide_reuse` and `*selectable_if` exist, but again only on options you wrote by hand.
+#
+# *hide_reuse #Visit The Docks
+#   *selectable_if (gold >= 1) #Visit The Docks

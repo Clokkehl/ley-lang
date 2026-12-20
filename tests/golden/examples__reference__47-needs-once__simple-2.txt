@@ -1,0 +1,5 @@
+--- attic (tick 1) ---
+  > Open the chest
+Inside: a moth-eaten coat.
+  > Go downstairs
+[stop=finished ending='Down' scenes=1]

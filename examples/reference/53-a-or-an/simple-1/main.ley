@@ -1,0 +1,29 @@
+# =============================================================================
+# ELEMENT : `article(word)` (a or an, by sound)
+# SHOWS   : `article("umbrella")` gives "an umbrella". Use it whenever the word
+#           comes from a value, because the player (or another part of the
+#           game) may supply anything.
+# WHY     : "a elf" and "an hour" are mistakes you never have to make.
+# =============================================================================
+item: text = "umbrella"
+
+scene shop
+  when true
+  once
+  "You find {article(item)}."
+  item = "hour glass"
+  "Then {article(item)}."
+  item = "map"
+  "Then {article(item)}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no a/an helper. The author picks per case with `@{ }` on a flag
+# they maintain, or avoids the article in generated text.
+#
+#   *create item "umbrella"
+#   *create vowel true
+#   You find @{vowel an|a} ${item}.
+#   *ending

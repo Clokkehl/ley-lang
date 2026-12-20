@@ -1,0 +1,29 @@
+# =============================================================================
+# ELEMENT : `assert(condition, message)`
+# SHOWS   : stops the game with `message` if the condition is false (nothing
+#           happens when it is true). The tester reports a failed assert with
+#           the choices to replay it.
+# WHY     : "this can never be negative" written down, and checked in every
+#           test playthrough.
+# =============================================================================
+gold: int = 5
+
+scene s
+  when true
+  gold -= 2
+  assert(gold >= 0, "gold must never be negative")
+  "Gold is {gold}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no assertions. `*bug message` stops the game with an error and is
+# the usual way to flag "this should never happen".
+#
+#   *create gold 5
+#   *set gold -2
+#   *if gold < 0
+#     *bug gold must never be negative
+#   Gold is ${gold}.
+#   *ending

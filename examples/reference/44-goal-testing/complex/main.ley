@@ -1,18 +1,22 @@
-# Goals can be an ending, a scene, or a tag:
-#   python3 proto/ley.py test examples/reference/44-goal-testing/complex --goal ending:Treasure
-#   python3 proto/ley.py test examples/reference/44-goal-testing/complex --goal scene:vault
-#   python3 proto/ley.py test examples/reference/44-goal-testing/complex --goal tag:danger
-#   python3 proto/ley.py test examples/reference/44-goal-testing/complex --goal ending:Ghost   # no way: it searches up to its limit, then says it found none
-# The search tries every choice, one change at a time, for a few seeds (--seeds N, --limit N for the most playthroughs).
-# If it finds nothing it says whether it tried every path or stopped at the limit.
+# =============================================================================
+# ELEMENT : goal testing combined: a story with a locked route
+# SHOWS   : the treasure needs the key, which needs a search first. The search
+#           finds that route (try `--goal ending:Treasure`), reports
+#           `ghost_scene` as never reached (`--goal scene:ghost_scene`) and
+#           finds the danger scene (`--goal tag:danger`). It tries every
+#           choice, one change at a time, for a few seeds (`--seeds N`,
+#           `--limit N`). If it finds nothing it says whether it tried every
+#           path or stopped at the limit.
+# WHY     : QA for a branching story in one command.
+# =============================================================================
 key: bool = false
 gold: int = 0
 
 scene hall
   when true
   "You stand in a hall."
-  hub                                   # a hub repeats until an option ends the game or leaves the scene
-    "Search the hall"
+  hub
+    "Search the hall" once
       key = true
       "You find a key."
     "Go down to the cellar"
@@ -40,29 +44,28 @@ scene ghost_scene
   "A ghost. Nobody ever meets it."
   finish_game "Ghost"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment The key variable and the doors are fine in ChoiceScript. What is missing is any way to ask
-#   *comment "can the player ever get the Treasure ending?" without playing it.
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no goal search. `randomtest` would play it thousands of times and
+# print coverage, but would not tell you the route to a given ending.
+#
 #   *create key false
-#   *label hall
 #   You stand in a hall.
+#   *label hall
 #   *choice
-#     #Search the hall
+#     *hide_reuse #Search the hall
 #       *set key true
 #       You find a key.
 #       *goto hall
 #     #Go down to the cellar
+#       Rats swarm the cellar.
 #       *if key
-#         You unlock the iron door. Gold glitters.
+#         You unlock the iron door.
+#         Gold glitters.
 #         *ending
 #       *else
 #         The iron door is locked.
 #         *goto hall
 #     #Leave
 #       *ending
-#
-#   What differs from Ley:
-#   - `ley test --goal` does the "is it reachable?" playing for you, and gives you the choices so you can replay it.

@@ -1,0 +1,7 @@
+--- dawn (tick 1) ---
+Dawn. A cold wind moves the grass.
+--- breakfast (tick 2) ---
+You eat the last of the bread.
+--- road (tick 3) ---
+You take the road.
+[stop=finished ending='On the road' scenes=3]

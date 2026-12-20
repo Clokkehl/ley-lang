@@ -1,0 +1,4 @@
+--- born (tick 1) ---
+Where were you born?
+  > The Docks
+[stop=finished ending='Born in The Docks.' scenes=1]

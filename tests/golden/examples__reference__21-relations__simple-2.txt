@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+Ann and Bo: true. Bo and Ann: true. Ann and Cy: false.
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : grammar rules that use other rules, and `{article()}`
+# SHOWS   : rules may refer to each other as long as they end somewhere. Texts
+#           inside a grammar can use `{article(...)}`, game values and `{a|b}`.
+# WHY     : sentences assembled from parts.
+# =============================================================================
+hero: text = "Mara"
+
+grammar arrival
+  start = "{hero} {step} into {place}."
+  step = "walks" | "stumbles" | "slips"
+  place = "{article(adjective)} {noun}"
+  adjective = "quiet" | "old" | "empty" | "ugly"
+  noun = "inn" | "hall" | "hovel"
+
+scene arrivals
+  when true
+  once
+  repeat 4 times
+    "{arrival}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grammars. Three `*rand`s and nested `@{ }`, with a/an picked by
+# hand.
+#
+#   *create hero "Mara"
+#   *rand a 1 3
+#   *rand n 1 3
+#   ${hero} walks into a(n) @{(a=1) quiet|@{(a=2) old|empty}} @{(n=1) inn|@{(n=2) hall|hovel}}.
+#   *ending

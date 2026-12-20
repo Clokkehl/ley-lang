@@ -1,0 +1,41 @@
+# =============================================================================
+# ELEMENT : unpacking: `a, b = (x, y)` and `for each a, b in pairs`
+# SHOWS   : several names set at once, a swap with no temporary variable, and
+#           unpacking in a loop.
+# WHY     : returning two answers from a function, walking a list of pairs.
+# =============================================================================
+a: int = 1
+b: int = 2
+name: text = ""
+age: int = 0
+people: list[(text, int)] = [("Ann", 30), ("Bo", 25)]
+
+fn low_high(x, y)
+  return (min(x, y), max(x, y))
+
+scene s
+  when true
+  a, b = (b, a)                       # the right side needs brackets
+  "a={a} b={b}"
+  name, age = people[0]
+  "{name} is {age}"
+  a, b = low_high(9, 4)
+  "low {a}, high {b}"
+  for each who, years in people
+    "{who}: {years}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no tuples, so a swap needs a temporary variable and a function
+# cannot return two values.
+#
+#   *create a 1
+#   *create b 2
+#   *temp t 0
+#   *set t a
+#   *set a b
+#   *set b t
+#   a=${a} b=${b}
+#   *ending

@@ -1,0 +1,16 @@
+--- wait (day 1) ---
+--- wait (day 2) ---
+--- lookout (day 3) ---
+Day 3: the lookout shouts.
+--- raid_scene (day 3) [triggered] ---
+Day 3: raiders! (the 1st time, last on day 3)
+--- wait (day 4) ---
+--- wait (day 5) ---
+--- lookout (day 6) ---
+Day 6: the lookout shouts.
+--- raid_scene (day 6) [triggered] ---
+Day 6: raiders! (the 2nd time, last on day 6)
+--- wait (day 7) ---
+--- end (day 8) ---
+The tax rule ran 3 times. Gold 15. Raids: 2.
+[stop=finished ending='Done' scenes=10]

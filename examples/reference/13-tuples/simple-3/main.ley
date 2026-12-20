@@ -1,0 +1,27 @@
+# =============================================================================
+# ELEMENT : tuples as map keys and in sets, and comparison
+# SHOWS   : a tuple of simple values may be a map key or a set member; two
+#           tuples are equal when all their parts are.
+# WHY     : "has the player been to tile (2, 3)?", "the price of (armour, iron)".
+# =============================================================================
+visited: set[(int, int)] = set()
+cost: map[(text, text), int] = {("armour", "iron"): 40, ("armour", "wood"): 15}
+
+scene s
+  when true
+  visited.add((2, 3))
+  visited.add((2, 3))
+  "{(2, 3) in visited} {(3, 2) in visited}; {length(visited)} tile"
+  "iron armour: {cost[("armour", "iron")]}"
+  "{(1, "a") == (1, "a")} {(1, 2) < (1, 3)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no tuples or sets of tuples. A grid of flags with numbered names.
+#
+#   *create_array visited 9 false
+#   *comment tile (2, 3) as 3*(row-1)+col, by hand
+#   *set visited[6] true
+#   *ending

@@ -1,0 +1,8 @@
+--- flirt (day 1) ---
+You flirt at the market.
+--- gossip (day 2) ---
+You trade gossip.
+--- report (day 3) ---
+flirt is tagged romance and social.
+3 scenes exist; 2 are social.
+[stop=finished ending='Done' scenes=3]

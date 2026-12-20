@@ -1,0 +1,50 @@
+# =============================================================================
+# ELEMENT : `want_X()`, `do_X()` and `act(who)`
+# SHOWS   : a character wants things by having functions named `want_X()` (a
+#           score: higher is stronger, 0 or less means "not now") and
+#           `do_X()` (what happens). `act(who)` runs the action with the best
+#           score; a tie goes to the name that comes first alphabetically.
+# WHY     : characters who decide for themselves, with no scene written for
+#           each choice.
+# =============================================================================
+entity Npc
+  name: text
+  hunger: int = 6
+  fn want_eat()
+    return hunger
+  fn do_eat()
+    hunger -= 4
+    "{name} eats."
+  fn want_nap()
+    return 3
+  fn do_nap()
+    "{name} naps."
+
+Npc ann
+  name = "Ann"
+
+scene morning
+  when true
+  once
+  repeat 3 times
+    act(ann)
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no goals or scoring. The "decision" is a chain of `*if` on the
+# values, written for each character.
+#
+#   *create hunger 6
+#   *temp round 0
+#   *label morning
+#   *set round +1
+#   *if hunger > 3
+#     Ann eats.
+#     *set hunger -4
+#   *else
+#     Ann naps.
+#   *if round < 3
+#     *goto morning
+#   *ending

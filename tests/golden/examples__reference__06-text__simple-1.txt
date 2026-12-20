@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+Hello, Ann. You have 7 gold, or 14 next week.
+Half of it is 3.5. Is that a lot? true
+Braces: {not code}. A quote: "hi". A bar | and a slash \.
+A new line starts here.
+[stop=finished ending='Done' scenes=1]

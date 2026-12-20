@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : text variants `{a|b|c}`, `cycle:` and `stick:`
+# SHOWS   : `{a|b|c}` picks one by seeded random each time. `{cycle:a|b|c}`
+#           goes in order and wraps. `{stick:a|b}` picks once, then keeps that
+#           pick for the rest of the game.
+# WHY     : a place or a person that does not read exactly the same every time.
+#           The pick uses its own random stream, so editing text never changes
+#           which scene the game picks.
+# =============================================================================
+scene s
+  when true
+  repeat 3 times
+    "The lamp {cycle:flickers|dims|goes out}."
+    "A bird sings {stick:loudly|softly}."
+    "It is {a nice|a grim|a quiet} day."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript's `@{ }` picks by a variable's value, never at random,
+# and has no "cycle" or "stick". Workaround: a counter for `cycle`, a saved
+# `*rand` for `stick`, and a fresh `*rand` for a plain pick.
+#
+#   ---- startup.txt ----
+#   *create n 0
+#   *create bird 0
+#   ---- s.txt ----
+#   *comment `stick`: rolled once, kept
+#   *rand bird 1 2
+#   *label again
+#   *set n +1
+#   The lamp @{((n modulo 3) = 1) flickers|@{((n modulo 3) = 2) dims|goes out}}.
+#   A bird sings @{(bird=1) loudly|softly}.
+#   *rand day 1 3
+#   It is @{(day=1) a nice|@{(day=2) a grim|a quiet}} day.
+#   *if n < 3
+#     *goto again
+#   *ending

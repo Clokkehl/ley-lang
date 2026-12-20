@@ -1,52 +1,86 @@
+# =============================================================================
+# ELEMENT : hubs combined: nested hubs, `if`, `unless`, `needs`, `once`, `hint`,
+#           `takes`, `call`, `return`
+# SHOWS   : a market hub. One option opens a second hub (a shop) that returns
+#           to the market. Options hide, lock or disappear after use.
+# WHY     : a town map in one scene: the player chooses where to go and the
+#           author does not need a loop or a `goto`.
+# =============================================================================
 gold: int = 5
+bread = 0
 
 scene market
   when true
   "The market is loud."
   hub
-    "Buy bread (2 gold)" if gold >= 2         # `if` hides the option when false
-      hint "Fresh, still warm."               # extra flavour shown with the option
+    "Buy bread (2 gold)" if gold >= 2
+      hint "Fresh, still warm."
       gold -= 2
-      "You eat. {gold} gold left."
-    "Haggle"
+      bread += 1
+      "You buy a loaf. {gold} gold left."
+    "Haggle" once
       hint "Costs a little time, might earn a coin."
-      takes 1 ticks                           # this choice takes extra time
+      takes 1 ticks
       call haggle
-    "Leave with empty pockets" if gold < 2
+    "Visit the baker"
+      call bakery
+    "Leave with empty pockets" if gold < 2 and bread == 0
       finish_game "Penniless"
     "Leave"
-      finish_game "Left"
+      finish_game "Left with {bread} loaves"
 
-scene haggle                                   # a scene a choice can call
+scene haggle
   "The seller sighs and drops the price."
   gold += 1
 
+scene bakery
+  "The baker wipes floury hands."
+  hub
+    "Ask for a free crust" once
+      "She laughs and gives you one."
+      bread += 1
+    "Say goodbye"
+      return                   # back to the market hub
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create gold 5
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no `hint` and no per-choice time. A menu repeats
+# only through a manual `*goto`, and the ending text is not named. Everything
+# else (hide an option with `*if`, one-use options with `*hide_reuse`, a nested
+# menu through `*gosub` and `*return`) works the same.
+#
+#   *create gold 5
+#   *create bread 0
 #   *label market
 #   The market is loud.
 #   *choice
-#     *if (gold >= 2) #Buy bread (2 gold)
-#       *set gold -2
-#       You eat. ${gold} gold left.
-#       *goto market
-#     #Haggle
-#       *comment no hint text and no time cost; just do it
+#     *if gold >= 2
+#       #Buy bread (2 gold) (fresh, still warm)
+#         *set gold -2
+#         *set bread +1
+#         You buy a loaf. ${gold} gold left.
+#         *goto market
+#     *hide_reuse #Haggle (costs a little time, might earn a coin)
 #       The seller sighs and drops the price.
 #       *set gold +1
 #       *goto market
-#     *if (gold < 2) #Leave with empty pockets
-#       *ending
+#     #Visit the baker
+#       *gosub bakery
+#       *goto market
+#     *if (gold < 2) and (bread = 0)
+#       #Leave with empty pockets
+#         *ending
 #     #Leave
+#       Left with ${bread} loaves.
 #       *ending
-#
-# What differs from Ley:
-#  - Coming back to the menu is a manual `*goto`. Forget it and the story falls into the
-#    next option's text; this is the classic ChoiceScript bug that Ley's hub avoids.
-#  - Hiding an option with `*if (...) #Option` works the same way. `*selectable_if` shows
-#    it greyed out instead (Ley can do that later).
-#  - `hint` and per-choice time cost have no equivalent. Flavour text has to go into the
-#    option's own text.
+#   *label bakery
+#   The baker wipes floury hands.
+#   *hide_reuse
+#   *choice
+#     #Ask for a free crust
+#       She laughs and gives you one.
+#       *set bread +1
+#       *goto bakery
+#     #Say goodbye
+#       *return

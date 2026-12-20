@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : plural verbs and `{n.are}`, `{n.have}`, `{n.s}`
+# SHOWS   : "they" takes plural verbs. `{n.are}` writes is or are, `{n.have}`
+#           has or have, `walk{n.s}` writes walk or walks. `it/its` takes
+#           singular verbs.
+# WHY     : "Rin walks" and "they walk" from one line of text.
+# =============================================================================
+entity Npc
+  name: text
+  pronouns: text = "she/her"
+
+Npc ann
+  name = "Ann"
+Npc rin
+  name = "Rin"
+  pronouns = "they/them"
+Npc robot
+  name = "Unit 7"
+  pronouns = "it/its"
+
+scene s
+  when true
+  for each n in Npc
+    "{n.name} says: {n.They} {n.are} ready. {n.They} walk{n.s} to {n.their} post and {n.have} the key. {n.They} {n.were} early."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: verbs do not change with a variable. Each verb needs its own `@{ }`
+# on a flag such as `plural`.
+#
+#   *create rin_they "they"
+#   *create rin_plural true
+#   Rin says: $!{rin_they} @{rin_plural are|is} ready. $!{rin_they} walk@{rin_plural |s} to the post.
+#   *ending

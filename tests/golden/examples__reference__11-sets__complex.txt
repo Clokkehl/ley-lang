@@ -1,5 +1,8 @@
---- s (tick 1) ---
-union {1, 2, 3, 4}, shared {3}, only in a {1, 2}
-{3} inside a? true
-a is now {2, 3}; one at random: 3
-[stop=finished ending='Done' scenes=1]
+--- village (tick 1) ---
+Seen so far: .
+  > Visit the mill
+Flour dust hangs in the air.
+  > Visit the well
+You drop a coin in.
+  > Give up
+[stop=finished ending='Gave up' scenes=1]

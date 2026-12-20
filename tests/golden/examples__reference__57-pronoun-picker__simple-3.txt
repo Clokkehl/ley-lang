@@ -1,0 +1,6 @@
+--- start (tick 1) ---
+Which pronouns do you use?
+  > she/her
+Ze is sure of it. Ze hands her a map.
+She thanks zir and takes her bag. It is hers.
+[stop=finished ending='Done' scenes=1]

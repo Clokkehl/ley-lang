@@ -1,31 +1,54 @@
-# Give your own sample answers as a list: automatic players pick one with the seeded player stream, so tests
-# stay repeatable. Checking what was typed is ordinary code: repeat until the answer is acceptable.
-# `ley run --answer "Mara"` types an answer ahead of time (repeat the flag for several questions).
-hero: text = "nobody"
-pet: text = "nobody"
+# =============================================================================
+# ELEMENT : `ask` combined with entities, `let`, text helpers and a hub
+# SHOWS   : a character creator: type a name, then choose a trade from a menu;
+#           the answer is stored on a character and used by later scenes. With
+#           `--answer` you can type your own: `ley run PROJECT --answer
+#           "Iris"`.
+# WHY     : player-named characters that work in tests and saves.
+# =============================================================================
+entity Person
+  name: text
+  trade: text = "none"
 
-scene start
+Person you
+  name = "nobody"
+
+scene create
   when true
   once
-  hero = ask("What is your name?", ["Mara", "Odd", "Ines"])
-  while length(hero) > 12
-    hero = ask("That is long. A shorter name, please?", ["Mara"])
-  pet = ask("And your cat's name?", ["Biscuit", "Soot"])
-  "{capitalize(hero)} and {pet} step off the boat."
-  finish_game "Done"
+  priority 5
+  you.name = ask("What is your name?", ["Mara", "Odd", "Ines"])
+  "Welcome, {you.name}."
+  hub
+    "Be a ferryman"
+      you.trade = "ferryman"
+      continue
+    "Be a baker"
+      you.trade = "baker"
+      continue
+    "Be a thief"
+      you.trade = "thief"
+      continue
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *create hero ""
-#   *create pet ""
-#   *label ask_name
-#   *input_text hero
+scene go
+  when you.trade != "none"
+  "{you.name} the {you.trade} steps off the boat."
+  finish_game "Arrived"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+#   *create name ""
+#   *create trade ""
 #   What is your name?
-#   *if length(hero) > 12
-#     That is long. A shorter name, please?
-#     *goto ask_name
-#   *input_text pet
-#   And your cat's name?
-#   ${hero} and ${pet} step off the boat.
+#   *input_text name
+#   Welcome, ${name}.
+#   *choice
+#     #Be a ferryman
+#       *set trade "ferryman"
+#     #Be a baker
+#       *set trade "baker"
+#     #Be a thief
+#       *set trade "thief"
+#   ${name} the ${trade} steps off the boat.
 #   *ending

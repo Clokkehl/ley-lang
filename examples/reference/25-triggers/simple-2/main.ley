@@ -1,0 +1,50 @@
+# =============================================================================
+# ELEMENT : `whenever ..., for each x in Kind` and `fire`
+# SHOWS   : a trigger watched separately for each Npc. When one becomes true
+#           it fires an event, which another rule answers.
+# WHY     : "any character who faints" with one rule, however many characters.
+# =============================================================================
+event fainted(who)
+
+entity Npc
+  name: text
+  hp: int = 5
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+
+rule faint
+  whenever p.hp <= 0, for each p in Npc
+    fire fainted(p)
+
+rule react
+  on event fainted(who)
+    "{who.name} faints."
+
+scene brawl
+  when true
+  once
+  priority 5
+  bo.hp -= 6
+  continue
+
+scene over
+  when true
+  priority -1
+  finish_game "Brawl over"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no triggers: a check after every change, repeated per person.
+#
+#   *create ann_hp 5
+#   *create bo_hp 5
+#   *set bo_hp -6
+#   *if bo_hp <= 0
+#     Bo faints.
+#   *if ann_hp <= 0
+#     Ann faints.
+#   *ending

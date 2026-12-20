@@ -1,0 +1,7 @@
+--- pick (tick 1) ---
+Where to? You have 6 gold.
+  > Visit The Docks
+You visit The Docks.
+  > Visit Hill Row
+You visit Hill Row.
+[stop=finished ending='Two visits made.' scenes=1]

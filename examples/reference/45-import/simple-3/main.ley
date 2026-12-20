@@ -1,0 +1,23 @@
+# =============================================================================
+# ELEMENT : a library with scenes, enums and a nested import
+# SHOWS   : a library's scenes, enums, entities and instances all come through
+#           behind the import name. A library may import another library;
+#           that stays inside it.
+# WHY     : whole reusable systems (combat, weather) as one import.
+# =============================================================================
+import luck
+
+scene start
+  when true
+  "Luck bonus for 1: {luck.bonus_for(1)} (1 + the base step 1 + lucky 7)."
+  "The mood is {luck.mood}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no libraries. `*gosub_scene` calls a routine in another file, but
+# every variable it touches lives in the shared `startup.txt`.
+#
+#   Luck bonus for 1: 9.
+#   *ending

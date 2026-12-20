@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : arithmetic and comparison operators, and comments
+# SHOWS   : `+ - * / %` and `== != < <= > >=`. `/` always gives a decimal;
+#           `%` is the remainder (floor modulo, like Python). `#` starts a
+#           comment, also after code, but not inside quotes.
+# WHY     : basic maths in conditions and text.
+# =============================================================================
+# a comment on its own line
+a: int = 7        # a comment after code
+b: int = 2
+
+scene s
+  when true
+  "{a + b} {a - b} {a * b} {a / b} {a % b}"     # / is a decimal; % is the remainder
+  "{a > b} {a == b} {a != b} {a <= 7}"
+  "{-1 % 5} {floor(a / b)}"                       # floor modulo: -1 % 5 is 4
+  "A # inside quotes is just a character."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `${ }` cannot hold maths or comparisons, so each result goes into a variable first; the remainder is spelled `modulo`.
+# ChoiceScript spells the remainder `modulo`, and shows no maths inside
+# `${ }`: compute first. Its `*comment` lines cannot follow other code.
+#
+#   *create a 7
+#   *create b 2
+#   *create r 0
+#   *comment a comment on its own line
+#   *set r a+b
+#   ${r}
+#   *set r a/b
+#   ${r}
+#   *set r a modulo b
+#   ${r}
+#   *if a > b
+#     a is bigger
+#   *ending

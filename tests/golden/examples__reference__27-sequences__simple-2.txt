@@ -1,0 +1,8 @@
+--- start (tick 1) ---
+The road is long.
+--- inn (tick 2) ---
+You spend a night at the inn.
+--- leave (tick 3) ---
+You leave at dawn.
+--- end (tick 4) ---
+[stop=finished ending='Chapter done' scenes=4]

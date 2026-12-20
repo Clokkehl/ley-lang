@@ -4,7 +4,7 @@ A free, open-source language for writing interactive stories where **the world r
 
 Pronounced "lay" (rhymes with *day*). Spanish *ley* means law or rule; ley lines are the hidden lines connecting places. Files end in `.ley`.
 
-> **Where this stands:** Ley is at the design stage. There is nothing to install yet. What you can do today is read the [spec](SPEC.md), try the [tavern example](examples/tavern), and tell us what's confusing.
+> **Where this stands:** Ley is at the design stage. There is nothing to install yet. What you can do today is read the [spec](SPEC.md), try the [showcase game](tests/showcase/tideglass), and tell us what's confusing.
 
 ## What it's for
 
@@ -14,7 +14,7 @@ You can also ignore all of that and write a plain branching story. Both work, an
 
 ## How it plays
 
-Here is what a player sees in the tavern example. Nothing in the story text changes between these two visits. The world did it.
+Here is what a player sees in a small tavern game (an early example). Nothing in the story text changes between these two visits. The world did it.
 
 **Day 1**
 
@@ -49,7 +49,7 @@ rule hunger_grows                     # the world changes by itself
     person.hunger += 1
 ```
 
-The full example, with scenes, is in [examples/tavern](examples/tavern).
+The full example, with scenes, is in [tests/showcase/tideglass](tests/showcase/tideglass).
 
 ## Start here (planned, not available yet)
 
@@ -108,11 +108,11 @@ Ley is:
 A small Python prototype can already play Ley games, run hundreds of random playthroughs and draw the scene graph. It needs only Python 3.11 or newer:
 
 ```
-python3 proto/ley.py run  examples/hollowmere
-python3 proto/ley.py test examples/hollowmere --runs 300
+python3 proto/ley.py run  tests/showcase/tideglass
+python3 proto/ley.py test tests/showcase/tideglass --runs 300
 ```
 
-[`examples/reference`](examples/reference) has a simple and a complex example of every feature. `examples/hollowmere` is a winter village where the world runs itself in the background. See [PROTOTYPE-NOTES.md](PROTOTYPE-NOTES.md) for what it does and what it found.
+[`examples/reference`](examples/reference) has three simple examples and a complex one for every feature. `tests/showcase/tideglass` is a lighthouse game that uses every element of the language. See [PROTOTYPE-NOTES.md](PROTOTYPE-NOTES.md) for what it does and what it found.
 
 ## For developers
 

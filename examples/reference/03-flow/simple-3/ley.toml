@@ -1,0 +1,4 @@
+[project]
+name = "flow"
+seed = 1
+allow_force = true      # `force next` is switched off unless you allow it

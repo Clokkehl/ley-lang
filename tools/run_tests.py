@@ -423,7 +423,7 @@ def suite_tools():
         print(f"  FAIL format of a messy file gave {clean!r}")
         bad += 1
     # format and fix keep a project's output the same
-    for name in ("43-suggestions/complex", "43-suggestions/simple", "36-unless-shorthand/complex", "33-queries/complex"):
+    for name in ("43-suggestions/complex", "43-suggestions/simple-1", "36-unless-shorthand/complex", "33-queries/complex"):
         src_dir = os.path.join(ROOT, "examples", "reference", name)
         tmp = tempfile.mkdtemp()
         dst = os.path.join(tmp, "p")
@@ -549,7 +549,7 @@ def suite_saves():
     bad = n = 0
     ley = os.path.join(ROOT, "proto", "ley.py")
     tmp = tempfile.mkdtemp()
-    names = ["examples/hollowmere", "examples/tavern", "examples/reference/44-goal-testing/complex", "examples/reference/02-hubs/complex"]
+    names = ["tests/showcase/tideglass", "examples/reference/44-goal-testing/complex", "examples/reference/02-hubs/complex"]
     for name in names:
         path = os.path.join(ROOT, name)
         if not os.path.isdir(path):
@@ -575,7 +575,7 @@ def suite_saves():
     # a save made for a different version of the game is refused
     import shutil
     proj = os.path.join(tmp, "p")
-    shutil.copytree(os.path.join(ROOT, "examples", "hollowmere"), proj)
+    shutil.copytree(os.path.join(ROOT, "tests", "showcase", "tideglass"), proj)
     s0 = os.path.join(tmp, "s0.json")
     subprocess.run([sys.executable, "-I", ley, "run", proj, "--seed", "1", "--save", s0], capture_output=True, text=True)
     open(os.path.join(proj, "extra.ley"), "w").write("# changed\n")
@@ -607,7 +607,7 @@ def _rust_play(exe, path, timeout=30):
 
 
 def suite_showcase():
-    """The big multi-file example game (tests/showcase/last-ferry) uses every feature. Many random playthroughs
+    """The big multi-file example game (tests/showcase/tideglass) uses every feature. Many random playthroughs
     must never hit an error, and every one of its scenes must be reachable (so every feature gets exercised)."""
     bad = 0
     for d in projects("tests/showcase/*"):

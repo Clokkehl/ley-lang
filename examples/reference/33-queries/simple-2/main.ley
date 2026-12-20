@@ -1,0 +1,51 @@
+# =============================================================================
+# ELEMENT : `any`, `all`, `none`, `max`, `min` (with and without `by`)
+# SHOWS   : `any(...)` is there one, `all(...)` does every one pass, `none`
+#           is there none. `max(n in Npc by n.mood)` gives the THING with the
+#           biggest mood (first wins a tie); without `by` it gives the value.
+# WHY     : "is anyone armed?", "who is the angriest?"
+# =============================================================================
+entity Npc
+  name: text
+  mood: int = 50
+  gold: int = 0
+  trusted: bool = false
+
+Npc ann
+  name = "Ann"
+  mood = 10
+  gold = 5
+Npc bob
+  name = "Bob"
+  mood = 80
+  gold = 40
+  trusted = true
+Npc dee
+  name = "Dee"
+  mood = 65
+  trusted = true
+
+best: Npc = ann
+worst: Npc = ann
+
+scene s
+  when true
+  "any rich? {any(n in Npc where n.gold > 30)}  all trusted? {all(n in Npc where n.trusted)}  none broke? {none(n in Npc where n.gold == 0)}"
+  best = max(n in Npc by n.mood)
+  worst = min(n in Npc by n.mood)
+  "Best mood: {best.name} ({best.mood}). Worst: {worst.name} ({worst.mood})."
+  "Highest gold, as a number: {max(n.gold for n in Npc)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no queries. A chain of `*if` comparisons does the same for three
+# fixed people, and gets longer with every person.
+#
+#   *create ann_mood 10
+#   *create bob_mood 80
+#   *create dee_mood 65
+#   *if (bob_mood > ann_mood) and (bob_mood > dee_mood)
+#     Best mood: Bob.
+#   *ending

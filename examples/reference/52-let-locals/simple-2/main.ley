@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : `let` in a function and a loop
+# SHOWS   : `let` works inside `fn` (the working total is private to it) and
+#           inside a loop, where running the same `let` again just starts it
+#           over.
+# WHY     : helper variables that cannot collide with anything else.
+# =============================================================================
+gold: int = 0
+
+fn total(items)
+  let running = 0
+  for each n in items
+    running += n
+  return running
+
+scene tally
+  when true
+  once
+  for each lap in 1..3
+    let bonus = lap * 10
+    gold += bonus
+  "Gold: {gold}. Total of 1, 2, 3: {total([1, 2, 3])}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: `let` is `*temp`; the function part is a `*gosub`.
+#   *create gold 0
+#   *temp lap 0
+#   *temp bonus 0
+#   *label again
+#   *set lap +1
+#   *set bonus lap*10
+#   *set gold +bonus
+#   *if lap < 3
+#     *goto again
+#   Gold: ${gold}.
+#   *ending

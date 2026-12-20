@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : `sequence` (a fixed chain of scenes)
+# SHOWS   : the scenes inside a `sequence` play in order, one after the other,
+#           and the game tracks progress for you. A normal scene can wait for
+#           the end of the sequence.
+# WHY     : a classic chapter-by-chapter story, next to the rule-driven kind.
+# =============================================================================
+done: bool = false
+
+sequence prologue
+  scene wake_up
+    "You wake to the smell of smoke."
+  scene find_door
+    "The door is warm to the touch."
+    done = true
+
+scene escape
+  when done
+  finish_game "Out"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript is already linear: scenes run in the order of `*scene_list`
+# (or by `*goto_scene`).
+#
+#   ---- startup.txt ----
+#   *scene_list
+#     wake_up
+#     find_door
+#     escape
+#   ---- wake_up.txt ----
+#   You wake to the smell of smoke.
+#   *finish
+#   ---- find_door.txt ----
+#   The door is warm to the touch.
+#   *finish
+#   ---- escape.txt ----
+#   *ending

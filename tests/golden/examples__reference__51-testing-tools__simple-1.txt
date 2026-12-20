@@ -1,0 +1,4 @@
+--- vault (tick 1) ---
+  > Look around
+Dusty.
+[stop=finished ending='Looked' scenes=1]

@@ -1,0 +1,148 @@
+# ======================================================================
+# FILE: story/storm.ley  -  THE WEATHER TURNS: events, `whenever` scenes, history, and the endings.
+# ----------------------------------------------------------------------
+# WHAT THIS FILE SHOWS
+#   Scenes started by an event (`on event`) with parameters, scenes started by a state (`whenever`), `priority`
+#   (including negative), `once`, `chance`, `cooldown`, scene `unless`, `tag`, history (`.times`, `.last`,
+#   `.since`), `scenes("tag")`, queries over scenes, `match` with ranges, `finish_game` (named endings), and a
+#   final hub with every kind of choice cost.
+#
+# CHOICESCRIPT, FOR THE WHOLE FILE
+#   No events and no triggers: every "this happens when X becomes true" is an `*if (X)` placed in every scene that
+#   could make X true, plus a flag so it only happens once. Endings are `*ending`; they have no names for a tester
+#   to report and there is no tool to ask "can the player reach this ending at all?".
+# ======================================================================
+
+# ---- SCENES STARTED BY EVENTS ---------------------------------------------
+# WHAT: `on event storm_hits` starts the scene when the event is fired (by the weather rule), and passes the
+#       event's details, in order, to the scene's parameters. It plays as soon as the current scene ends.
+# CHOICESCRIPT: not possible; you check the weather variable at the top of every scene.
+scene squall(power: int)
+  on event storm_hits
+  tag "danger"
+  "A squall hits for {power}!"
+  add_glass(-power)
+  ann.strength += 3 lasting 2 days
+  tower.beam += 4 until weather == "clear"
+  dread += 1
+  "{ann.name} braces: strength {ann.strength}, glass {tower.glass}."
+  logbook.push(Entry(on_day=day, note="squall"))
+
+scene inspector
+  on event inspection
+  "The harbour inspector comes aboard and counts the cargo ({cargo_weight()} bundles). {port.clerk.name} is with {port.clerk.them}."
+  if coin < 10
+    "The inspector takes the last of your coin."
+    coin = 0
+
+scene supply
+  on event supply_boat
+  "The supply boat noses in. Unloaded today: {arrivals.dequeue_or("a crate of nothing")}, and a letter from the Board."
+  food += 4
+  add_oil(15)
+
+scene nerves
+  on event dark_night
+  once
+  tag "danger"
+  priority 5
+  "The islanders go quiet. {bo.name} drops {bo.their} rope: strength {bo.strength}."
+  charm = false
+
+scene low_spirits(who: Person)
+  on event gloom
+  chance 70%
+  "{who.name} sits at the edge of the jetty, looking at nothing. You bring {who.them} a mug of tea."
+  who.mood += 10
+  warm(who, you, 5)
+
+# ---- SCENES STARTED BY A STATE --------------------------------------------
+# WHAT: `whenever <cond>` starts the scene the moment the condition turns true (not while it is already true).
+#       Here the fog arrives, and the lamp goes out. `unless <cond>` as a scene line (no block) means "and not".
+# CHOICESCRIPT: `*if (weather = "fog" and not lamps_lit)` pasted into every scene, with a flag.
+scene fog_bank
+  whenever weather == "fog" and not shaken
+  once
+  "Fog thickens until the sea is a rumour. You light the second lamp and the crew take heart."
+  charm = true
+  "Ann hits for {ann.haul()}, strength {ann.strength}."
+
+scene lamp_out
+  whenever tower.oil <= 0
+  priority 9
+  once
+  tower.lit = false
+  fire dark_night
+  "The lamp coughs and dies. Somewhere out in the dark, a boat is steering by memory."
+  for each b in Boat where b.at_sea
+    b.safe = false
+
+# ---- HISTORY --------------------------------------------------------------
+# WHAT: every scene, event and rule remembers itself: `.times`, `.last`, `.since`. `scenes("daily")` lists the
+#       scenes with a tag.
+# CHOICESCRIPT: a counter variable per scene, incremented by hand.
+scene logbook_review
+  when day >= 5 and keeper_day.since >= 1
+  cooldown 3 days
+  unless shaken
+  takes 0 ticks
+  "Day {day}: the day scene has played {keeper_day.times} times, last on day {keeper_day.last} ({keeper_day.since} {plural(keeper_day.since, "day")} ago)."
+  "The rumour event fired {rumour.times} {plural(rumour.times, "time")}; the rent rule ran {rent.times} {plural(rent.times, "time")}."
+  "Tags on the day scene: {keeper_day.tags}. The islanders, by mood: {join_and([n.name for n in sorted(n in Islander by n.mood, reverse=true)])}. Everyone above zero? {all(n in Islander where n.mood > 0)}. Anyone sulking? {not none(n in Islander where n.mood < 40)}. Best spirits: {max(n in Islander by n.mood).name}; worst: {min(n in Islander by n.mood).name}. Ask {join_or([n.name for n in Islander where n.mood > 45])} for help."
+  "Social scenes played: {count(s in scenes("social") where s.times > 0)} of {count(scenes("social"))}. Work scenes: {sum(s.times for s in scenes("work"))}."
+  continue
+
+# ---- THE STORM NIGHT AND THE ENDINGS --------------------------------------
+# WHAT: the last scene is a hub where each choice costs something. The ending is chosen by a `match` over a
+#       score, with ranges. `finish_game "name"` names the ending, so `ley test` can report how many playthroughs
+#       reached each.
+# CHOICESCRIPT: `*ending` ends the book; the name is only a comment. The score is a manual sum.
+scene the_storm
+  when day >= storm_day
+  priority 10
+  once
+  takes 0 ticks
+  "Day {day}. The Midwinter Storm arrives like a landlord. Boats home: {boats_home()} of {count(Boat)}. Oil {tower.oil}, glass {tower.glass}."
+  call storm_night
+  "Unlocked so far: {achievements()}.\nThe wind has not finished with the shutters."
+  let score = effort + boats_home() + (1 if tower.lit else 0) + floor(tower.glass / 40)
+  "The night is {score} points long."
+  match score
+    0..3
+      "The lamp fails. The wind eats the rest."
+      finish_game "The Dark Night"
+    4..6
+      "You hold the light until dawn, and not a minute more."
+      finish_game "The Light Held"
+    else
+      "At dawn every boat is home and the village is out on the quay, cheering a lamp."
+      finish_game "Keeper of Sallow Reach"
+
+# A hub of three ways to spend the night. `return` hands control back to `the_storm`, which adds up the score.
+scene storm_night
+  hub
+    "Feed the lamp all night" if tower.oil > 0
+      hint "Burns up to 20 oil, and keeps the beam alive."
+      add_oil(-20)
+      effort += 3
+      return
+    "Brace the shutters"
+      hint "{odds(craft, 11)}"
+      if check(craft, 11)
+        add_glass(15)
+        effort += 2
+      else
+        effort += 1
+      return
+    "Row out to the last boat" if any(b in Boat where b.at_sea) needs boats_home() < 3
+      takes 1 ticks
+      for each b in Boat where b.at_sea
+        b.safe = check(you.strength + luck, 9)
+      effort += 1
+      return
+
+scene sunk
+  when tower.glass <= 0
+  priority 20
+  "The lamp room window gives way. There will be no more light from Tideglass."
+  finish_game "The Tower Falls"

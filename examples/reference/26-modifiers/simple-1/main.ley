@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : `modifier ... while`
+# SHOWS   : while `cold` is true, `speed` READS as half, but the stored value
+#           is still 10 underneath. When `cold` ends, the value is back with no
+#           cleanup code.
+# WHY     : a curse, a buff, a weather effect that comes and goes.
+# =============================================================================
+speed: int = 10
+cold: bool = false
+
+modifier slowed
+  while cold
+    speed -= 50%
+
+scene s
+  when true
+  "speed {speed}"
+  cold = true
+  "speed {speed}"
+  cold = false
+  "speed {speed}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no derived values. You change the variable when the effect starts
+# and put it back when it ends, and must not forget either.
+#
+#   *create speed 10
+#   *create cold false
+#   speed ${speed}
+#   *set cold true
+#   *set speed 5
+#   speed ${speed}
+#   *set cold false
+#   *set speed 10
+#   speed ${speed}
+#   *ending

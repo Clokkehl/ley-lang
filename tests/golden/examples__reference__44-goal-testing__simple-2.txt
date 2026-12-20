@@ -1,0 +1,5 @@
+--- hall (tick 1) ---
+  > Search the hall
+You find a key.
+  > Leave
+[stop=finished ending='Outside' scenes=1]

@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : a rule for each thing of a kind, and a rule inside an entity
+# SHOWS   : `every day, for each p in Plant` runs the body once per Plant,
+#           `p` standing for the one being worked on. A rule written inside the
+#           entity itself applies to every instance too.
+# WHY     : "every creature gets hungrier" is one line, not one per creature.
+# =============================================================================
+entity Plant
+  name: text
+  height: int = 0
+  every day                         # inside the kind: runs for each Plant
+    height += 1
+
+Plant fern
+  name = "fern"
+Plant moss
+  name = "moss"
+  height = 3
+
+rule report
+  every day, for each p in Plant
+    if p.height == 4
+      "({p.name} reaches height 4)"
+
+scene wait
+  when day < 3
+  continue
+
+scene done
+  when day >= 3
+  "fern {fern.height}, moss {moss.height}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no kinds, no rules. One line per plant, repeated everywhere time
+# passes.
+#
+#   *create fern 0
+#   *create moss 3
+#   *set fern +2
+#   *set moss +2
+#   fern ${fern}, moss ${moss}
+#   *ending

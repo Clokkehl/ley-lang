@@ -1,4 +1,10 @@
-# A siege. Three kinds of delayed thing: `fire ... after`, `fire ... at day N`, and an `after` block.
+# =============================================================================
+# ELEMENT : delayed things combined: relative, absolute, units, a block
+# SHOWS   : a siege. Scouts queue raiders (`after 2 days`, `at day 6`), the
+#           king's relief (`after 1 week`) and a smuggled cart (an `after`
+#           block). A scene per event handles each.
+# WHY     : a plan unfolding over time, written in one place.
+# =============================================================================
 food: int = 12
 walls: int = 20
 event raiders(strength)
@@ -12,10 +18,10 @@ scene brace
   once
   when true
   "The scouts report trouble."
-  fire raiders(4) after 2 days        # relative: two days from now
-  fire raiders(7) at day 6            # absolute: on day 6 exactly
-  fire relief after 1 week            # units come from ley.toml
-  after 3 days                        # a whole block of steps, run later
+  fire raiders(4) after 2 days
+  fire raiders(7) at day 6
+  fire relief after 1 week
+  after 3 days
     food += 5
     "A farmer sneaks in with a cart. Food {food}."
   continue
@@ -40,41 +46,28 @@ scene fallen
   when walls <= 0
   finish_game "Fallen"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment No timers in ChoiceScript. Every delayed thing is a variable holding "the day it happens", checked by hand.
-#   *create food 12
-#   *create walls 20
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no queue of future events. A due-day variable for each one, tested
+# every day.
+#
 #   *create day 1
-#   *create raid1_day 0
-#   *create raid2_day 0
-#   *create relief_day 0
-#   *create cart_day 0
-#   *label brace
+#   *create walls 20
+#   *create food 12
 #   The scouts report trouble.
-#   *set raid1_day day+2
-#   *set raid2_day 6
-#   *set relief_day day+7
-#   *set cart_day day+3
-#   *label loop
-#   *set day day+1
-#   *set food food-1
-#   *if (day = cart_day)
-#     *set food food+5
+#   *label next
+#   *set day +1
+#   *set food -1
+#   *if day = 3
+#     *set walls -4
+#     Day ${day}: raiders hit for 4. Walls ${walls}.
+#   *if day = 4
+#     *set food +5
 #     A farmer sneaks in with a cart. Food ${food}.
-#   *if (day = raid1_day)
-#     *set walls walls-4
-#   *if (day = raid2_day)
-#     *set walls walls-7
-#   *if (walls <= 0)
-#     *finish
-#   *if (day = relief_day)
+#   *if day = 6
+#     *set walls -7
+#   *if day = 8
 #     The king's army arrives.
 #     *ending
-#   *goto loop
-#
-#   What differs from Ley:
-#   - ChoiceScript has no clock, so each delay is a variable plus an `*if` in the loop. Forget one and nothing happens.
-#   - In Ley the delayed event is queued and fires by itself, even if the player never visits the scene that set it.
+#   *goto next

@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : lint S005 (a hard-coded "a" or "an" before a `{value}`)
+# SHOWS   : the checker warns when a text writes "a" or "an" straight in front
+#           of `{...}`, because the value may need the other one. The second
+#           line is left that way on purpose: run
+#             python3 proto/ley.py graph examples/reference/53-a-or-an/simple-3
+#           to see S005 for it. Not covered: words whose sound depends on a
+#           local accent, or odd acronyms. Write those out by hand.
+# WHY     : "a owl" is the bug this catches.
+# =============================================================================
+scene s
+  when true
+  once
+  let creature = "owl"
+  "Written safely: {article(creature)}"
+  "Left as it was: a {creature}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no linter and no helper.
+#
+#   *create creature "owl"
+#   An ${creature}
+#   *ending

@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : the `[checks] model = "d20"` setting
+# SHOWS   : in ley.toml, `[checks] model = "d20"` makes `check` mean "roll a
+#           d20, add your skill, and meet or beat the difficulty". The same
+#           call, a different curve.
+# WHY     : match a tabletop feel, or switch models without touching the
+#           story.
+# =============================================================================
+skill: int = 3
+
+scene s
+  when true
+  "Skill 3 against difficulty 12: {check_chance(skill, 12)}%."
+  "Skill 3 against difficulty 21: {check_chance(skill, 21)}%."
+  if check(skill, 12)
+    "You pick the lock."
+  else
+    "The lock holds."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `[checks]` model: the d20 rule is written into the scene.
+#   *create skill 3
+#   *rand d20 1 20
+#   *if (d20 + skill) >= 12
+#     You pick the lock.
+#   *else
+#     The lock holds.
+#   *ending

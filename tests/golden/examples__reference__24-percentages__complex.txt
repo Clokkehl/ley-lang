@@ -1,6 +1,5 @@
---- s (tick 1) ---
-gold 210  hp 60  tax 26.25
-gold 141
-always
-0.25 2 14.1
+--- shop (tick 1) ---
+The price is 43.2.
+You pay and keep 165 gold.
+Tomorrow it costs 64.8.
 [stop=finished ending='Done' scenes=1]

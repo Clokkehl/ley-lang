@@ -1,0 +1,38 @@
+# =============================================================================
+# ELEMENT : `tag` on a scene and `scenes("tag")`
+# SHOWS   : `tag "romance"` marks a scene. `scenes("romance")` lists every
+#           scene with that tag, and `count(...)` counts them.
+# WHY     : group scenes (romance, combat, danger) so one line can ask about
+#           them all.
+# =============================================================================
+scene flirt
+  when day == 1
+  tag "romance"
+  "You flirt at the market."
+  continue
+
+scene brawl
+  when day == 2
+  tag "combat"
+  "You fight in the alley."
+  continue
+
+scene report
+  priority 10
+  when day == 3
+  "Romance scenes: {count(scenes("romance"))}. Combat scenes: {count(scenes("combat"))}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no scene tags. A counter you raise inside every romance scene.
+#
+#   *create romance_scenes 0
+#   *create combat_scenes 0
+#   You flirt at the market.
+#   *set romance_scenes +1
+#   You fight in the alley.
+#   *set combat_scenes +1
+#   Romance scenes: ${romance_scenes}. Combat scenes: ${combat_scenes}.
+#   *ending

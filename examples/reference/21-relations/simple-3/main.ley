@@ -1,0 +1,44 @@
+# =============================================================================
+# ELEMENT : `related(relation, thing)`
+# SHOWS   : a map of everyone a thing has a value for, in a fixed order,
+#           looped with `for each other, value in related(...).items()`.
+# WHY     : "who does Ann trust more than 60?" without a variable per person.
+# =============================================================================
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+Npc cy
+  name = "Cy"
+
+relation trust: int[0..100] = 50 between Npc and Npc
+
+scene s
+  when true
+  trust[ann, bo] = 80
+  trust[ann, cy] = 10
+  for each other, value in related(trust, ann).items()
+    if value > 60
+      "Ann trusts {other.name} ({value})."
+    else
+      "Ann is wary of {other.name} ({value})."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no relations and no loops over them. Each pair is a variable and
+# each test is its own `*if`.
+#
+#   *create ann_bo 50
+#   *create ann_cy 50
+#   *set ann_bo 80
+#   *set ann_cy 10
+#   *if ann_bo > 60
+#     Ann trusts Bo.
+#   *if ann_cy <= 60
+#     Ann is wary of Cy.
+#   *ending

@@ -1,0 +1,38 @@
+# =============================================================================
+# ELEMENT : `player Kind`: the player character
+# SHOWS   : `sheet()` writes the character sheet: fields in order, ranges shown,
+#           collections written out.
+# WHY     : a stats screen with one line.
+# =============================================================================
+entity Hero
+  name: text
+  pronouns: text = "they/them"
+  strength: int[0..10] = 3
+  luck: int[0..10] = 5
+  skills: map[text, int] = {"lockpick": 2}
+  inventory: set[text] = set()
+
+player Hero
+  name = "You"
+
+scene start
+  when true
+  once
+  player.inventory gains "lamp"
+  player.skills["climb"] = 1
+  "{sheet()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript keeps stats as separate global variables (*create strength 3) and prints them with *stat_chart.
+# There is no player object, so inventory is a set of booleans like have_lamp.
+#
+# *create strength 3
+# *create luck 5
+# *create have_lamp false
+# *stat_chart
+#   percent strength
+#   percent luck
+#   text have_lamp "Lamp"

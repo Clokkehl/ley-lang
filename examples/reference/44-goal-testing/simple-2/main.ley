@@ -1,0 +1,50 @@
+# =============================================================================
+# ELEMENT : `--goal scene:NAME`
+# SHOWS   : the same search for a SCENE. `ghost` can never play (`when
+#           false`), so the tester says it found no way and whether it tried
+#           every path:
+#             python3 proto/ley.py test examples/reference/44-goal-testing/simple-2 --goal scene:ghost
+#             python3 proto/ley.py test examples/reference/44-goal-testing/simple-2 --goal scene:attic
+# WHY     : find scenes nobody can reach.
+# =============================================================================
+key: bool = false
+
+scene hall
+  when true
+  hub
+    "Search the hall" once
+      key = true
+      "You find a key."
+    "Climb to the attic" needs key
+      call attic
+    "Leave"
+      finish_game "Outside"
+
+scene attic
+  "Dust and old trunks."
+  finish_game "Attic"
+
+scene ghost
+  when false
+  "A ghost. Nobody ever meets it."
+  finish_game "Ghost"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `quicktest` reports unreachable lines only roughly and cannot be
+# asked about one named scene.
+#
+#   *create key false
+#   *label hall
+#   *hide_reuse
+#   *choice
+#     #Search the hall
+#       *set key true
+#       You find a key.
+#       *goto hall
+#     *selectable_if (key) #Climb to the attic
+#       Dust and old trunks.
+#       *ending
+#     #Leave
+#       *ending

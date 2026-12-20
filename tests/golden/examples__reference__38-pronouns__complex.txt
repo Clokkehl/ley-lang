@@ -1,12 +1,7 @@
---- s (day 1) ---
-Ann says: She is ready. She walks to her post and has the key; it is hers. She looks at herself.
-(You thank her.)
-Bob says: He is ready. He walks to his post and has the key; it is his. He looks at himself.
-(You thank him.)
-Rin says: They are ready. They walk to their post and have the key; it is theirs. They look at themself.
-(You thank them.)
-Kit says: Xe is ready. Xe walks to xyr post and has the key; it is xyrs. Xe looks at xemself.
-(You thank xem.)
-Unit 7 says: It is ready. It walks to its post and has the key; it is its. It looks at itself.
-(You thank it.)
-[stop=finished ending='Done' scenes=1]
+--- muster (tick 1) ---
+Ann is the pilot. She is on time and has her orders. You hand her the key.
+Bob is the deckhand. He is on time and has his orders. You hand him the key.
+Rin is the cook. They are on time and have their orders. You hand them the key.
+Unit 7 is the deckhand. It is on time and has its orders. You hand it the key.
+Ann (hers), Bob (his), Rin (theirs) and Unit 7 (its)
+[stop=finished ending='Under way' scenes=1]

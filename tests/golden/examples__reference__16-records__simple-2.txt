@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+coin: weight 1, worth 1
+lamp: weight 4, worth 3
+anvil: weight 30, worth 9
+the anvil is now worth 100
+[stop=finished ending='Done' scenes=1]

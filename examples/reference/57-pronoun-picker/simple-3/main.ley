@@ -1,0 +1,42 @@
+# =============================================================================
+# ELEMENT : "Something else" and custom `/plural` sets
+# SHOWS   : "Something else" asks the player to type five forms (they, them,
+#           their, theirs, themself). Add a sixth part, `/plural`, when the
+#           pronoun takes plural verbs, like "they are". A mistyped answer is
+#           asked again. A game can also set a custom set by hand, which is how
+#           the guide below gets "ze" (see this example's text).
+# WHY     : any pronoun set works with the same story text.
+# =============================================================================
+entity Person
+  name: text
+  pronouns: text = "they/them"
+
+Person you
+  name = "Sam"
+Person guide
+  name = "Lio"
+  pronouns = "ze/zir/zir/zirs/zirself"
+
+scene start
+  when true
+  once
+  choose_pronouns(you)
+  "{guide.They} {guide.are} sure of it. {guide.They} hand{guide.s} {you.them} a map."
+  "{you.They} thank{you.s} {guide.them} and take{you.s} {you.their} bag. It is {you.theirs}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript can do a free-text pronoun with `*input_text` for each
+# form, but it has no validation of the forms and no verb agreement. The author
+# writes `@{ }` for each verb.
+#
+#   *create they "they"
+#   *create them "them"
+#   What should we call you? (they)
+#   *input_text they
+#   (them)
+#   *input_text them
+#   $!{they} thanks the guide.
+#   *ending

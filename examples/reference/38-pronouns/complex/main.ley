@@ -1,44 +1,43 @@
-# Pronouns come from one field called `pronouns`. After that, write {n.they}, {n.them}, {n.their}, {n.theirs},
-# {n.themself}, and the verb helpers {n.are} {n.were} {n.have} {n.does} {n.s}. A capital letter gives a capital: {n.They}.
-entity Npc
+# =============================================================================
+# ELEMENT : pronouns combined with entities, rules and `for each`
+# SHOWS   : a ferry crew of mixed pronouns. One rule lines the crew up each
+#           day; one scene narrates them all with the same sentence.
+# WHY     : write the scene once and let the data decide the words.
+# =============================================================================
+entity Crew
   name: text
   pronouns: text = "she/her"
+  job: text = "deckhand"
 
-Npc ann
+Crew ann
   name = "Ann"
-Npc bob
+  job = "pilot"
+Crew bob
   name = "Bob"
   pronouns = "he/him"
-Npc rin
+Crew rin
   name = "Rin"
-  pronouns = "they/them"                  # plural verbs: they are, they have
-Npc kit
-  name = "Kit"
-  pronouns = "xe/xem/xyr/xyrs/xemself"    # your own: all five forms, in this order
-Npc robot
+  pronouns = "they/them"
+  job = "cook"
+Crew unit
   name = "Unit 7"
   pronouns = "it/its"
 
-scene s
+scene muster
   when true
-  for each n in Npc
-    "{n.name} says: {n.They} {n.are} ready. {n.They} walk{n.s} to {n.their} post and {n.have} the key; it is {n.theirs}. {n.They} look{n.s} at {n.themself}."
-    "(You thank {n.them}.)"
-  finish_game "Done"
+  for each c in Crew
+    "{c.name} is the {c.job}. {c.They} {c.are} on time and {c.have} {c.their} orders. You hand {c.them} the key."
+  "{join_and([c.name + " (" + c.theirs + ")" for c in Crew])}"
+  finish_game "Under way"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment Each of the five forms is a variable, per character. "walk" versus "walks" needs an *if in every sentence.
-#   *create rin_they "they"
-#   *create rin_are "are"
-#   *create rin_s ""
-#   Rin says: ${rin_they} ${rin_are} ready. ${rin_they} walk${rin_s} to their post.
-#   *comment Capital forms: *set rin_They_cap ... another variable for the start of a sentence. Rewrite everything if a character's pronouns change.
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no entities or loops. Each crew member is a set of pronoun
+# variables, and each sentence is written per person.
 #
-#   What differs from Ley:
-#   - Change one field and every sentence follows. That includes verbs: "walk" versus "walks".
-#   - If `pronouns` is missing, or says something Ley does not know (like "she/hers"), you get an error with a "did you mean".
-#   - A field of your own called `they` or `s` hides the helper of that name on that kind. The linter warns about it.
+#   *create ann_they "she"
+#   *create ann_them "her"
+#   *create ann_their "her"
+#   Ann is the pilot. $!{ann_they} is on time and has ${ann_their} orders. You hand ${ann_them} the key.
+#   *ending

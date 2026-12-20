@@ -1,7 +1,3 @@
 [project]
-name = "example"
+name = "57-pronoun-picker"
 seed = 1
-
-[time]
-tick = "day"
-units = { week = 7 }

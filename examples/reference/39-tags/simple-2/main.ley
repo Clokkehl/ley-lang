@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : several tags, `.tags` and `scenes()`
+# SHOWS   : a scene may have several tags. `scenes()` lists all scenes, and
+#           `flirt.tags` lists the tags of one scene.
+# WHY     : browse your own story from inside the story.
+# =============================================================================
+scene flirt
+  when day == 1
+  tag "romance", "social"
+  "You flirt at the market."
+  continue
+
+scene gossip
+  when day == 2
+  tag "social"
+  "You trade gossip."
+  continue
+
+scene report
+  priority 10
+  when day == 3
+  "flirt is tagged {join_and(flirt.tags)}."
+  "{count(scenes())} scenes exist; {count(scenes("social"))} are social."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no scene list to query. Counters, one per tag, bumped by hand.
+#
+#   *create social_scenes 0
+#   *set social_scenes +2
+#   2 scenes are social.
+#   *ending

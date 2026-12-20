@@ -1,3 +1,11 @@
+# =============================================================================
+# ELEMENT : flow combined: `call`, `return` (early), `continue`, `force next`,
+#           `finish_game`
+# SHOWS   : a robbery. `demand` returns early when you are too poor. The
+#           ambush then forces the `fight` scene (needs `allow_force`).
+#           If you are rich enough, the game just carries on to `peace`.
+# WHY     : the usual building blocks of a story beat.
+# =============================================================================
 gold: int = 3
 
 scene ambush
@@ -7,7 +15,7 @@ scene ambush
   "Bandits leap out of the trees!"
   call demand
   if gold == 0
-    force next fight(3)       # the NEXT scene is `fight`, whatever `when` says
+    force next fight(3)         # the NEXT scene is `fight`, whatever `when` says
     continue
   "They let you go."
   continue
@@ -16,7 +24,7 @@ scene demand
   if gold < 5
     "'That's all?' they sneer, and take it."
     gold = 0
-    return                    # leave `demand` early, back to `ambush`
+    return                      # leave `demand` early, back to `ambush`
   "You hand over the gold."
   gold -= 5
 
@@ -30,37 +38,31 @@ scene peace
   "The road is quiet."
   finish_game "Peace"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create gold 3
-#   *goto ambush
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: `continue` and the scene director do not exist, so `peace` as the
+# "default next scene" must be written by hand as the line after the `*if`.
+# `call`/`return` is `*gosub`/`*return` (1:1) and `force next` is `*goto`.
 #
+#   *create gold 3
+#   Bandits leap out of the trees!
+#   *gosub demand
+#   *if gold = 0
+#     *gosub fight 3
+#     *ending
+#   They let you go.
+#   The road is quiet.
+#   *ending
 #   *label demand
-#   *if (gold < 5)
+#   *if gold < 5
 #     'That's all?' they sneer, and take it.
 #     *set gold 0
 #     *return
 #   You hand over the gold.
 #   *set gold -5
 #   *return
-#
 #   *label fight
-#   You fight for 3 rounds.
-#   *ending
-#
-#   *label ambush
-#   Bandits leap out of the trees!
-#   *gosub demand
-#   *if (gold = 0)
-#     *goto fight
-#   They let you go.
-#   *finish
-#
-# What differs from Ley:
-#  - `call`/`return` become `*gosub`/`*return`. `force next` is just `*goto` (there
-#    is no 'the game chooses' to override), so it needs no setting.
-#  - `continue` has no meaning (there is no director). `*finish` moves to the next scene
-#    file.
-#  - `finish_game` is `*ending`.
+#   *params rounds
+#   You fight for ${rounds} rounds.
+#   *return

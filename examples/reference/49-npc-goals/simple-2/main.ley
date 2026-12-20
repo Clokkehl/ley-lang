@@ -1,0 +1,48 @@
+# =============================================================================
+# ELEMENT : `best_action(who)` and `scores(who)`
+# SHOWS   : `best_action` names the winning want without doing it, and
+#           `scores` lists every want with its score, sorted by name. A `want_`
+#           with no matching `do_` is an error.
+# WHY     : explain a character's mood in the text, or let the player see what
+#           they are thinking about.
+# =============================================================================
+entity Npc
+  name: text
+  mood: int = 50
+  fn want_sulk()
+    return 50 - mood
+  fn do_sulk()
+    mood += 20
+    "{name} sulks."
+  fn want_dance()
+    return mood - 40
+  fn do_dance()
+    "{name} dances."
+
+Npc ann
+  name = "Ann"
+  mood = 10
+Npc bo
+  name = "Bo"
+  mood = 80
+
+scene s
+  when true
+  "Ann: {scores(ann)}, best {best_action(ann)}"
+  "Bo: {scores(bo)}, best {best_action(bo)}"
+  "Ann does: {act(ann)}. Bo does: {act(bo)}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no function that returns a decision. Both are `*if` blocks.
+#
+#   *create ann_mood 10
+#   *create bo_mood 80
+#   *if ann_mood < 50
+#     Ann sulks.
+#     *set ann_mood +20
+#   *if bo_mood > 40
+#     Bo dances.
+#   *ending

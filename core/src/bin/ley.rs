@@ -32,6 +32,7 @@ fn real_main() -> i32 {
     let project = &args[1];
     let (mut seed, mut choices, mut transcript) = (None, None, false);
     let mut answers: Vec<String> = vec![];
+    let mut sheet = false;
     let (mut play, mut save_to, mut load_from, mut force_load): (bool, Option<String>, Option<String>, bool) = (false, None, None, false);
     let mut i = 2;
     while i < args.len() {
@@ -40,6 +41,7 @@ fn real_main() -> i32 {
             "--choices" => { choices = args.get(i + 1).cloned(); i += 1; }
             "--answer" => { if let Some(x) = args.get(i + 1) { answers.push(x.clone()); } i += 1; }
             "--transcript" => transcript = true,
+            "--sheet" => sheet = true,
             "--play" => play = true,
             "--force-load" => force_load = true,
             "--save" => { save_to = args.get(i + 1).cloned(); i += 1; }
@@ -117,6 +119,15 @@ fn real_main() -> i32 {
     println!("\n[{}] ending: {}  ticks: {}  scenes: {}", g.stop.clone().unwrap_or("None".into()), g.ending.clone().unwrap_or("None".into()), g.tick_no, g.scene_count);
     for ((code, msg), n) in &g.warnings {
         println!("  {}: {} (x{})", code, msg, n);
+    }
+    if sheet {
+        match g.instances.get("player") {
+            Some(ley_core::value::Value::Obj(p)) => {
+                let p = p.clone();
+                println!("\n{}", g.sheet_text(&p));
+            }
+            _ => println!("\n(this game has no player character; add `player Hero` to give it one)"),
+        }
     }
     0
 }

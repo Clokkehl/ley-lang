@@ -1,0 +1,5 @@
+--- start (tick 1) ---
+Before: false, []
+** Achievement unlocked: brave - Do something brave
+After: true, [brave]
+[stop=finished ending='Done' scenes=1]

@@ -1,6 +1,8 @@
---- secrets (day 1) ---
-Who knows? Ann.
-Bo tells Cy: false
-Now: Ann, Bo and Cy.
-After Ann forgets: Bo and Cy.
-[stop=finished ending='Done' scenes=1]
+--- start (day 1) ---
+Ann has a secret.
+Day 2: Ann tells Bo.
+Day 2: Bo tells Cy.
+Day 2: Cy tells the guard.
+--- out (day 2) ---
+Everyone knows now: Ann, Bo, Cy and the guard.
+[stop=finished ending='Leaked' scenes=2]

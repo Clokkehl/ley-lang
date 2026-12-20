@@ -1,52 +1,50 @@
-# `needs` takes any condition, and works with `if`, `unless` and `once` on the same choice.
-# Order on a choice line: text, then `if`/`unless`, then `needs`, then `once`.
-# The lock reason is `needs <item>` for `"item" in collection`, and plain `locked` for anything else.
+# =============================================================================
+# ELEMENT : needs and once combined with a story: a locked-door puzzle
+# SHOWS   : the vault needs a key that is found by searching, a lamp that is
+#           bought for gold, and the right order. Everything the player can do
+#           stays visible, with locks that say why.
+# WHY     : a fair puzzle where nothing is hidden by surprise.
+# =============================================================================
 bag: list[text] = []
-strength: int = 3
-spent: int = 0
+gold: int = 3
 
-scene gate
+scene cellar
   when true
+  "{if length(bag) == 0:You carry nothing.|You carry {join_and(bag)}.}"
   hub
-    "Search the cart" once
-      bag gains "crowbar"
-      bag gains "lantern"
-      "You find a crowbar and a lantern."
-    "Pry the gate open" needs "crowbar" in bag and strength >= 3 once
-      hint "Needs the crowbar and some muscle."
-      spent += 1
-      "The gate groans open."
-    "Walk through" if spent > 0 needs "lantern" in bag      # visible only once the gate is open, locked without a lantern
-      "Your lantern lights the tunnel."
-      finish_game "Through"
-    "Lift the boulder" needs strength >= 10
-      "Impossible."
-    "Turn back"
-      finish_game "Home"
+    "Search the barrels" once
+      bag gains "rusty key"
+      "You find a rusty key."
+    "Buy a lamp (2 gold)" needs gold >= 2 once
+      gold -= 2
+      bag gains "lamp"
+      "You buy a lamp. {gold} gold left."
+    "Open the vault" needs "rusty key" in bag and "lamp" in bag
+      "By lamplight the vault opens."
+      finish_game "Opened"
+    "Give up"
+      finish_game "Gave up"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *create crowbar false
-#   *create lantern false
-#   *create strength 3
-#   *create gate_open false
-#   *label gate
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: `*selectable_if` and `*hide_reuse` combine on one option.
+#   *create has_key false
+#   *create has_lamp false
+#   *create gold 3
+#   *label cellar
 #   *choice
-#     *hide_reuse #Search the cart
-#       *set crowbar true
-#       *set lantern true
-#       You find a crowbar and a lantern.
-#       *goto gate
-#     *if (not(gate_open)) *hide_reuse *selectable_if (crowbar and strength >= 3) #Pry the gate open
-#       *set gate_open true
-#       The gate groans open.
-#       *goto gate
-#     *if (gate_open) *selectable_if (lantern) #Walk through
-#       Your lantern lights the tunnel.
+#     *hide_reuse #Search the barrels
+#       *set has_key true
+#       You find a rusty key.
+#       *goto cellar
+#     *hide_reuse *selectable_if (gold >= 2) #Buy a lamp (2 gold)
+#       *set gold -2
+#       *set has_lamp true
+#       You buy a lamp. ${gold} gold left.
+#       *goto cellar
+#     *selectable_if (has_key and has_lamp) #Open the vault
+#       By lamplight the vault opens.
 #       *ending
-#     *selectable_if (strength >= 10) #Lift the boulder
-#       Impossible.
-#       *goto gate
-#     #Turn back
+#     #Give up
 #       *ending

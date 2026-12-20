@@ -1,0 +1,30 @@
+# =============================================================================
+# ELEMENT : ranges `1..5` and `for each` over them
+# SHOWS   : `a..b` is the whole numbers from a to b, both included. It works in
+#           `for each`, in `in`, in `match` arms and in comprehensions.
+# WHY     : counting without a counter variable.
+# =============================================================================
+total: int = 0
+
+scene s
+  when true
+  for each i in 1..5
+    total += i
+  "1 + 2 + 3 + 4 + 5 = {total}"
+  "{4 in 1..5} {9 in 1..5} {[i * i for i in 1..4]}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no ranges. A counter and a label (see 35-loops/simple-1).
+#
+#   *create total 0
+#   *temp i 0
+#   *label loop
+#   *set i +1
+#   *set total +i
+#   *if i < 5
+#     *goto loop
+#   1 + 2 + 3 + 4 + 5 = ${total}
+#   *ending

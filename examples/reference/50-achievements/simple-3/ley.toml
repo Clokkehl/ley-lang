@@ -1,0 +1,6 @@
+[project]
+name = "achievements"
+seed = 1
+
+[achievements]
+rich = "Hold 100 gold"

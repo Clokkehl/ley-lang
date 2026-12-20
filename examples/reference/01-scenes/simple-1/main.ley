@@ -1,0 +1,24 @@
+# =============================================================================
+# ELEMENT : scene (the smallest piece of a Ley story)
+# SHOWS   : the minimum game: one scene, picked by the game because its `when`
+#           is true, that prints a line and ends the game with a named ending.
+# WHY     : every Ley game is a pile of scenes. A scene says WHEN it may
+#           happen (`when`) and WHAT happens (the indented lines). You never
+#           say "go to scene 2"; the game loop picks the scene for you.
+# =============================================================================
+scene hello
+  when true
+  "Hello, traveller."
+  finish_game "The End"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: Named endings do not exist in ChoiceScript; for this tiny case the shape is identical.
+# A ChoiceScript scene is a file. `*ending` is the end of the game.
+# (Named endings do not exist in ChoiceScript: the text above `*ending` is the
+# only "name", so put it in the story text.)
+#
+#   ---- hello.txt ----
+#   Hello, traveller.
+#   *ending

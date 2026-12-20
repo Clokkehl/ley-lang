@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+Loot shuffled: [boot, key, gem, coin]. One at random: coin.
+A 25% chance, five times: false false true false false
+Variants have their own stream: a
+[stop=finished ending='Done' scenes=1]

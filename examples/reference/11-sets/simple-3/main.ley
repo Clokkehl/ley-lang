@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : looping over a set and `pick`
+# SHOWS   : a set loops in the order items were added (never hash order), so
+#           the same seed prints the same bytes. `s.pick()` takes one by
+#           seeded chance.
+# WHY     : a stable order is what makes a game replayable and testable.
+# =============================================================================
+tags: set[text] = {"c", "a", "b"}
+chosen: text = ""
+
+scene s
+  when true
+  for each t in tags
+    "tag {t}"
+  chosen = tags.pick()
+  "picked {chosen}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no sets, no loops. A `*rand` choosing between written-out cases.
+#
+#   *rand p 1 3
+#   *if p = 1
+#     picked c
+#   *elseif p = 2
+#     picked a
+#   *else
+#     picked b
+#   *ending

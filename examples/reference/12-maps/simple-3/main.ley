@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : maps with other key types and maps of lists
+# SHOWS   : a key may be an `int`, `text`, `bool`, a tuple, an enum value or
+#           an entity. Values may be anything, even a list. `m.get` with a
+#           default makes counting easy.
+# WHY     : a reputation per faction, a list of rooms per floor.
+# =============================================================================
+rooms: map[int, list[text]] = {1: ["hall", "kitchen"], 2: ["bedroom"]}
+spots: map[(int, int), text] = {(0, 0): "gate", (2, 1): "tree"}
+seen: map[text, int] = {}
+
+scene s
+  when true
+  rooms[2].append("attic")
+  "floor 2: {rooms[2]}; floor 1 has {length(rooms[1])} rooms"
+  "at (2, 1): {spots[(2, 1)]}; at (5, 5): {spots.get((5, 5), "nothing")}"
+  for each w in ["fox", "owl", "fox"]
+    seen[w] = seen.get(w, 0) + 1
+  "{seen}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no maps, tuples or nested collections. The closest are numbered
+# variables from `*create_array`.
+#
+#   *create fox_seen 0
+#   *create owl_seen 0
+#   *set fox_seen +2
+#   *set owl_seen +1
+#   Seen: ${fox_seen} foxes, ${owl_seen} owl.
+#   *ending

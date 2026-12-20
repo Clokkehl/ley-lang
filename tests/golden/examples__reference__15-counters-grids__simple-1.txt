@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+red 0, blue 3, grey 0; total 5
+top two: [(blue, 3), (green, 2)]
+[stop=finished ending='Done' scenes=1]

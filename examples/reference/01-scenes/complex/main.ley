@@ -1,61 +1,73 @@
-# Scenes the game PICKS have a `when`. The game plays the one with the highest `priority`.
-# Scenes with no `when` are only played when another scene `call`s them. They can take values.
-day: int = 0
+# =============================================================================
+# ELEMENT : scenes combined: `when`, `priority`, `once`, `takes`, `call`,
+#           scene values and a fallback
+# SHOWS   : a small day. `morning` wins first (priority 5, once). It calls a
+#           value-taking scene twice, then moves the story on. `chore` is
+#           eligible every round but only once. `evening` ends the game.
+#           `idle` (priority -1) would play if nothing else could.
+# WHY     : this is the everyday shape of a Ley project: many small scenes,
+#           each saying when it fits, and one `finish_game` somewhere.
+# =============================================================================
+part: text = "morning"
+chores: int = 0
 
 scene morning
-  when day == 0
-  priority 5            # beats `idle` below
-  once                  # plays one time only
-  takes 1 ticks         # costs one tick of time (this is also the default)
+  when part == "morning"
+  priority 5
+  once
+  takes 1 ticks                 # this is the default; written out for clarity
   "A bright morning."
-  call weather("sunny", 20)               # values in order
-  call weather(degrees=4, sky="snowy")    # or by name, in any order
-  day = 1
-  continue              # end this scene, hand control back to the game
+  call weather("sunny", 20)
+  call weather(degrees=4, sky="snowy")
+  part = "day"
+  continue                      # end this scene; the game picks the next one
 
-scene weather(sky, degrees)               # no `when`: only played by `call`
+scene weather(sky, degrees)     # called, never picked: it costs 0 ticks
   "The sky is {sky} and it is {degrees} degrees."
 
+scene chore
+  when part == "day" and chores < 2
+  priority 3
+  "You mend a fence."
+  chores += 1
+  continue
+
 scene evening
-  when day == 1
+  when part == "day" and chores >= 2
   priority 5
-  "Evening falls."
+  "Evening falls. {chores} chores done."
   finish_game "Evening"
 
 scene idle
   when true
-  priority 1            # lowest: only plays when nothing better is possible
+  priority -1                   # plays only when nothing better is eligible
   "Nothing much happens."
   continue
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt has: *create day 0
-#   *goto morning
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript cannot choose the next scene from conditions. `when`,
+# `priority`, `once`, `takes` and the fallback have no equivalent. The author
+# writes the order by hand and keeps flags. `call` with values is `*gosub` with
+# `*params`, which does map 1:1.
 #
+#   ---- startup.txt ----
+#   *create chores 0
+#   *scene_list
+#     morning
+#   ---- morning.txt ----
+#   A bright morning.
+#   *gosub weather "sunny" 20
+#   *gosub weather "snowy" 4
+#   *label chore_loop
+#   *if chores < 2
+#     You mend a fence.
+#     *set chores +1
+#     *goto chore_loop
+#   Evening falls. ${chores} chores done.
+#   *ending
 #   *label weather
 #   *params sky degrees
 #   The sky is ${sky} and it is ${degrees} degrees.
 #   *return
-#
-#   *label morning
-#   A bright morning.
-#   *gosub weather "sunny" 20
-#   *gosub weather "snowy" 4
-#   *set day 1
-#   *goto evening
-#
-#   *label evening
-#   Evening falls.
-#   *ending
-#
-# What differs from Ley:
-#  - No scene picking. Ley chooses the best scene whose `when` is true. ChoiceScript runs
-#    exactly what is written, top to bottom, and jumps with `*goto`. A `priority` or an
-#    `idle` fallback has to be written out as `*if` chains.
-#  - `once` and `takes` do not exist; use a flag variable and a counter you update
-#    yourself.
-#  - Scenes with values are `*label` + `*params` + `*gosub` (above). They live in the
-#    same file or in another with `*gosub_scene`.

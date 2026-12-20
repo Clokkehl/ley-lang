@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Two dice: 3.  A coin: false.
+The lock holds.
+[stop=finished ending='Done' scenes=1]

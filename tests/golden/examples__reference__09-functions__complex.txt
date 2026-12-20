@@ -1,3 +1,4 @@
 --- s (tick 1) ---
 5! = 120   huge   16
+8 0
 [stop=finished ending='Done' scenes=1]

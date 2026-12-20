@@ -1,0 +1,2 @@
+--- s (tick 1) ---
+[stop=finished ending='Cy leads, Bo trails.' scenes=1]

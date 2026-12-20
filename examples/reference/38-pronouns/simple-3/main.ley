@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : custom pronouns: five forms, and `/plural`
+# SHOWS   : `"xe/xem/xyr/xyrs/xemself"` is your own set (they, them, their,
+#           theirs, themself). A sixth part `/plural` makes it take plural
+#           verbs, like "they are". `{n.theirs}` and `{n.themself}` work too.
+# WHY     : any character can use any pronouns, and the story text still reads
+#           right.
+# =============================================================================
+entity Npc
+  name: text
+  pronouns: text = "she/her"
+
+Npc kit
+  name = "Kit"
+  pronouns = "xe/xem/xyr/xyrs/xemself"
+Npc sky
+  name = "Sky"
+  pronouns = "ze/zir/zir/zirs/zirself/plural"
+
+scene s
+  when true
+  for each n in Npc
+    "{n.They} {n.are} here. The key is {n.theirs}. {n.They} look{n.s} at {n.themself}. (You thank {n.them}.)"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: five variables per character and a flag per verb (see simple-1/2).
+#
+#   *create kit_they "xe"
+#   *create kit_theirs "xyrs"
+#   *create kit_self "xemself"
+#   $!{kit_they} is here. The key is ${kit_theirs}.
+#   *ending

@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : `queue[T]` (first in, first out)
+# SHOWS   : `enqueue`, `dequeue`, `peek`, `dequeue_or(default)`, `is_empty`.
+# WHY     : a line of customers, tasks waiting to be done, a conversation
+#           that must be answered in order.
+# =============================================================================
+line: queue[text] = queue()
+
+scene s
+  when true
+  line.enqueue("Ann")
+  line.enqueue("Bo")
+  line.enqueue("Cy")
+  "{line}: first is {line.peek()}"
+  "serving {line.dequeue()}, then {line.dequeue()}"
+  "{length(line)} left; next {line.dequeue()}; then {line.dequeue_or("nobody")}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no queue. A numbered array with `head` and `tail` counters.
+#
+#   *create_array line 3 ""
+#   *create head 1
+#   *set line[1] "Ann"
+#   *set line[2] "Bo"
+#   *set line[3] "Cy"
+#   Serving ${line[head]}.
+#   *set head +1
+#   *ending

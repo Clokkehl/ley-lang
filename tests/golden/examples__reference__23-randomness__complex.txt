@@ -1,7 +1,11 @@
---- s (tick 1) ---
-A number from 5 to 9: 6
-The goblin is calm.
-Loot shuffled: [gem, key, boot, coin].  One at random: coin.
-A 25% chance, ten times: false false false false false
-Variants use their own stream, so adding one does not change the dice: a
-[stop=finished ending='Done' scenes=1]
+--- road (tick 1) ---
+A wolf attacks. You drive it off.
+--- road (tick 2) ---
+The road is quiet.
+--- road (tick 3) ---
+A pedlar offers you 3 coins for your boots. You decline.
+--- road (tick 4) ---
+A wolf attacks. It bites you! hp 3.
+--- end (tick 5) ---
+You made it through 4 days with 3 hp.
+[stop=finished ending='Journey over' scenes=5]

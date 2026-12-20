@@ -1,0 +1,11 @@
+--- festival (day 1) ---
+Day 1: the festival. You have been here 1 time(s).
+--- festival (day 2) ---
+Day 2: the festival. You have been here 2 time(s).
+--- festival (day 3) ---
+Day 3: the festival. You have been here 3 time(s).
+--- festival (day 4) ---
+Day 4: the festival. You have been here 4 time(s).
+--- end (day 5) ---
+The festival ran 4 times.
+[stop=finished ending='Done' scenes=5]

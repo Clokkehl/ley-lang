@@ -1,52 +1,50 @@
-xs: list[int] = [5, 3, 8]
-other: list[int] = [1, 2]
-found: int = 0
-picked: int = 0
+# =============================================================================
+# ELEMENT : lists combined with hubs, `if`, `needs` and text helpers
+# SHOWS   : a pack you add things to and drop things from through a hub. The
+#           hub lists what is in the pack with `join_and`; "Use the key" is
+#           locked until `"key" in pack`.
+# WHY     : an inventory with no hand-made counters.
+# =============================================================================
+pack: list[text] = ["lamp"]
+shelf: list[text] = ["key", "map", "apple"]
 
-scene s
+scene cellar
   when true
-  xs.insert(0, 9)                  # at position 0
-  xs.extend(other)                 # add a whole list
-  "{xs}"
-  xs.sort()
-  "sorted {xs}"
-  xs.reverse()
-  "reversed {xs}"
-  xs.remove(8)
-  found = xs.index_of(3)
-  "without 8: {xs}; 3 is at position {found}; count of 1: {xs.count(1)}"
-  xs.shuffle()                     # uses the dice random stream: same seed, same shuffle
-  picked = xs.pick()
-  "one at random: {picked}   slice: {xs[1:3]}   2 in list: {2 in xs}"
-  for each x in xs
-    if x > 4
-      "{x} is big"
-  xs.clear()
-  "empty now: {length(xs)}"
-  finish_game "Done"
+  "On the shelf: {join_and(shelf)}. In your pack: {join_and(pack)}."
+  hub
+    "Take the first thing on the shelf" if length(shelf) > 0
+      let thing = shelf.pop(0)
+      pack.append(thing)
+      "You take the {thing}. Pack: {join_and(pack)}."
+    "Use the key" needs "key" in pack once
+      pack.remove("key")
+      "The key turns and is gone: {join_and(pack)}."
+    "Leave"
+      finish_game "Left with {length(pack)} things"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create x_1 5  *create x_2 3  *create x_3 8  *create n 3
-#   *comment sort, insert, remove, shuffle, pick, slices: each one is a loop you write yourself with *goto.
-#   *comment For example, to find the biggest:
-#   *temp best
-#   *temp i
-#   *set best x_1
-#   *set i 2
-#   *label scan
-#   *if (i <= n)
-#     *if (x_{i} > best)
-#       *set best x_{i}
-#     *set i +1
-#     *goto scan
-#   The biggest is ${best}.
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no lists, `pop`, `append`, `join_and` or `"key" in pack`. The pack
+# is one boolean per thing.
 #
-# What differs from Ley:
-#  - Every list operation is hand-written. Ley gives you `append`, `sort`, `shuffle`,
-#    `pick`, and so on.
-#  - A fixed set of variables must be created in `startup.txt`: you cannot create more at
-#    run time, so the 'list' has a maximum size.
+#   *create has_lamp true
+#   *create has_key false
+#   *create has_map false
+#   *create taken 0
+#   *label cellar
+#   *choice
+#     *if taken < 2
+#       #Take the first thing on the shelf
+#         *set taken +1
+#         *if taken = 1
+#           *set has_key true
+#         *else
+#           *set has_map true
+#         *goto cellar
+#     *selectable_if (has_key) #Use the key
+#       *set has_key false
+#       The key turns and is gone.
+#       *goto cellar
+#     #Leave
+#       *ending

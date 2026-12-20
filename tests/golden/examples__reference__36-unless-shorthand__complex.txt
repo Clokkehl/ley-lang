@@ -1,4 +1,4 @@
---- a_shop_day (day 1) ---
+--- a_shop_day (tick 1) ---
 You feel rich.
 A sword costs 90. A gem costs 0 (we sell none).
 You feel pleased.

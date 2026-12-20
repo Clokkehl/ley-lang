@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : `set[T]`: add, remove, membership
+# SHOWS   : a set holds each thing at most once. `add` twice keeps one copy.
+#           `x in s` tests. `remove` is an error if absent; `discard` is quiet.
+#           A set prints and loops in the order things were added.
+# WHY     : "places visited", "facts known": it is either in or it is not.
+# =============================================================================
+visited: set[text] = set()          # {} is an empty map; use set() for an empty set
+
+scene s
+  when true
+  visited.add("cellar")
+  visited.add("attic")
+  visited.add("cellar")             # already there: still one copy
+  "{visited}: {length(visited)}; cellar? {"cellar" in visited}; roof? {"roof" in visited}"
+  visited.remove("attic")
+  visited.discard("roof")           # not there, no error
+  "{visited}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no sets. One true/false variable per possible member.
+#
+#   *create visited_cellar false
+#   *create visited_attic false
+#   *set visited_cellar true
+#   *set visited_attic true
+#   *set visited_attic false
+#   *if visited_cellar
+#     You have been to the cellar.
+#   *ending

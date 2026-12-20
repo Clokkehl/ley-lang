@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : `for each ... where` and `count(... where ...)`
+# SHOWS   : a query reads like English: `n in Npc where n.mood < 40`. `for
+#           each` can use it, and `count(...)` counts the matches.
+# WHY     : ask questions about a whole group in one line.
+# =============================================================================
+entity Npc
+  name: text
+  mood: int = 50
+
+Npc ann
+  name = "Ann"
+  mood = 10
+Npc bob
+  name = "Bob"
+  mood = 80
+Npc cy
+  name = "Cy"
+  mood = 30
+
+scene s
+  when true
+  for each n in Npc where n.mood < 40
+    "{n.name} is unhappy."
+  "How many: {count(n in Npc where n.mood < 40)} of {count(Npc)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no groups of things. Each person is a set of variables, and each
+# test is a separate `*if`.
+#
+#   *create ann_mood 10
+#   *create bob_mood 80
+#   *create cy_mood 30
+#   *create unhappy 0
+#   *if ann_mood < 40
+#     Ann is unhappy.
+#     *set unhappy +1
+#   *if cy_mood < 40
+#     Cy is unhappy.
+#     *set unhappy +1
+#   How many: ${unhappy} of 3
+#   *ending

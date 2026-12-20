@@ -1,0 +1,33 @@
+# =============================================================================
+# ELEMENT : lists of records
+# SHOWS   : a list of records, `for each` over it, changing a field in place,
+#           and `sorted(i in bag by i.weight)` to loop lightest first.
+# WHY     : a table of things: items for sale, quest log lines.
+# =============================================================================
+record Item
+  name: text
+  weight: int
+  price: int = 1
+
+bag: list[Item] = [Item("anvil", 30, 9), Item("coin", 1), Item("lamp", 4, 3)]
+
+scene s
+  when true
+  for each it in sorted(i in bag by i.weight)
+    "{it.name}: weight {it.weight}, worth {it.price}"
+  bag[0].price = 100
+  "the {bag[0].name} is now worth {bag[0].price}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no records or lists, and no sort. The table is a set of parallel
+# variables.
+#
+#   *create coin_price 1
+#   *create lamp_price 3
+#   *create anvil_price 9
+#   *set coin_price 100
+#   The coin is now worth ${coin_price}.
+#   *ending

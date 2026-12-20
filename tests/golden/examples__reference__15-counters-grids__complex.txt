@@ -1,7 +1,171 @@
---- s (tick 1) ---
-top two: [(red, 4), (blue, 2)]
-centre 5, corner 2, size 3 x 3, (5, 5) real? false
-next to the centre: [(1, 0), (0, 1), (2, 1), (1, 2)]
-with diagonals: 8 cells
-corner's neighbours now: 11 11; the corner itself: 1
-[stop=finished ending='Done' scenes=1]
+--- build (tick 1) ---
+You enter the dungeon.
+--- walk (tick 2) ---
+  > Go south
+--- walk (tick 3) ---
+  > Go north
+--- walk (tick 4) ---
+  > Go south
+--- walk (tick 5) ---
+  > Go north
+--- walk (tick 6) ---
+  > Go south
+--- walk (tick 7) ---
+  > Go north
+--- walk (tick 8) ---
+  > Go south
+--- walk (tick 9) ---
+  > Go south
+--- pickup (tick 10) ---
+You find some gold at 0, 2.
+--- walk (tick 11) ---
+  > Go north
+--- walk (tick 12) ---
+  > Go north
+--- walk (tick 13) ---
+  > Go south
+--- walk (tick 14) ---
+  > Go north
+--- walk (tick 15) ---
+  > Go south
+--- walk (tick 16) ---
+  > Go north
+--- walk (tick 17) ---
+  > Go south
+--- walk (tick 18) ---
+  > Go south
+--- walk (tick 19) ---
+  > Go north
+--- walk (tick 20) ---
+  > Go south
+--- walk (tick 21) ---
+  > Go north
+--- walk (tick 22) ---
+  > Go south
+--- walk (tick 23) ---
+  > Go east
+--- walk (tick 24) ---
+  > Go west
+--- walk (tick 25) ---
+  > Go north
+--- walk (tick 26) ---
+  > Go north
+--- walk (tick 27) ---
+  > Go south
+--- walk (tick 28) ---
+  > Go south
+--- walk (tick 29) ---
+  > Go east
+--- walk (tick 30) ---
+  > Go west
+--- walk (tick 31) ---
+  > Go north
+--- walk (tick 32) ---
+  > Go south
+--- walk (tick 33) ---
+  > Go north
+--- walk (tick 34) ---
+  > Go south
+--- walk (tick 35) ---
+  > Go north
+--- walk (tick 36) ---
+  > Go south
+--- walk (tick 37) ---
+  > Go east
+--- walk (tick 38) ---
+  > Go west
+--- walk (tick 39) ---
+  > Go north
+--- walk (tick 40) ---
+  > Go north
+--- walk (tick 41) ---
+  > Go south
+--- walk (tick 42) ---
+  > Go north
+--- walk (tick 43) ---
+  > Go south
+--- walk (tick 44) ---
+  > Go north
+--- walk (tick 45) ---
+  > Go south
+--- walk (tick 46) ---
+  > Go south
+--- walk (tick 47) ---
+  > Go east
+--- walk (tick 48) ---
+  > Go west
+--- walk (tick 49) ---
+  > Go north
+--- walk (tick 50) ---
+  > Go north
+--- walk (tick 51) ---
+  > Go south
+--- walk (tick 52) ---
+  > Go south
+--- walk (tick 53) ---
+  > Go north
+--- walk (tick 54) ---
+  > Go south
+--- walk (tick 55) ---
+  > Go east
+--- walk (tick 56) ---
+  > Go west
+--- walk (tick 57) ---
+  > Go north
+--- walk (tick 58) ---
+  > Go north
+--- walk (tick 59) ---
+  > Go south
+--- walk (tick 60) ---
+  > Go north
+--- walk (tick 61) ---
+  > Go south
+--- walk (tick 62) ---
+  > Go south
+--- walk (tick 63) ---
+  > Go east
+--- walk (tick 64) ---
+  > Go west
+--- walk (tick 65) ---
+  > Go north
+--- walk (tick 66) ---
+  > Go north
+--- walk (tick 67) ---
+  > Go south
+--- walk (tick 68) ---
+  > Go north
+--- walk (tick 69) ---
+  > Go south
+--- walk (tick 70) ---
+  > Go south
+--- walk (tick 71) ---
+  > Go north
+--- walk (tick 72) ---
+  > Go north
+--- walk (tick 73) ---
+  > Go south
+--- walk (tick 74) ---
+  > Go south
+--- walk (tick 75) ---
+  > Go east
+--- walk (tick 76) ---
+  > Go east
+--- walk (tick 77) ---
+  > Go west
+--- walk (tick 78) ---
+  > Go west
+--- walk (tick 79) ---
+  > Go east
+--- walk (tick 80) ---
+  > Go east
+--- walk (tick 81) ---
+  > Go west
+--- walk (tick 82) ---
+  > Go east
+--- walk (tick 83) ---
+  > Go north
+--- pickup (tick 84) ---
+You find some gold at 2, 1.
+--- escape (tick 85) ---
+You carry 2 x gold.
+[stop=finished ending='Out with 2 loot' scenes=85]

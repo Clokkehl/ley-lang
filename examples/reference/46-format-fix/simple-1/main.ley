@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : `ley format`
+# SHOWS   : this file is deliberately untidy: extra blank lines, trailing
+#           spaces, no blank line before `scene`. Try:
+#             python3 proto/ley.py format examples/reference/46-format-fix/simple-1 --check
+#           It lists what would change. Without `--check` it rewrites the
+#           file, changes layout only, and refuses to write unless the code
+#           means the same. Running it twice gives the same file.
+# WHY     : one tidy style for everyone, with no argument about it.
+# =============================================================================
+gold: int = 3
+poor: bool = false
+scene start   
+  when true
+
+
+  "You have {gold} gold."
+  finish_game "Done"
+scene never_mind
+  when false
+  "never shown"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no formatter. (Its Atom/VS Code extensions give
+# colour and snippets, not a layout fixer.)
+#
+#   *create gold 3
+#   You have ${gold} gold.
+#   *ending

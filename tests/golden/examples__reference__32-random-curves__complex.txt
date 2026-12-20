@@ -1,9 +1,9 @@
---- s (day 1) ---
-Middle third, flat:  324 of 1000 (about 340)
-Middle third, bell:  681 of 1000 (about 700)
-normal(170, 10): average 170, lowest 132, highest 201
+--- monster (tick 1) ---
+A monster of 172 cm guards 56 gold and attacks 3 times.
+--- tests (tick 2) ---
+Middle third, flat: 328 of 1000 (about 340)
+Middle third, bell: 684 of 1000 (about 700)
+normal(170, 10): average 170, lowest 141, highest 206
 poisson(3): average 3, most in one go 12
-exponential(5): average 5, longest 34
-triangle(10, 100, 20): average 44
-rand_low(1, 100) averages 34; rand_high(1, 100) averages 66
-[stop=finished ending='Done' scenes=1]
+rand_low averages 34; rand_high averages 67
+[stop=finished ending='Done' scenes=2]

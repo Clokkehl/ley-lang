@@ -1,0 +1,6 @@
+[project]
+name = "achievements"
+seed = 1
+
+[achievements]
+first_steps = "Take your first step"

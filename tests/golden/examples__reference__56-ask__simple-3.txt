@@ -1,0 +1,7 @@
+--- start (tick 1) ---
+What is your name?
+  > Mara
+How old are you?
+  > 41
+Mara, 41, steps off the boat. Next year: 42.
+[stop=finished ending='Done' scenes=1]

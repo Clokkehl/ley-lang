@@ -109,7 +109,8 @@ def stmt_exprs(s):
     if isinstance(s, A.Match):
         return [s.subject]
     if isinstance(s, A.Hub):
-        return [o.text for o in s.options] + [o.guard for o in s.options if o.guard] + [o.needs for o in s.options if o.needs]
+        return ([o.text for o in s.options] + [o.guard for o in s.options if o.guard] + [o.needs for o in s.options if o.needs]
+                + [e for o in s.options if o.each for e in (o.each[1], o.each[2]) if e is not None])
     if isinstance(s, A.Finish):
         return [s.text] if s.text else []
     if isinstance(s, A.Return):
@@ -209,6 +210,7 @@ def build_graph(game):
                 called.add(s.name)
                 edge(f"scene:{name}", f"scene:{s.name}", "call", certainty="definite" if s in sc.body else "possible")
             elif isinstance(s, A.Force):
+                called.add(s.name)
                 edge(f"scene:{name}", f"scene:{s.name}", "force", certainty="possible")
             elif isinstance(s, A.Fire):
                 for h in handlers.get(s.name, []):

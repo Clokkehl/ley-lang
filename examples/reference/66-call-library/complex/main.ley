@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : `call alias.scene` (a scene from an imported library)
+# SHOWS   : calls with a condition around them, and `force next port.booth` is allowed too (needs `allow_force = true`).
+# WHY     : sharing a scene between games.
+# =============================================================================
+import port
+
+scene start
+  when true
+  once
+  if true
+    call port.booth
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript's *gosub_scene calls a scene from another file, but every file is a flat "scene file"
+# in one folder; there is no import alias, so two files can never reuse the same scene name.
+#
+#   *gosub_scene port booth

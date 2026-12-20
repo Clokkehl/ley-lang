@@ -1,0 +1,4 @@
+--- start (tick 1) ---
+Maren counts 10 gold.
+Now 15.
+[stop=finished ending='Done' scenes=1]

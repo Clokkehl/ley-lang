@@ -2,6 +2,10 @@
 A bright morning.
 The sky is sunny and it is 20 degrees.
 The sky is snowy and it is 4 degrees.
---- evening (tick 2) ---
-Evening falls.
-[stop=finished ending='Evening' scenes=2]
+--- chore (tick 2) ---
+You mend a fence.
+--- chore (tick 3) ---
+You mend a fence.
+--- evening (tick 4) ---
+Evening falls. 2 chores done.
+[stop=finished ending='Evening' scenes=4]

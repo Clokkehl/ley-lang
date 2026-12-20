@@ -285,6 +285,14 @@ fn stmt_exprs(st: &Stmt) -> Vec<Expr> {
             let mut v: Vec<Expr> = options.iter().map(|o| text_expr(&o.text)).collect();
             v.extend(options.iter().filter_map(|o| o.guard.clone()));
             v.extend(options.iter().filter_map(|o| o.needs.clone()));
+            for o in options {
+                if let Some(e) = &o.each {
+                    v.push(e.iter.clone());
+                    if let Some(w) = &e.wher {
+                        v.push(w.clone());
+                    }
+                }
+            }
             v
         }
         Stmt::Finish(Some(t)) => vec![text_expr(t)],
@@ -452,7 +460,10 @@ pub fn build_graph(g: &mut Game) -> Graph {
                     called.insert(callee.clone());
                     edge(&mut edges, &from, &format!("scene:{}", callee), "call", vec![("certainty", s(if *top { "definite" } else { "possible" }))]);
                 }
-                Stmt::Force { name: callee, .. } => edge(&mut edges, &from, &format!("scene:{}", callee), "force", vec![("certainty", s("possible"))]),
+                Stmt::Force { name: callee, .. } => {
+                    called.insert(callee.clone());
+                    edge(&mut edges, &from, &format!("scene:{}", callee), "force", vec![("certainty", s("possible"))]);
+                }
                 Stmt::Fire { name: ev, .. } => {
                     if let Some((_, hs)) = handlers.iter().find(|(k, _)| k == ev) {
                         for h in hs {

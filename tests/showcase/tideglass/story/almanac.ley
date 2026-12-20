@@ -1,0 +1,77 @@
+# ======================================================================
+# FILE: story/almanac.ley  -  THE OLD ALMANAC: maths, text functions and random curves, in a story reason.
+# ----------------------------------------------------------------------
+# WHAT THIS FILE SHOWS
+#   Every maths function (`min max clamp abs round floor ceil sum sqrt pow average median sorted count`), every
+#   text function (`length upper lower capitalize trim replace starts_with ends_with split join text int double`),
+#   text operators (`+ * in`, slices), `type_of`, `assert`, the clock helpers (`elapsed`, `every_nth`, `tick`),
+#   every random function (`rand bell normal poisson exponential triangle rand_low rand_high roll random_int
+#   chance`), `match` (with ranges, comma lists and `else`), `a if c else b`, `a ?? b`, and `default=`.
+#
+# WHY IT IS A BOOK: the almanac is a hub of three chapters, each marked `once`. Reading all three unlocks an
+#   achievement. The player gets a bit of lore; the author gets a tidy place for the reference material.
+#
+# CHOICESCRIPT, FOR THE WHOLE FILE
+#   ChoiceScript maths is `+ - * / % ^` and `round(x)`, `length("text")`, `modulo`, `*rand`, and `&` to join text.
+#   It has no `sqrt`, `median`, `split`, `replace`, `upper`, bell curves or any list function. Most of this file
+#   has no ChoiceScript equivalent, and will say so below.
+# ======================================================================
+scene almanac
+  tag "study"
+  hub
+    "The tide tables" once
+      call tide_tables
+    "Weather sayings" once
+      call sayings
+    "The keeper's luck" once
+      call keepers_luck
+    "Close the book"
+      if {"almanac: tides", "almanac: sayings", "almanac: luck"}.is_subset(visited)
+        achieve("bookworm")
+      return
+
+# ---- CHAPTER 1: MATHS AND THE CLOCK -------------------------------------
+# CHOICESCRIPT: `round()`, `+ - * / %` and `^` only; `max`/`min` do not exist (write an `*if`).
+scene tide_tables
+  tag "study"
+  visited gains "almanac: tides"
+  let depths = [3, 7, 4, 9, 5]
+  "Depths in fathoms: {depths}. Sorted: {sorted(depths)}. Deepest {max(depths)}, shallowest {min(depths)}, total {sum(depths)}."
+  "Average {average(depths)}, median {median(depths)}, and {count(depths)} readings. Beyond the table: {max([], default=0)}."
+  "Rounding 2.5 gives {round(2.5)}; 7 / 2 is {7 / 2}, floor {floor(7 / 2)}, ceil {ceil(7 / 2)}; {abs(-7)} fathoms is the same as {abs(7)}; the square root of 81 is {sqrt(81)}; 2 to the 5th is {pow(2, 5)}; 17 modulo 5 is {17 % 5}; clamp 15 into 0..10 is {clamp(15, 0, 10)}."
+  "Today is day {day} (raw tick {tick()}), week {elapsed("week")}. Is it a fifth-day? {every_nth(5)}. Is the water slack right now? {current_tide == tide.low}."
+  let bonus = 2 if tower.lit else 0
+  "While the lamp burns, a keeper may add {bonus} to a reading."
+  match day
+    1..3
+      "The first days: the tables say little."
+    4, 5, 6
+      "Mid-season: the numbers begin to matter."
+    else
+      "Late season. The tables are pencil-marked all over."
+
+# ---- CHAPTER 2: TEXT -----------------------------------------------------
+# CHOICESCRIPT: `length`, `&` (join), `${var}` (insert), `$!{var}` (capitalise first letter). No search or split.
+scene sayings
+  tag "study"
+  visited gains "almanac: sayings"
+  let saying = "  Red sky at night, keeper's delight  "
+  let clean = trim(saying)
+  "The margin reads: \"{clean}\" ({length(clean)} letters). Shouted: {upper(clean)}. Whispered: {lower(clean)}."
+  "{capitalize("mind the reef")}. Swap 'night' for 'morning' and it warns instead: {replace(clean, "night", "morning")}."
+  "Starts with Red? {starts_with(clean, "Red")} Ends with delight? {ends_with(clean, "delight")} Mentions 'sky'? {"sky" in clean}. First three letters: {clean[0:3]}."
+  let bits = split("one two three")
+  "Pieces: {bits}, joined with dashes: {join(bits, "-")}. Counting: {text(length(bits))} + {int("2")} + {double("0.5")}."
+  "Repeated, as sailors do: {"ho " * 3}. Types: {type_of(coords)}, {type_of(day)}, {type_of(clean)}."
+  "Escapes: \{not code\}, a bar \| and a quote \"inside\" text; nested quotes work too: {"{you.name}" + " the keeper"}."
+  assert(length(bits) == 3, "split should give three pieces")
+
+# ---- CHAPTER 3: LUCK -----------------------------------------------------
+# WHAT: each random function draws from the seeded `dice` stream, so the same seed always rolls the same.
+# CHOICESCRIPT: `*rand name low high` is the only random. A bell curve is "roll two and add" by hand.
+scene keepers_luck
+  tag "study"
+  visited gains "almanac: luck"
+  "A flat roll {rand(1, 6)}; a bell {bell(1, 100)}; a normal around 50 {round(normal(50, 10))}; storms this week {poisson(2)}; hours to the next squall {round(exponential(6))}; a triangle {triangle(1, 10, 5)}."
+  "Leaning low {rand_low(1, 100)}, leaning high {rand_high(1, 100)}; two dice {roll(2, 6)}; whole number {random_int(1, 6)}; a coin toss {chance(50%)}."
+  "Your odds on a hard job: {check_chance(craft, 12)}%; best of craft and strength: {check_chance([craft, you.strength], 12)}%; with a lucky charm: {check_chance(craft, 12, bonus=luck)}%."

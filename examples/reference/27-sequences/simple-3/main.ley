@@ -1,0 +1,43 @@
+# =============================================================================
+# ELEMENT : a hub inside a sequence
+# SHOWS   : a member scene may hold a hub. The sequence waits for the hub to
+#           finish, then moves on to the next member.
+# WHY     : a linear story with one place where the player can look around.
+# =============================================================================
+asked: bool = false
+
+sequence arrival
+  scene dock
+    "The ferry leaves you at the dock."
+  scene inn
+    "The inn is warm."
+    hub
+      "Ask about the fire" once
+        "'Not tonight,' says the innkeeper."
+        asked = true
+      "Go outside"
+        return
+  scene street
+    "The street is dark."
+
+scene end
+  when true
+  priority -1
+  finish_game "Arrived (asked: {asked})"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+#   *create asked false
+#   The ferry leaves you at the dock.
+#   The inn is warm.
+#   *label inn
+#   *hide_reuse
+#   *choice
+#     #Ask about the fire
+#       'Not tonight,' says the innkeeper.
+#       *set asked true
+#       *goto inn
+#     #Go outside
+#       The street is dark.
+#       *ending

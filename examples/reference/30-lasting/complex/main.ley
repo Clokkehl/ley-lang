@@ -1,5 +1,10 @@
-# Temporary effects. `lasting N unit` ends by time; `until <condition>` ends when the condition becomes true.
-# They are like the "until end of turn" effects in Magic: they sit on top of the base value and never change it.
+# =============================================================================
+# ELEMENT : temporary effects combined: `lasting` and `until` on one hero
+# SHOWS   : a blessing for two days (+3 armor), a larger hp boost for three
+#           days, and a shield that holds until the ward breaks. Every effect
+#           falls away without cleanup code, and the base values never move.
+# WHY     : a rich effects system in a few lines.
+# =============================================================================
 entity Hero
   name: text
   armor: int = 5
@@ -13,8 +18,8 @@ warded: bool = false
 scene bless
   once
   when true
-  ann.armor += 3 lasting 2 days          # +3 for two days
-  ann.hp += 50% lasting 3 days           # a relative boost: 50% more than the current value
+  ann.armor += 3 lasting 2 days
+  ann.hp += 50% lasting 3 days
   "Ann is blessed. Armor {ann.armor}, hp {ann.hp}."
   continue
 
@@ -22,7 +27,7 @@ scene shield
   once
   priority 5
   when day == 3
-  ann.armor += 10 until warded           # lasts until the `warded` flag turns true
+  ann.armor += 10 until warded
   "Ann raises a shield. Armor {ann.armor}."
   continue
 
@@ -44,29 +49,28 @@ scene end
   when day >= 8
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment Every temporary effect needs its own "expires on" variable and a check on every turn.
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no temporary effects. Every effect is a pair of `*set` lines and
+# a due day, and the day loop checks them all.
+#
 #   *create armor 5
 #   *create hp 20
-#   *create armor_bonus_until 0
-#   *create shield_on 0
 #   *create day 1
-#   *label turn
-#   *if (day = 3)
-#     *set shield_on 1
-#     *set armor armor+10
-#   *if ((day = 5) and (shield_on = 1))
-#     *set shield_on 0
-#     *set armor armor-10
+#   *label watch
+#   *if day = 1
+#     *set armor +3
+#     *set hp +10
+#   *if day = 3
+#     *set armor -3
+#     *set armor +10
+#   *if day = 4
+#     *set hp -10
+#   *if day = 5
+#     *set armor -10
 #   Day ${day}: armor ${armor}, hp ${hp}.
-#   *set day day+1
-#   *if (day < 8)
-#     *goto turn
+#   *set day +1
+#   *if day < 8
+#     *goto watch
 #   *ending
-#
-#   What differs from Ley:
-#   - In Ley the base value never changes; the effect sits on top and drops off by itself, so nothing is left behind by mistake.
-#   - ChoiceScript needs hand-written add and subtract code for each effect. If two effects overlap, the maths is easy to get wrong.

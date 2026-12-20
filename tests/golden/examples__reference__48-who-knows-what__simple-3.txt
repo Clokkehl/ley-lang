@@ -1,0 +1,7 @@
+--- s (tick 1) ---
+Bo tells Cy: false
+Ann tells Bo: true
+Bo tells Cy: true
+Bo tells Cy again: false
+Now: Ann, Bo and Cy.
+[stop=finished ending='Done' scenes=1]

@@ -1,38 +1,61 @@
-loot: list[text] = ["gem", "coin", "boot", "key"]
-mood: text = ""
-pick1: text = ""
+# =============================================================================
+# ELEMENT : randomness combined: a random encounter with odds and a skill check
+# SHOWS   : each day a weighted pick chooses an encounter. The player's skill
+#           and a `roll` decide the outcome. The fight ends the game once the
+#           player has had enough. Change `seed` in ley.toml to see another
+#           story; the same seed always replays the same one.
+# WHY     : replayable randomness: every bug report is a seed.
+# =============================================================================
+hp: int = 6
+skill: int = 3
+met: int = 0
 
-scene s
-  when true
-  "A number from 5 to 9: {random_int(5, 9)}"
-  mood = weighted_pick({"calm": 6, "angry": 3, "silly": 1})      # bigger number, likelier
-  "The goblin is {mood}."
-  loot.shuffle()
-  pick1 = loot.pick()
-  "Loot shuffled: {loot}.  One at random: {pick1}."
-  "A 25% chance, ten times: {chance(25%)} {chance(25%)} {chance(25%)} {chance(25%)} {chance(25%)}"
-  "Variants use their own stream, so adding one does not change the dice: {a|b|c}"
-  finish_game "Done"
+scene road
+  when hp > 0 and met < 4
+  let what = weighted_pick({"wolf": 3, "pedlar": 2, "nothing": 5})
+  if what == "wolf"
+    if roll(2, 6) + skill >= 9
+      "A wolf attacks. You drive it off."
+    else
+      hp -= 3
+      "A wolf attacks. It bites you! hp {hp}."
+  else if what == "pedlar"
+    "A pedlar offers you {random_int(1, 5)} coins for your boots. You decline."
+  else
+    "The road is quiet."
+  met += 1
+  continue
 
+scene end
+  when hp <= 0 or met >= 4
+  "You made it through {met} days with {hp} hp."
+  finish_game "Journey over"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create roll 0
-#   *rand roll 1 100
-#   *if (roll <= 25)
-#     The 25% chance came up.
-#   *comment weighted picks: roll 1-10, then <=6 calm, <=9 angry, else silly.
-#   *rand roll 1 10
-#   *if (roll <= 6)
-#     The goblin is calm.
-#   *elseif (roll <= 9)
-#     The goblin is angry.
-#   *else
-#     The goblin is silly.
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no seed, and no `weighted_pick` (use bands of a `*rand`). The
+# rest maps one to one.
 #
-# What differs from Ley:
-#  - No seed. Ley's `seed` makes a game reproducible, which is what makes testing and bug
-#    reports possible.
-#  - No shuffle, pick, or weighted pick: done by hand with number ranges.
+#   *create hp 6
+#   *create skill 3
+#   *create met 0
+#   *label road
+#   *rand w 1 10
+#   *if w <= 3
+#     *rand d1 1 6
+#     *rand d2 1 6
+#     *if (d1 + d2 + skill) >= 9
+#       A wolf attacks. You drive it off.
+#     *else
+#       *set hp -3
+#       A wolf attacks. It bites you! hp ${hp}.
+#   *elseif w <= 5
+#     A pedlar offers you coins for your boots. You decline.
+#   *else
+#     The road is quiet.
+#   *set met +1
+#   *if (hp > 0) and (met < 4)
+#     *goto road
+#   You made it through ${met} days with ${hp} hp.
+#   *ending

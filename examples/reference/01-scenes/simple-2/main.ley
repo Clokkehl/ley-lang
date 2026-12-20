@@ -1,0 +1,53 @@
+# =============================================================================
+# ELEMENT : scene, `priority` and `once`
+# SHOWS   : three scenes are eligible at the same time. The highest `priority`
+#           plays first. `once` stops a scene being picked a second time, so
+#           the next best scene gets its turn. A scene without `priority`
+#           counts as 0; a negative number is a fallback.
+# WHY     : you add content by adding a scene. You never edit the scenes that
+#           might lead to it. Priority says which one wins when several fit.
+# =============================================================================
+scene dawn
+  when true
+  priority 10
+  once
+  "Dawn. A cold wind moves the grass."
+  continue
+
+scene breakfast
+  when true
+  priority 5
+  once
+  "You eat the last of the bread."
+  continue
+
+scene road
+  when true
+  priority -1          # a fallback: only plays when nothing else can
+  "You take the road."
+  finish_game "On the road"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no scene picking. There is no `when`, `priority` or
+# `once`: the author decides the order by hand (`*goto_scene`, or the order in
+# `*scene_list`). Closest workaround: write the order out, and use a flag for
+# "only once".
+#
+#   ---- startup.txt ----
+#   *create had_dawn false
+#   *scene_list
+#     dawn
+#     breakfast
+#     road
+#   ---- dawn.txt ----
+#   Dawn. A cold wind moves the grass.
+#   *set had_dawn true
+#   *finish
+#   ---- breakfast.txt ----
+#   You eat the last of the bread.
+#   *finish
+#   ---- road.txt ----
+#   You take the road.
+#   *ending

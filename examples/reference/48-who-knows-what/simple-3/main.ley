@@ -1,0 +1,42 @@
+# =============================================================================
+# ELEMENT : `tell(speaker, listener, fact)`
+# SHOWS   : teaches the listener the fact only if the SPEAKER knows it. It
+#           gives `true` only when the listener learned something new. A
+#           rumour spreads one step at a time.
+# WHY     : gossip that cannot invent knowledge out of nothing.
+# =============================================================================
+entity Npc
+  name: text
+
+Npc ann
+  name = "Ann"
+Npc bo
+  name = "Bo"
+Npc cy
+  name = "Cy"
+
+scene s
+  when true
+  ann.knows gains "the king is ill"
+  "Bo tells Cy: {tell(bo, cy, "the king is ill")}"
+  "Ann tells Bo: {tell(ann, bo, "the king is ill")}"
+  "Bo tells Cy: {tell(bo, cy, "the king is ill")}"
+  "Bo tells Cy again: {tell(bo, cy, "the king is ill")}"
+  "Now: {join_and([n.name for n in who_knows("the king is ill")])}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no sets or functions that return a result; a chain of flags.
+#
+#   *create ann_knows true
+#   *create bo_knows false
+#   *create cy_knows false
+#   *if bo_knows
+#     *set cy_knows true
+#   *if ann_knows
+#     *set bo_knows true
+#   *if bo_knows
+#     *set cy_knows true
+#   *ending

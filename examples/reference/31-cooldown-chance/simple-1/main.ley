@@ -1,0 +1,46 @@
+# =============================================================================
+# ELEMENT : `cooldown N days` on a scene
+# SHOWS   : after the market scene plays, it cannot be picked again for 3
+#           days. Another scene fills the quiet days.
+# WHY     : stop a good scene repeating every day.
+# =============================================================================
+visits: int = 0
+
+scene market
+  when true
+  cooldown 3 days
+  visits += 1
+  "Day {day}: the market is open (visit {visits})."
+  continue
+
+scene quiet
+  when true
+  priority -1
+  "Day {day}: a quiet day."
+  continue
+
+scene end
+  priority 10
+  when day >= 9
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no scene selection or cooldowns. A last-played day is remembered by
+# hand.
+#
+#   *create day 1
+#   *create visits 0
+#   *create last_market -10
+#   *label loop
+#   *if day - last_market >= 3
+#     *set visits +1
+#     *set last_market day
+#     Day ${day}: the market is open (visit ${visits}).
+#   *else
+#     Day ${day}: a quiet day.
+#   *set day +1
+#   *if day < 9
+#     *goto loop
+#   *ending

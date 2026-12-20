@@ -16,7 +16,7 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "clamp", "round", "abs", "floor", "ceil", "sum", "sqrt", "pow", "upper", "lower", "capitalize", "trim", "replace",
     "starts_with", "ends_with", "split", "join", "text", "int", "double", "related", "assert", "type_of", "set", "stack",
     "queue", "deque", "pqueue", "counter", "grid", "who_knows", "tell", "act", "best_action", "scores", "achieve", "achieved",
-    "achievements", "ask", "choose_pronouns",
+    "achievements", "ask", "choose_pronouns", "choose", "sheet",
 ];
 
 pub fn is_builtin(n: &str) -> bool {
@@ -443,10 +443,78 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
             }
             Ok(str_v(g.ask_text(&prompt, &samples)?))
         }
+        "choose" => {
+            let prompt = match a.get(1) {
+                Some(Value::Str(s)) if a.len() == 2 || a.len() == 3 => s.to_string(),
+                _ => return err("`choose(items, \"question\")` takes a list of things to pick from and the question to show (and optionally a list of labels)", line),
+            };
+            if !matches!(a[0], Value::List(_) | Value::Set(_)) {
+                return err("`choose` needs a list or set of things to pick from, for example `choose([d for d in District], \"Where do you live?\")`", line);
+            }
+            let items = g.source_items(&a[0], line)?;
+            if items.is_empty() {
+                return err("`choose` was given nothing to pick from", line);
+            }
+            let labels: Vec<String> = if a.len() == 3 {
+                let bad = || Sig::Err(LeyError::new("the labels given to `choose` must be a list of text, one for each item", line));
+                match &a[2] {
+                    Value::List(l) => {
+                        let l = l.borrow();
+                        if l.len() != items.len() { return Err(bad()); }
+                        let mut v = vec![];
+                        for x in l.iter() {
+                            match x { Value::Str(s) => v.push(s.to_string()), _ => return Err(bad()) }
+                        }
+                        v
+                    }
+                    _ => return Err(bad()),
+                }
+            } else {
+                let mut v = vec![];
+                for x in &items {
+                    match x {
+                        Value::Str(s) => v.push(s.to_string()),
+                        Value::Obj(o) => match o.get("name") {
+                            Some(Value::Str(s)) => v.push(s.to_string()),
+                            _ => return err("`choose` shows each item as text, or by its `name` field. Give a list of text, or of characters/places with a `name`, or give your own labels as a third list", line),
+                        },
+                        _ => return err("`choose` shows each item as text, or by its `name` field. Give a list of text, or of characters/places with a `name`, or give your own labels as a third list", line),
+                    }
+                }
+                v
+            };
+            g.say(prompt)?;
+            let k = g.choose_option(&labels)?;
+            Ok(items[k].clone())
+        }
+        "sheet" => {
+            if a.len() > 1 {
+                return err("`sheet(who)` takes one character; with nothing in the brackets it shows the player", line);
+            }
+            let who = match a.first() {
+                Some(v) => v.clone(),
+                None => match g.instances.get("player") {
+                    Some(p) => p.clone(),
+                    None => return err("`sheet()` shows the player, but this game has no player. Add `player Hero` (a kind you wrote) near the top, or give a character: `sheet(ann)`", line),
+                },
+            };
+            match who {
+                Value::Obj(o) => Ok(str_v(g.sheet_text(&o))),
+                _ => err("`sheet` needs a character or thing, not a plain value", line),
+            }
+        }
         "choose_pronouns" => {
+            let mut a: Vec<Value> = a.to_vec();
+            if a.len() == 1 && matches!(a[0], Value::Str(_)) {
+                let q = a[0].clone();
+                a = vec![g.instances.get("player").cloned().unwrap_or(Value::None), q];
+            }
+            if a.is_empty() {
+                a = vec![g.instances.get("player").cloned().unwrap_or(Value::None)];
+            }
             let who = match a.first() {
                 Some(Value::Obj(o)) if a.len() <= 2 => o.clone(),
-                _ => return err("`choose_pronouns(who)` takes a character that has a `pronouns` field, and optionally the question to show", line),
+                _ => return err("`choose_pronouns(who)` takes a character that has a `pronouns` field (or nothing, for the player), and optionally the question to show. Without a `player Hero` in the game it needs a character", line),
             };
             if !who.has("pronouns") {
                 return err(format!("`{}` has no `pronouns` field. Add `pronouns: text = \"they/them\"` to its kind", fmt(&a[0])), line);
@@ -1030,7 +1098,43 @@ fn call_method_inner(g: &mut Game, o: &Value, name: &str, a: &[Value], k: &Kw, l
         }
         (Value::List(l), "sort") => {
             let mut items = l.borrow().clone();
-            stable_sort(&mut items, false, line)?;
+            let rev = match kw(k, "reverse") {
+                None => false,
+                Some(Value::Bool(b)) => *b,
+                Some(_) => return err("`reverse=` is `true` or `false`", line),
+            };
+            match kw(k, "by") {
+                None => stable_sort(&mut items, rev, line)?,
+                Some(Value::Str(name)) => {
+                    let mut keyed: Vec<(Value, Value)> = vec![];
+                    for x in items.iter() {
+                        let key = match x {
+                            Value::Obj(o) => o.get(name),
+                            Value::Dict(d) => d.borrow().get(&Value::Str(name.clone())).cloned(),
+                            _ => None,
+                        };
+                        match key {
+                            Some(v) => keyed.push((v, x.clone())),
+                            None => return err(format!("`sort(by=\"{}\")` needs every item to have a field called `{}`, but {} does not", name, name, fmt(x)), line),
+                        }
+                    }
+                    let mut failure = None;
+                    keyed.sort_by(|a, b| {
+                        let o = match py_cmp(&a.0, &b.0) {
+                            Ok(Some(o)) => o,
+                            Ok(None) => std::cmp::Ordering::Equal,
+                            Err(()) => {
+                                failure = Some(LeyError::new("cannot sort these items: they cannot be compared with each other", line));
+                                std::cmp::Ordering::Equal
+                            }
+                        };
+                        if rev { o.reverse() } else { o }
+                    });
+                    if let Some(e) = failure { return Err(Sig::Err(e)); }
+                    items = keyed.into_iter().map(|(_, x)| x).collect();
+                }
+                Some(_) => return err("`by=` takes the name of a field as text, for example `xs.sort(by=\"strength\")`", line),
+            }
             *l.borrow_mut() = items;
             none
         }

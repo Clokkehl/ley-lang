@@ -1,0 +1,6 @@
+[project]
+name = "checks"
+seed = 1
+
+[checks]
+model = "d20"          # "linear" is the default

@@ -1,3 +1,0 @@
-[project]
-name = "dice"
-seed = 42       # same seed, same game, every time

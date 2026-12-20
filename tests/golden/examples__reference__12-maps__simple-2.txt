@@ -1,0 +1,9 @@
+--- s (tick 1) ---
+0 -1
+[apples, pears, plums] [4, 2, 7]
+apples: 4
+pears: 2
+plums: 7
+{apples: 4, plums: 7}
+empty: 0
+[stop=finished ending='Done' scenes=1]

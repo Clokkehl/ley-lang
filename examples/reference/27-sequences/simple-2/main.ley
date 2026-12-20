@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : a sequence member with its own `when`
+# SHOWS   : a member scene can have a condition. Here `the_inn` waits until
+#           the player has coin, so the sequence does not move on without it.
+# WHY     : a chain that still reacts to the world.
+# =============================================================================
+coins: int = 0
+
+sequence chapter
+  scene start
+    "The road is long."
+    coins = 3
+  scene inn
+    when coins >= 3
+    "You spend a night at the inn."
+  scene leave
+    "You leave at dawn."
+
+scene end
+  when true
+  priority -1
+  finish_game "Chapter done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# NOTE: A member `when` is a plain `*if` in a linear scene.
+#
+#   *create coins 0
+#   The road is long.
+#   *set coins 3
+#   *if coins >= 3
+#     You spend a night at the inn.
+#   You leave at dawn.
+#   *ending

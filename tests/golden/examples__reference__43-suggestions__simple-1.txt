@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+Ann is sad.
+[stop=finished ending='Done' scenes=1]

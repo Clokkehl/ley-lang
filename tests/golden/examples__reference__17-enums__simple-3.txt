@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Ann is calm.
+Ann is angry; the crown thinks -15, the guild 10.
+[stop=finished ending='Done' scenes=1]

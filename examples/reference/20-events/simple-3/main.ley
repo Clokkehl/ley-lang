@@ -1,0 +1,40 @@
+# =============================================================================
+# ELEMENT : a scene started by an event
+# SHOWS   : `on event NAME` instead of `when`: the scene starts when the event
+#           is fired, and the event's details become its parameters. A scene
+#           uses `when` or `on event`, never both.
+# WHY     : an interruption that plays as soon as it happens.
+# =============================================================================
+event visitor(who)
+
+scene wait
+  when true
+  once
+  priority 5
+  "You are reading by the fire."
+  fire visitor("a stranger")
+  continue
+
+scene greet(who)
+  on event visitor
+  "There is a knock: {who} has arrived."
+  finish_game "Met {who}"
+
+scene nothing
+  when true
+  priority -1
+  finish_game "Alone"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no events. An interruption is an explicit `*gosub` where the author
+# decides it should happen.
+#
+#   You are reading by the fire.
+#   *gosub greet "a stranger"
+#   *ending
+#   *label greet
+#   *params who
+#   There is a knock: ${who} has arrived.
+#   *return

@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : `shuffle`, `pick` and the separate random streams
+# SHOWS   : `xs.shuffle()` and `xs.pick()` use the seeded `dice` stream. Text
+#           variants like `{a|b|c}` use a different stream, so adding a variant
+#           never changes a dice roll or which scene is picked.
+# WHY     : editing prose must never change the game's outcome.
+# =============================================================================
+loot: list[text] = ["gem", "coin", "boot", "key"]
+chosen: text = ""
+
+scene s
+  when true
+  loot.shuffle()
+  chosen = loot.pick()
+  "Loot shuffled: {loot}. One at random: {chosen}."
+  "A 25% chance, five times: {chance(25%)} {chance(25%)} {chance(25%)} {chance(25%)} {chance(25%)}"
+  "Variants have their own stream: {a|b|c}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no lists, no shuffle, no seeds and no separate streams. A `*rand`
+# plus a chain of `*if` picks one of a fixed set.
+#
+#   *rand p 1 4
+#   *if p = 1
+#     One at random: gem.
+#   *elseif p = 2
+#     One at random: coin.
+#   *elseif p = 3
+#     One at random: boot.
+#   *else
+#     One at random: key.
+#   *ending

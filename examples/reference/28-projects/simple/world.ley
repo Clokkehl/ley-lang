@@ -1,2 +1,0 @@
-# Every .ley file in the folder belongs to one project and shares one set of names.
-gold: int = 10

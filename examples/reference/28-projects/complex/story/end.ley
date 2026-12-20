@@ -1,8 +1,4 @@
-scene wrap_up
-  when day >= 3
-  "Mood {mood} on day {day}."
-  finish_game "Done"
-
-scene wait
-  when day < 3
-  continue
+scene out
+  when warmth <= 0
+  "Day {day}: the fire goes out."
+  finish_game "Cold"

@@ -1,5 +1,6 @@
---- s (tick 1) ---
+--- play (tick 1) ---
 Ann (mood 0): Hello  HELLO!
 Bo (mood 2): Hi there  HI THERE!
-Ann's mood is now 5
+Ann (mood 1): Lovely day  LOVELY DAY!
+Ann's mood is now 5; mood so far 3
 [stop=finished ending='Done' scenes=1]

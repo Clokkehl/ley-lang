@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : `counter[T]` (a bag)
+# SHOWS   : `add(v)`, `add(v, n)`, `remove`, `count`, `total`, `most_common`.
+#           The count never goes below 0 and a missing item counts 0.
+# WHY     : stackable inventory ("7 arrows"), votes, how often something
+#           happened.
+# =============================================================================
+votes: counter[text] = counter()
+
+scene s
+  when true
+  votes.add("red", 5)
+  votes.add("blue", 2)
+  votes.add("green", 2)
+  votes.add("blue")
+  votes.remove("red", 9)                  # never goes below 0
+  "red {votes.count("red")}, blue {votes.count("blue")}, grey {votes.count("grey")}; total {votes.total()}"
+  "top two: {votes.most_common(2)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no bag. One counter variable per kind, and the "never below 0"
+# check is written each time.
+#
+#   *create red 0
+#   *create blue 0
+#   *set red +5
+#   *set blue +3
+#   *set red -9
+#   *if red < 0
+#     *set red 0
+#   Red ${red}, blue ${blue}.
+#   *ending

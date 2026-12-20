@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+A sword costs 90. A gem costs 0 (we sell none).
+Third item: nothing
+Biggest empty list value: 0
+[stop=finished ending='Done' scenes=1]

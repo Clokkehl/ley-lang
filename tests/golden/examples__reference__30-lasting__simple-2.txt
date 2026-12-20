@@ -1,0 +1,12 @@
+--- watch (day 1) ---
+Day 1: armor 5.
+--- shield (day 2) ---
+You raise a shield. Armor 15.
+--- watch (day 3) ---
+Day 3: armor 15.
+--- ward_breaks (day 4) ---
+The ward breaks.
+--- watch (day 5) ---
+Day 5: armor 5.
+--- end (day 6) ---
+[stop=finished ending='Done' scenes=6]

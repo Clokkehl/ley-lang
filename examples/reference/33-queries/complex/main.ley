@@ -1,78 +1,59 @@
-# Asking questions about groups: `where`, `by`, count, any, all, none, max, min, sum, average, median, sorted.
-entity Npc
+# =============================================================================
+# ELEMENT : queries combined: a council that votes on who to trust
+# SHOWS   : `where`, `by`, `count`, `all`, `any`, `max`, `sorted` and a list
+#           comprehension together, driving a decision and the ending.
+# WHY     : group decisions stay one-liners, however many characters.
+# =============================================================================
+entity Councillor
   name: text
   mood: int = 50
   gold: int = 0
   trusted: bool = false
 
-sad = []
-best: Npc = ann
-worst: Npc = ann
-high_mood: int = 0
-
-Npc ann
+Councillor ann
   name = "Ann"
   mood = 10
   gold = 5
-Npc bob
+Councillor bob
   name = "Bob"
   mood = 80
   gold = 40
   trusted = true
-Npc cy
+Councillor cy
   name = "Cy"
   mood = 30
   gold = 12
-Npc dee
+Councillor dee
   name = "Dee"
   mood = 65
-  gold = 0
   trusted = true
 
-scene s
+leader: Councillor = ann
+
+scene vote
   when true
-  sad = [n.name for n in Npc where n.mood < 40]   # a list built from a query
-  "Sad: {join_and(sad)}"
+  "{count(c in Councillor where c.trusted)} of {count(Councillor)} are trusted."
+  leader = max(c in Councillor where c.trusted by c.gold)
+  "The richest trusted councillor, {leader.name}, leads."
+  "In order of mood: {join_and([c.name for c in sorted(c in Councillor by c.mood, reverse=true)])}."
+  if any(c in Councillor where c.mood < 20)
+    "Sulking: {join_and([c.name for c in Councillor where c.mood < 20])}."
+  if all(c in Councillor where c.gold > 0)
+    finish_game "Everyone has a stake"
+  finish_game "{leader.name} rules"
 
-  "count: {count(n in Npc where n.trusted)} trusted of {count(Npc)}"
-  "any rich? {any(n in Npc where n.gold > 30)}    all trusted? {all(n in Npc where n.trusted)}    none broke? {none(n in Npc where n.gold == 0)}"
-
-  best = max(n in Npc by n.mood)                 # `by` picks the thing, not the number
-  worst = min(n in Npc by n.mood)
-  "Best mood: {best.name} ({best.mood}). Worst: {worst.name} ({worst.mood})."
-
-  "Total gold {sum(n.gold for n in Npc)}, average {average(n.gold for n in Npc)}, median {median([n.gold for n in Npc])}"
-  "Moods, highest first: {join_and([n.name for n in sorted(n in Npc by n.mood, reverse=true)])}"
-
-  high_mood = max([n.mood for n in Npc where n.mood > 100], default=0)     # nobody that happy: say what to give back
-  "Highest mood over 100: {high_mood}"
-
-  for each n in Npc where n.trusted and n.gold > 0       # `where` can use and / or / not
-    n gains 5 gold
-  "Bob now has {bob.gold}."
-  finish_game "Done"
-
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment No lists of characters, so each answer is a hand-written chain of *if lines for every character.
-#   *create ann_mood 10
-#   *create bob_mood 80
-#   *create cy_mood 30
-#   *create dee_mood 65
-#   *temp best_name ""
-#   *temp best_mood -1
-#   *if (ann_mood > best_mood)
-#     *set best_mood ann_mood
-#     *set best_name "Ann"
-#   *if (bob_mood > best_mood)
-#     *set best_mood bob_mood
-#     *set best_name "Bob"
-#   *comment ... and again for Cy and Dee. Adding a fifth character means editing every one of these chains.
-#   Best mood: ${best_name} (${best_mood}).
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no groups or queries. The decision is a chain of `*if` on named
+# variables; adding a councillor means rewriting the chain.
 #
-#   What differs from Ley:
-#   - `where` and `by` replace every hand-written loop. There is nothing to edit when you add a character.
-#   - `max(... by ...)` returns the character itself, so `.name` and `.mood` are right there.
+#   *create bob_gold 40
+#   *create dee_gold 0
+#   *create ann_mood 10
+#   Two of four are trusted.
+#   *if bob_gold > dee_gold
+#     The richest trusted councillor, Bob, leads.
+#   *if ann_mood < 20
+#     But Ann sulks.
+#   *ending

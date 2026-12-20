@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : `stop` and `skip`
+# SHOWS   : `skip` jumps to the loop's next round; `stop` leaves the nearest
+#           loop. They are errors outside a loop. (`continue` is something
+#           else: it ends a scene.)
+# WHY     : filter and search inside a loop.
+# =============================================================================
+odd_sum: int = 0
+found: text = "nobody"
+mood: map[text, int] = {"Ann": 60, "Bob": 20, "Cy": 10}
+
+scene s
+  when true
+  for each i in 1..10
+    if i % 2 == 0
+      skip
+    if i > 7
+      stop
+    odd_sum += i
+  "Odd numbers up to 7 add to {odd_sum}."
+  for each name, m in mood.items()
+    if m < 40
+      found = name
+      stop
+  "First sad person: {found}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `stop` or `skip`: you write the jump yourself with `*goto`.
+#
+#   *create odd_sum 0
+#   *temp i 0
+#   *label next
+#   *set i +1
+#   *if i > 7
+#     *goto done
+#   *if (i modulo 2) = 0
+#     *goto next
+#   *set odd_sum +i
+#   *goto next
+#   *label done
+#   Odd numbers up to 7 add to ${odd_sum}.
+#   *ending

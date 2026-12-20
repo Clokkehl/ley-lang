@@ -91,6 +91,14 @@ impl Parser {
         self.next();
         Ok(())
     }
+    fn scene_ref(&mut self) -> R {
+        self.ident()?;
+        while self.is_op(".") {
+            self.next();
+            self.ident()?;
+        }
+        Ok(())
+    }
     fn newline(&mut self) -> R {
         self.expect_kind(Kind::Newline).map(|_| ())
     }
@@ -673,7 +681,7 @@ impl Parser {
         match v.as_str() {
             "call" | "fire" => {
                 self.next();
-                self.ident()?;
+                self.scene_ref()?;
                 if self.is_op("(") {
                     self.args()?;
                 }
@@ -752,7 +760,7 @@ impl Parser {
             "force" => {
                 self.next();
                 self.expect_kw("next")?;
-                self.ident()?;
+                self.scene_ref()?;
                 if self.is_op("(") {
                     self.args()?;
                 }
@@ -894,36 +902,66 @@ impl Parser {
             return self.fail("a hub needs at least one option");
         }
         while self.kind(0) != Kind::Dedent {
-            if self.kind(0) != Kind::Text {
-                return self.fail(format!("a hub option starts with quoted text, found {}", self.describe()));
+            if self.is_kw("for") {
+                self.next();
+                self.expect_kw("each")?;
+                self.ident()?;
+                while self.is_op(",") {
+                    self.next();
+                    self.ident()?;
+                }
+                self.expect_kw("in")?;
+                self.expr()?;
+                if self.is_kw("where") {
+                    self.next();
+                    self.expr()?;
+                }
+                self.newline()?;
+                self.expect_kind(Kind::Indent)?;
+                if self.kind(0) == Kind::Dedent {
+                    return self.fail("`for each` in a hub needs at least one option under it");
+                }
+                while self.kind(0) != Kind::Dedent {
+                    self.hub_option()?;
+                }
+                self.next();
+            } else {
+                self.hub_option()?;
             }
+        }
+        self.next();
+        Ok(())
+    }
+
+    fn hub_option(&mut self) -> R {
+        if self.kind(0) != Kind::Text {
+            return self.fail(format!("a hub option starts with quoted text or `for each`, found {}", self.describe()));
+        }
+        let t = self.val(0).to_string();
+        self.text(&t)?;
+        self.next();
+        if self.is_kw("if") || self.is_kw("unless") {
+            self.next();
+            self.expr()?;
+        }
+        if self.is_kw("needs") {
+            self.next();
+            self.expr()?;
+        }
+        if self.is_kw("once") {
+            self.next();
+        }
+        self.newline()?;
+        self.expect_kind(Kind::Indent)?;
+        if self.is_kw("hint") && self.kind(1) == Kind::Text {
+            self.next();
             let t = self.val(0).to_string();
             self.text(&t)?;
             self.next();
-            if self.is_kw("if") || self.is_kw("unless") {
-                self.next();
-                self.expr()?;
-            }
-            if self.is_kw("needs") {
-                self.next();
-                self.expr()?;
-            }
-            if self.is_kw("once") {
-                self.next();
-            }
             self.newline()?;
-            self.expect_kind(Kind::Indent)?;
-            if self.is_kw("hint") && self.kind(1) == Kind::Text {
-                self.next();
-                let t = self.val(0).to_string();
-                self.text(&t)?;
-                self.next();
-                self.newline()?;
-            }
-            while self.kind(0) != Kind::Dedent {
-                self.stmt()?;
-            }
-            self.next();
+        }
+        while self.kind(0) != Kind::Dedent {
+            self.stmt()?;
         }
         self.next();
         Ok(())

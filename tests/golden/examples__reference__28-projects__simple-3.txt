@@ -1,0 +1,7 @@
+--- s (turn 1) ---
+Turn 1.
+--- s (turn 2) ---
+Turn 2.
+--- end (turn 3) ---
+Turn 3: it is over.
+[stop=finished ending='Done' scenes=3]

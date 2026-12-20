@@ -1,0 +1,6 @@
+--- wait (day 1) ---
+--- wait (day 2) ---
+(moss reaches height 4)
+--- done (day 3) ---
+fern 2, moss 5
+[stop=finished ending='Done' scenes=3]

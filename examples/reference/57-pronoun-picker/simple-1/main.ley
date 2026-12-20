@@ -1,0 +1,51 @@
+# =============================================================================
+# ELEMENT : `choose_pronouns(who)`
+# SHOWS   : shows a menu (she/her, he/him, they/them, Something else) and
+#           stores the choice in the character's `pronouns` field. After that
+#           `{you.they}`, `{you.them}`, `{you.are}` just work. The kind must
+#           have a `pronouns` field. Automatic players pick an option with the
+#           seeded `player` stream.
+# WHY     : an inclusive character creator in one line.
+# =============================================================================
+entity Person
+  name: text
+  pronouns: text = "they/them"
+
+Person you
+  name = "Sam"
+
+scene start
+  when true
+  once
+  choose_pronouns(you)
+  "{you.name} says {you.they} {you.are} ready, and the others nod at {you.them}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: a pronoun menu is a hand-made `*choice` that sets variables; there is no `choose_pronouns` and no verb agreement.
+# The standard idiom: a `*choice` that sets a handful of variables, and
+# `$!{they}` for the capital. ChoiceScript has no verb-agreement helper, so
+# `are`/`is` needs its own flag.
+#
+#   *create name "Sam"
+#   *create they "they"
+#   *create them "them"
+#   *create plural true
+#   What are your pronouns?
+#   *choice
+#     #She/her
+#       *set they "she"
+#       *set them "her"
+#       *set plural false
+#     #He/him
+#       *set they "he"
+#       *set them "him"
+#       *set plural false
+#     #They/them
+#       *set they "they"
+#       *set them "them"
+#       *set plural true
+#   ${name} says ${they} @{plural are|is} ready, and the others nod at ${them}.
+#   *ending

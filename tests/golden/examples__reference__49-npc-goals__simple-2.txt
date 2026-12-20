@@ -1,0 +1,7 @@
+--- s (tick 1) ---
+Ann: [(dance, -30), (sulk, 40)], best sulk
+Bo: [(dance, 40), (sulk, -30)], best dance
+Ann sulks.
+Bo dances.
+Ann does: sulk. Bo does: dance.
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : `gains` and `loses` on lists, sets and counters
+# SHOWS   : `bag gains "sword"` appends to a list; `bag loses "sword"` removes
+#           the first match. A set adds or removes; a counter adds one.
+# WHY     : an inventory that reads like prose.
+# =============================================================================
+bag: list[text] = []
+tags: set[text] = set()
+seen: counter[text] = counter()
+
+scene s
+  when true
+  bag gains "sword"
+  bag gains "rope"
+  bag loses "sword"
+  tags gains "brave"
+  seen gains "goblin"
+  seen gains "goblin"
+  "Bag {bag}. Tags {tags}. Goblins seen {seen.count("goblin")}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no lists, sets or counters. A boolean per item and a number per kind.
+#
+#   *create has_sword false
+#   *create has_rope false
+#   *create goblins 0
+#   *set has_sword true
+#   *set has_rope true
+#   *set has_sword false
+#   *set goblins +2
+#   You carry a rope and have seen ${goblins} goblins.
+#   *ending

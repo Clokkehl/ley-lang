@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : a project of several files (one shared namespace)
+# SHOWS   : every `.ley` file in the folder belongs to ONE project. `world.ley`
+#           declares `gold` and `Npc`; this file uses them with no `import`.
+#           `ley.toml` sits beside them with the project settings.
+# WHY     : keep the world (data) apart from the story (scenes), in files you
+#           name yourself.
+# =============================================================================
+scene start
+  when true
+  "{maren.name} counts {gold} gold."
+  gold += 5
+  "Now {gold}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript shares variables only through `startup.txt` (no shared namespace of declarations) and scenes reach each other by `*goto_scene`.
+# ChoiceScript shares variables through `startup.txt` (every `*create` lives
+# there) and each scene is its own file. There is no free namespace: scenes
+# reach each other only by `*goto_scene`.
+#
+#   ---- startup.txt ----
+#   *create gold 10
+#   *create maren_name "Maren"
+#   ---- start.txt ----
+#   ${maren_name} counts ${gold} gold.
+#   *set gold +5
+#   Now ${gold}.
+#   *ending

@@ -1,0 +1,43 @@
+# =============================================================================
+# ELEMENT : `match` on an enum
+# SHOWS   : one arm per value, and `else` for the rest. Arms take several
+#           values separated by commas.
+# WHY     : the checker can tell you when a value has no arm.
+# =============================================================================
+enum Door = closed | open | locked
+door: Door = locked
+
+scene s
+  when true
+  repeat 3 times
+    match door
+      locked
+        "It is locked."
+        door = closed
+      closed
+        "It is closed."
+        door = open
+      else
+        "It is open."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `match` or enums: `*if` / `*elseif` on a text value.
+#
+#   *create door "locked"
+#   *create n 0
+#   *label again
+#   *if door = "locked"
+#     It is locked.
+#     *set door "closed"
+#   *elseif door = "closed"
+#     It is closed.
+#     *set door "open"
+#   *else
+#     It is open.
+#   *set n +1
+#   *if n < 3
+#     *goto again
+#   *ending

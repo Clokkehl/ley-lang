@@ -1,0 +1,47 @@
+# =============================================================================
+# ELEMENT : `chance 40%` on a scene
+# SHOWS   : a scene that is otherwise eligible is only eligible about 40% of
+#           days. Each `chance` has its own random stream named from the seed
+#           and its place in the file, so adding another scene never changes
+#           this one's luck.
+# WHY     : rare random events with tunable odds.
+# =============================================================================
+brawls: int = 0
+
+scene brawl
+  when true
+  chance 40%
+  brawls += 1
+  "Day {day}: a brawl breaks out! (brawls {brawls})"
+  continue
+
+scene calm
+  when true
+  priority -5
+  "Day {day}: calm."
+  continue
+
+scene end
+  priority 10
+  when day >= 8
+  "{brawls} brawls in a week."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no scene `chance`: a `*rand` and an `*if` per day, written by hand.
+#   *create day 1
+#   *create brawls 0
+#   *label loop
+#   *rand r 1 100
+#   *if r <= 40
+#     *set brawls +1
+#     Day ${day}: a brawl breaks out! (brawls ${brawls})
+#   *else
+#     Day ${day}: calm.
+#   *set day +1
+#   *if day < 8
+#     *goto loop
+#   ${brawls} brawls in a week.
+#   *ending

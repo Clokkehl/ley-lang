@@ -1,0 +1,11 @@
+--- dock (tick 1) ---
+The ferry leaves you at the dock.
+--- inn (tick 2) ---
+The inn is warm.
+  > Ask about the fire
+'Not tonight,' says the innkeeper.
+  > Go outside
+--- street (tick 3) ---
+The street is dark.
+--- end (tick 4) ---
+[stop=finished ending='Arrived (asked: true)' scenes=4]

@@ -1,0 +1,7 @@
+--- start (tick 1) ---
+What is your name?
+  > Mara
+And your cat's name?
+  > Soot
+Mara and Soot step off the boat.
+[stop=finished ending='Done' scenes=1]

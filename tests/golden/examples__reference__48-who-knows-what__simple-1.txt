@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Ann knows it: true. Bo knows it: false.
+After forgetting: false.
+[stop=finished ending='Done' scenes=1]

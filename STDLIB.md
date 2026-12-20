@@ -49,7 +49,7 @@ Indexing starts at 0. Negative indexes count from the end (`xs[-1]` is the last 
 | `xs.clear()` | Empty it. |
 | `xs.index_of(v)` | Position of the first match (an error if absent). |
 | `xs.count(v)` | How many equal `v`. |
-| `xs.sort()` / `xs.sort(by=...)` | Sort in place; the sort is stable. |
+| `xs.sort()` / `xs.sort(by="field")` / `xs.sort(reverse=true)` | Sort in place; the sort is stable. `by=` is the name of a field (text) that every item has: characters, places or maps. |
 | `xs.reverse()` | Reverse in place. |
 | `xs.shuffle()` | Shuffle using the game's seeded randomness. |
 | `xs.pick()` | One item chosen by seeded randomness. |
@@ -303,12 +303,44 @@ For a `symmetric` relation, `related(r, x)` includes everyone `x` is related to 
 | `type_of(x)` | The type name as text, for debugging. |
 | `assert(condition, message)` | Stops the game with `message` if the condition is false. Used in tests; the tester reports it. |
 
+## 13c. The player character
+
+A game has at most one player character, and it is special. Declare it with the word `player` and a kind you wrote:
+
+```
+entity Hero
+  name: text
+  pronouns: text = "they/them"
+  strength: int[0..10] = 3
+  skills: map[text, int] = {"lockpick": 2}
+  inventory: set[text] = set()
+
+player Hero
+  name = "You"
+```
+
+The instance is always called `player` (`Hero player` means the same thing). Write `player.strength`, `player.inventory gains "lamp"`, `{player.name}` and `{player.they}` anywhere. Stats, skills and inventory are ordinary fields: use numbers with ranges for stats, a map for skills and a set or list for the inventory.
+
+- `sheet()` gives the player's character sheet as text (`sheet(ann)` does the same for anyone): the name and kind, then every field in the order the kind declares them, with ranges shown, and collections written out (`inventory: lamp, rope`; `(nothing)` when empty). Use it as a "Stats" scene: `"{sheet()}"`.
+- `ley run PROJECT --sheet` prints the sheet after the game. While playing (`--play`), type `stats` (or `sheet` or `inventory`) at the choice prompt to see it without losing your place.
+- `choose_pronouns()` and `choose_pronouns("question")` work on the player.
+
 ## 13a. Asking the player to type, and picking pronouns
 
 - `ask("question")` or `ask("question", ["sample", "sample"])` shows the question, waits for a typed line and gives it back as text. The answer is only a value: it is never read as a template or as code. Empty answers are asked again in live play.
 - A saved game stores the answers next to the choices (`"answers"` in the save file), so loading it gives the same name. `ley run --answer "Mara"` supplies answers ahead of time (repeat the flag for several questions).
 - Automatic players (`ley test`, `--every-option`, `--choices` without `--answer`) answer with one of the samples, chosen by the seeded `player` random stream. With no list the samples are Alex, Sam, Robin and Jo.
 - `choose_pronouns(who)` or `choose_pronouns(who, "question")` shows a menu: she/her, he/him, they/them, Something else. "Something else" asks for five forms (add `/plural` for plural verbs) and asks again until they parse. The choice is stored in `who.pronouns`, and `who`'s kind must have a `pronouns` field. It gives the chosen text.
+
+**Choosing from your own data.** A hub can build its options from a list, set or kind: put `for each NAME in SOURCE [where COND]` in the hub, and indent the option(s) under it. There is one option per item (in the order of the source); the name is usable in the option's text, `if`, `needs`, `hint` and body. `once` hides only the item that was picked. The source is read again each time the hub is shown.
+```
+hub
+  for each d in District where d.open
+    "{d.name}" needs you.gold >= d.fee once
+      you.district = d
+      return
+```
+`choose(items, "question")` is the one-line form: it shows the question and a menu and gives back the picked item. Items are text, or characters/places with a `name` field; a third list gives your own labels. `you.home = choose([d for d in District], "Where were you born?")`.
 
 ## 13b. Who knows what, NPC goals, achievements
 

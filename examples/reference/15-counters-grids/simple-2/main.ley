@@ -1,0 +1,29 @@
+# =============================================================================
+# ELEMENT : `grid[T]` (a 2D board)
+# SHOWS   : `grid(w, h, fill)`, reading and setting `g[x, y]`, `width`,
+#           `height`, `in_bounds`, `fill`. (0, 0) is the top-left cell.
+# WHY     : tile maps, puzzles, dungeon floors.
+# =============================================================================
+board: grid[int] = grid(3, 2, 0)
+
+scene s
+  when true
+  board[1, 1] = 5
+  board[0, 0] += 2
+  "centre {board[1, 1]}, corner {board[0, 0]}; {board.width()} wide, {board.height()} high"
+  "(5, 5) is a real cell? {board.in_bounds(5, 5)}; (2, 1)? {board.in_bounds(2, 1)}"
+  board.fill(1)
+  "after fill: {board[1, 1]}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grid. Each cell is a variable (`*create_array` is one-dimensional,
+# so a 2D board is hand-numbered: cell number = row * width + column + 1).
+#
+#   *create_array board 6 0
+#   *set board[5] 5
+#   *set board[1] +2
+#   Centre ${board[5]}, corner ${board[1]}.
+#   *ending

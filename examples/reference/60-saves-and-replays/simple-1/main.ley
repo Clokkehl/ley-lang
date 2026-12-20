@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : saves (`--save`, `--load`) are the seed plus the choices
+# SHOWS   : a save file is JSON: the seed, the player's choices and answers, a
+#           fingerprint of the source. Resuming replays the choices silently,
+#           so a save can never miss a variable. Try:
+#             python3 proto/ley.py run PROJECT --save game.leysave
+#             python3 proto/ley.py run PROJECT --load game.leysave
+#           (`--play` and typing `save FILE` at any prompt saves mid-game.)
+# WHY     : one mechanism for saving, resuming and bug reports.
+# =============================================================================
+scene camp
+  when true
+  hub
+    "Poke the fire" once
+      "Sparks fly."
+    "Sleep" once
+      "You dream of the sea."
+    "Break camp"
+      finish_game "Moved on"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript saves are the app's job (a browser or store keeps all
+# variables) and cannot be made from the command line. `*save_checkpoint` and
+# `*restore_checkpoint` exist for in-game undo.
+#
+#   *create fire false
+#   *label camp
+#   *hide_reuse
+#   *choice
+#     #Poke the fire
+#       Sparks fly.
+#       *goto camp
+#     #Sleep
+#       You dream of the sea.
+#       *goto camp
+#     #Break camp
+#       *ending

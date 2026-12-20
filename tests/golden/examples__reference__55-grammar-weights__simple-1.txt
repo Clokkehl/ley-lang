@@ -1,0 +1,8 @@
+--- hall (tick 1) ---
+The door opens slowly.
+The door opens.
+The door opens.
+The door opens slowly.
+The door opens slowly.
+The door opens.
+[stop=finished ending='Done' scenes=1]

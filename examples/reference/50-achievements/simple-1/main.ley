@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : `[achievements]` in ley.toml and `achieve("name")`
+# SHOWS   : achievements are declared in ley.toml (see this folder's
+#           ley.toml). `achieve("first_steps")` unlocks one: it prints
+#           `** Achievement unlocked: ...` the first time and gives `true`; a
+#           second call prints nothing and gives `false`.
+# WHY     : rewards and tracking that need no variable of your own.
+# =============================================================================
+scene start
+  when true
+  achieve("first_steps")
+  achieve("first_steps")
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript has real achievements: declare in startup.txt, unlock with
+# `*achieve`. (ChoiceScript's are shown by the app; Ley prints a line and the
+# tester counts them.)
+#
+#   ---- startup.txt ----
+#   *achievement first_steps visible 10 Take your first step
+#       Congratulations!
+#       You took your first step.
+#   ---- start.txt ----
+#   *achieve first_steps
+#   *ending

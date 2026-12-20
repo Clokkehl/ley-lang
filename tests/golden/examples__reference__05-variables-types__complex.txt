@@ -1,6 +1,7 @@
 --- tour (tick 1) ---
 Captain 20 coins, price 2.5.
 a=3 b=4
-Gold: 20
-hp is now -70
+pair: 7 is seven
+Gold: 20; names [Ann, Bo]; marks {ann: 3}
+hp is now 0; types: int float list
 [stop=finished ending='Done' scenes=1]

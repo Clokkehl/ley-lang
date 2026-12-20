@@ -1,0 +1,32 @@
+# =============================================================================
+# ELEMENT : `todo` inside a hub option
+# SHOWS   : a `todo` may stand in for the body of any option, so a menu can be
+#           drawn in full before every branch is written.
+# WHY     : design the choices first.
+# =============================================================================
+scene road
+  when true
+  hub
+    "Go to the village" once
+      todo "the village: needs a name"
+    "Go to the cave" once
+      todo "the cave: describe the smell"
+    "Give up"
+      finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: see simple-1. The menu can be written with placeholder text.
+#
+#   *label road
+#   *hide_reuse
+#   *choice
+#     #Go to the village
+#       [TODO: the village needs a name]
+#       *goto road
+#     #Go to the cave
+#       [TODO: describe the smell]
+#       *goto road
+#     #Give up
+#       *ending

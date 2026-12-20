@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : hub option `hint` and a time cost on a choice
+# SHOWS   : `hint "..."` is extra flavour shown under the option label.
+#           `takes N ticks` as the first line of an option charges time for
+#           that choice only.
+# WHY     : tell the player a little more about a choice, and make slow
+#           choices cost time without touching the scene itself.
+# =============================================================================
+scene camp
+  when true
+  hub
+    "Rest until morning" once
+      hint "You will sleep well, but the night is long."
+      takes 8 ticks
+      "You wake rested."
+    "Break camp"
+      finish_game "On your way"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: a ChoiceScript option has only its label: there is no `hint` field
+# and no built-in clock. Closest workaround: put the hint in the label itself
+# and keep your own counter for time.
+#
+#   *create hours 0
+#   *label camp
+#   *hide_reuse
+#   *choice
+#     #Rest until morning (you will sleep well, but the night is long).
+#       *set hours +8
+#       You wake rested.
+#       *goto camp
+#     #Break camp
+#       *ending

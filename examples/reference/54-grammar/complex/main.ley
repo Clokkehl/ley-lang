@@ -1,29 +1,46 @@
-# Rules can use other rules, texts inside a grammar can use `{article(...)}`, `{name}` values and `{a|b}` text,
-# and several grammars can sit side by side. Rules may refer to each other as long as they end somewhere.
-# `ley graph` suggests a grammar (S006) where a scene writes three lines that start the same way, or one text with
-# three `{a|b}` choices.
-hero: text = "Mara"
+# =============================================================================
+# ELEMENT : grammar combined with entities and a hub
+# SHOWS   : a market stall description assembled from a grammar that reads
+#           the vendor's name and wares from game data, shown again and again
+#           from a hub. The same grammar never repeats its last pick of a rule.
+# WHY     : a town whose people and places are described freshly each visit.
+# =============================================================================
+entity Vendor
+  name: text
+  ware: text
 
-grammar arrival
-  start = "{hero} {step} into {place}."
-  step = "walks" | "stumbles" | "slips"
-  place = "{article(adjective)} {noun}"
-  adjective = "quiet" | "old" | "empty" | "ugly"
-  noun = "inn" | "hall" | "hovel"
+Vendor tilda
+  name = "Tilda"
+  ware = "pears"
 
-grammar farewell
-  start = "{hero} leaves, {mood}."
-  mood = "smiling" | "in tears" | "without a word"
+grammar stall
+  start = "{tilda.name} sells {tilda.ware} {mood}."
+  mood = "with a grin" | "from a wobbling cart" | "under a torn awning" | "and sings off key"
 
-scene arrivals
+scene market
   when true
-  once
-  repeat 4 times
-    "{arrival}"
-  "{farewell}"
-  finish_game "Done"
+  hub
+    "Look at the stall" once
+      "{stall}"
+    "Look again" once
+      "{stall}"
+    "Look a third time" once
+      "{stall}"
+    "Leave"
+      finish_game "Done"
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   (no practical equivalent: every alternative needs its own *rand and *if ladder, and nesting rules multiplies them)
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grammar and no "never repeat the last pick". A `*rand` and an
+# `@{ }` for each mood.
+#
+#   *label market
+#   *hide_reuse
+#   *choice
+#     #Look at the stall
+#       *rand m 1 4
+#       Tilda sells pears @{(m=1) with a grin|@{(m=2) from a wobbling cart|@{(m=3) under a torn awning|and sings off key}}}.
+#       *goto market
+#     #Leave
+#       *ending

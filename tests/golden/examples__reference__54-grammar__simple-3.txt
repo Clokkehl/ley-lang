@@ -1,0 +1,5 @@
+--- day (tick 1) ---
+Mara walks in.
+Mara leaves, smiling.
+It was a dull day, with fog and crows.
+[stop=finished ending='Done' scenes=1]

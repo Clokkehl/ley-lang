@@ -1,0 +1,8 @@
+--- morning (tick 1) ---
+The sky is grey and the wind is calm.
+The sky is clear and the wind is calm.
+The sky is stormy and the wind is gusty.
+The sky is grey and the wind is calm.
+The sky is grey and the wind is calm.
+The sky is clear and the wind is gusty.
+[stop=finished ending='Done' scenes=1]

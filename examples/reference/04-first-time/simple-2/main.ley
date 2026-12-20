@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : two `first_time` spots are independent
+# SHOWS   : every `first_time` is its own spot with its own hidden flag. The
+#           first runs once, the second runs once; neither affects the other.
+# WHY     : sprinkle one-off lines in as many places as you like.
+# =============================================================================
+scene cave
+  when true
+  "You enter the cave."
+  first_time
+    "It is dark."
+  "You go deeper."
+  first_time
+    "Something drips, somewhere."
+  finish_game "Out"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: each spot needs its own `*create` flag (and `*set`) by hand.
+#
+#   ---- startup.txt ----
+#   *create dark_told false
+#   *create drip_told false
+#   ---- cave.txt ----
+#   You enter the cave.
+#   *if not(dark_told)
+#     It is dark.
+#     *set dark_told true
+#   You go deeper.
+#   *if not(drip_told)
+#     Something drips, somewhere.
+#     *set drip_told true
+#   *ending

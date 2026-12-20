@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : `call alias.scene` (a scene from an imported library)
+# SHOWS   : a library scene may be called more than once.
+# WHY     : one booth, many visits.
+# =============================================================================
+import port
+
+scene start
+  when true
+  once
+  call port.booth
+  call port.booth
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript's *gosub_scene calls a scene from another file, but every file is a flat "scene file"
+# in one folder; there is no import alias, so two files can never reuse the same scene name.
+#
+#   *gosub_scene port booth

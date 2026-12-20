@@ -1,4 +1,4 @@
---- start (day 1) ---
+--- start (tick 1) ---
 Someone is sad.
 You are not rich.
 gloomy, 1 sad.

@@ -1,0 +1,15 @@
+--- step (tick 1) ---
+--- step (tick 2) ---
+--- step (tick 3) ---
+--- step (tick 4) ---
+--- step (tick 5) ---
+--- step (tick 6) ---
+--- step (tick 7) ---
+--- step (tick 8) ---
+--- step (tick 9) ---
+--- step (tick 10) ---
+--- step (tick 11) ---
+--- step (tick 12) ---
+--- end (tick 13) ---
+12 steps, flag true.
+[stop=finished ending='Done' scenes=13]

@@ -1,7 +1,8 @@
---- start (day 1) ---
+--- create (tick 1) ---
 What is your name?
   > Mara
-And your cat's name?
-  > Soot
-Mara and Soot step off the boat.
-[stop=finished ending='Done' scenes=1]
+Welcome, Mara.
+  > Be a baker
+--- go (tick 2) ---
+Mara the baker steps off the boat.
+[stop=finished ending='Arrived' scenes=2]

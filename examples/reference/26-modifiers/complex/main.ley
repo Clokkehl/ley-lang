@@ -1,63 +1,58 @@
-entity Hero
+# =============================================================================
+# ELEMENT : modifiers combined with a rule and with text
+# SHOWS   : winter makes everyone slower while it is cold. A rule flips the
+#           weather every two days; the scene text never has to know about the
+#           modifier because every read sees the modified value.
+# WHY     : effects that start and end by themselves.
+# =============================================================================
+cold: bool = false
+
+entity Walker
   name: text
   speed: int = 10
 
-Hero ann
+Walker ann
   name = "Ann"
-Hero bo
-  name = "Bo"
 
-stunned: bool = false
-blessed: bool = true
-hasted: set[text] = {"Bo"}
-
-modifier stun
-  priority 9                              # higher priority is applied first
-  while stunned
-    ann.speed = 1                         # `=` replaces the value
-
-modifier blessing
-  priority 5
-  while blessed, for each h in Hero       # one effect per Hero
-    h.speed += 2                          # flat
-
-modifier haste
+modifier frostbite
   priority 1
-  while "Bo" in hasted
-    bo.speed *= 2
+  while cold, for each w in Walker
+    w.speed -= 50%
 
-scene s
-  when true
-  "Ann {ann.speed}, Bo {bo.speed}"        # 12 and 24: (10 + 2) and (10 + 2) * 2
-  stunned = true
-  "Stunned: Ann {ann.speed}"              # 3: set to 1, then +2
-  ann.speed += 1                          # changes the BASE: 11, shown as 3 while stunned
-  stunned = false
-  "Ann {ann.speed}"                       # 13: (11 + 2)
+rule weather
+  every 2 days
+    cold = not cold
+
+scene walk
+  when day < 6
+  "Day {day}: {ann.name} walks at speed {ann.speed}{if cold: (it is cold)|}."
+  continue
+
+scene end
+  when day >= 6
+  "Her real, stored speed is still {ann.speed} after the cold goes."
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create ann_speed 10 *create bo_speed 10 *create stunned false *create blessed true *create hasted true
-#   *gosub refresh
-#   Ann ${ann_now}, Bo ${bo_now}
-#   *ending
-#   *label refresh
-#   *set ann_now ann_speed
-#   *set bo_now bo_speed
-#   *if (blessed)
-#     *set ann_now +2
-#     *set bo_now +2
-#   *if (hasted)
-#     *set bo_now bo_now * 2
-#   *if (stunned)
-#     *set ann_now 1
-#   *return
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no modifiers, no rules. The cold toggles by hand and each line that
+# shows the speed must work it out again.
 #
-# What differs from Ley:
-#  - Two variables per stat (base and effective) and a `refresh` routine you must call
-#    after every change, and the order of effects is the order you wrote the `*if`s.
-#  - In Ley everything that reads `speed` sees the modified value, and there is nothing to
-#    refresh.
+#   *create speed 10
+#   *create cold false
+#   *create day 1
+#   *label walk
+#   *if cold
+#     Day ${day}: Ann walks at speed 5 (it is cold).
+#   *else
+#     Day ${day}: Ann walks at speed ${speed}.
+#   *set day +1
+#   *if (day modulo 2) = 1
+#     *if cold
+#       *set cold false
+#     *else
+#       *set cold true
+#   *if day < 6
+#     *goto walk
+#   *ending

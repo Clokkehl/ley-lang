@@ -1,4 +1,6 @@
---- reading (day 1) ---
+--- reading (tick 1) ---
 One two three six 2.
-  > A choice of four words
-[stop=finished ending='Done' scenes=1]
+  > Take the map
+A fine map.
+  > Give up
+[stop=finished ending='Looked' scenes=1]

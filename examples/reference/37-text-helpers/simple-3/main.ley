@@ -1,0 +1,24 @@
+# =============================================================================
+# ELEMENT : `capitalize`, `upper`, `lower` and helpers inside comprehensions
+# SHOWS   : the helpers are ordinary functions, so they combine:
+#           `join_and([article(i) for i in items])` writes "a sword, an
+#           hourglass and a map".
+# WHY     : build a sentence from data.
+# =============================================================================
+items: list[text] = ["sword", "hourglass", "map", "unicorn horn"]
+
+scene s
+  when true
+  "You carry {join_and([article(i) for i in items])}."
+  "{capitalize("the end")} / {upper("shout")} / {lower("QUIET")}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no lists. `$!{var}` capitalises the first letter of a variable
+# (that part is 1:1); there is no upper or lower.
+#
+#   *create ending "the end"
+#   $!{ending}
+#   *ending

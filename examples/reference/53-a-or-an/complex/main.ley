@@ -1,17 +1,43 @@
-# It goes by sound, so it copes with many cases a first-letter rule gets wrong.
-# `ley graph` warns (S005) when a text writes "a" or "an" straight in front of a {value}, such as the first line below.
-# (Run `ley graph` on this example to see it; the line is left in on purpose.)
-# Not covered: words whose sound depends on a local accent, or odd acronyms. Write those out by hand.
-scene sounds
-  when true
-  once
-  for each w in ["hour", "university", "FBI", "SUV", "UK", "x-ray", "8", "11th", "unimportant", "unicorn", "honest"]
-    "{article(w)}"
-  let creature = "owl"
-  "Left as it was: a {creature}"
-  finish_game "Done"
+# =============================================================================
+# ELEMENT : `article` combined with data, grammar-free text building and a
+#           hub
+# SHOWS   : the player picks an item to look at; the line is correct for
+#           every item, including ones added later.
+# WHY     : scenes built from data stay grammatical.
+# =============================================================================
+items: list[text] = ["axe", "unicorn horn", "hourglass", "map"]
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   (no equivalent)
+scene shelf
+  when true
+  "On the shelf: {join_and([article(i) for i in items])}."
+  hub
+    "Look at the axe" once
+      "You pick up {article("axe")}."
+    "Look at the horn" once
+      "You pick up {article("unicorn horn")}."
+    "Look at the hourglass" once
+      "You pick up {article("hourglass")}."
+    "Leave"
+      finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: the articles are typed by hand for every line, so adding an item
+# means editing each place it appears.
+#
+#   On the shelf: an axe, a unicorn horn, an hourglass and a map.
+#   *label shelf
+#   *hide_reuse
+#   *choice
+#     #Look at the axe
+#       You pick up an axe.
+#       *goto shelf
+#     #Look at the horn
+#       You pick up a unicorn horn.
+#       *goto shelf
+#     #Look at the hourglass
+#       You pick up an hourglass.
+#       *goto shelf
+#     #Leave
+#       *ending

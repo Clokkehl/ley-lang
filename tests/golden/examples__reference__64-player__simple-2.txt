@@ -1,0 +1,8 @@
+--- start (tick 1) ---
+== You (Hero) ==
+pronouns: they/them
+strength: 3  (0..10)
+luck: 5  (0..10)
+skills: lockpick: 2, climb: 1
+inventory: lamp
+[stop=finished ending='Done' scenes=1]

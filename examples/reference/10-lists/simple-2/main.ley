@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : changing a list: `insert`, `extend`, `remove`, `pop`, `clear`,
+#           `index_of`, `count`
+# SHOWS   : every way of changing a list. A missing item is an error with a
+#           clear message, never a hidden "nothing".
+# WHY     : an inventory where things are picked up and dropped.
+# =============================================================================
+xs: list[int] = [5, 3, 8, 3]
+more: list[int] = [1, 2]
+last: int = 0
+
+scene s
+  when true
+  xs.insert(0, 9)                  # at position 0
+  xs.extend(more)                  # add a whole list
+  "{xs}"
+  xs.remove(8)                     # the first 8
+  last = xs.pop()                  # take the last one out
+  "without 8 and {last}: {xs}; 3 is at {xs.index_of(3)}; count of 3: {xs.count(3)}"
+  xs.pop(0)                        # take the first one out
+  xs.clear()
+  "empty now: {length(xs)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no lists and no list operations. Everything is hand-written with
+# fixed-size variable arrays and shifting loops, and there is no `index_of`.
+#
+#   *create_array xs 6 0
+#   *set xs[1] 9
+#   *set xs[2] 5
+#   ... (every insert/remove moves the rest by hand with *goto loops)
+#   *ending

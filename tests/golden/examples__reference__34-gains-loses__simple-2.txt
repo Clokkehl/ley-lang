@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+Bag [rope]. Tags {brave}. Goblins seen 2.
+[stop=finished ending='Done' scenes=1]

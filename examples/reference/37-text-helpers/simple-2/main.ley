@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : `join_and`, `join_or`, `words`, `ordinal`
+# SHOWS   : `join_and(["a","b","c"])` gives "a, b and c"; `join_or` gives
+#           "a, b or c"; one item stands alone; nothing gives an empty text.
+#           `words(42)` is "forty-two" and `ordinal(22)` is "22nd".
+# WHY     : lists and numbers in prose.
+# =============================================================================
+guests: list[text] = ["Ann", "Bob", "Cy"]
+exits: list[text] = ["north", "east"]
+none_left: list[text] = []
+
+scene s
+  when true
+  "Guests: {join_and(guests)}. You may go {join_or(exits)}."
+  "Nobody: [{join_and(none_left)}]. One name: {join_and(["Ann"])}."
+  "That is the {ordinal(1)}, {ordinal(2)}, {ordinal(3)}, {ordinal(11)}, {ordinal(21)} and {ordinal(112)} time."
+  "Numbers: {words(0)}, {words(13)}, {words(42)}, {words(101)}, {words(1234)}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no lists to join, no number words. The text is written out for
+# the known case.
+#
+#   Guests: Ann, Bob and Cy. You may go north or east.
+#   That is the 1st, 2nd, 3rd time.
+#   *ending

@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+sorted [1, 3, 5, 8]
+reversed [8, 5, 3, 1]; the middle [5, 3]; from 2 on [3, 1]
+shortest word first: [fig, pear, banana]
+[3, 1, 8, 5] (shuffled); one at random: 5
+[stop=finished ending='Done' scenes=1]

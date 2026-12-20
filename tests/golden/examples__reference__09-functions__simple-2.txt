@@ -1,0 +1,3 @@
+--- s (tick 1) ---
+12 10 rope x3
+[stop=finished ending='Done' scenes=1]

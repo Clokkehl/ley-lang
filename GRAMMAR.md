@@ -103,7 +103,7 @@ requires      = "requires" ( NAME ":" type
 instance_decl = NAME NAME NEWLINE (INDENT (NAME "=" expr NEWLINE)+ DEDENT)?
 ```
 
-An **instance** is one specific thing: `Npc barkeep`, then its starting values indented below. It is told apart from a variable by having two names and no `=`. A typed alternative is `barkeep: Npc = Npc(name="Maren")`.
+An **instance** is one specific thing: `Npc barkeep`, then its starting values indented below. It is told apart from a variable by having two names and no `=`. A typed alternative is `barkeep: Npc = Npc(name="Maren")`. `player Hero` declares the one player character, which is always called `player` (it is the same as `Hero player`).
 
 An `every` or `on event` block inside an entity or trait applies to each thing of that kind (§5).
 
@@ -216,6 +216,7 @@ else_arm      = "else" block
 first_time_stmt = "first_time" block ("else" block)?
 hub_stmt      = "hub" NEWLINE INDENT hub_option+ DEDENT
 hub_option    = TEXT (("if" | "unless") expr)? block
+              | "for" "each" NAME ("," NAME)* "in" expr ("where" expr)? NEWLINE INDENT hub_option+ DEDENT
 ```
 
 Notes:
@@ -380,7 +381,7 @@ These are new or tightened rules the grammar needed. All nine were confirmed on 
 `tools/check_grammar.py` is a hand-written parser that follows this document. It builds no tree; it says whether a file is valid and reports the first error.
 
 ```
-python3 tools/check_grammar.py examples/tavern/world.ley examples/tavern/tavern.ley
+python3 tools/check_grammar.py tests/showcase/tideglass/world/setup.ley
 python3 tools/check_grammar.py --selftest
 ```
 

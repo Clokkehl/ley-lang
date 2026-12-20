@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : `event`, `fire` and `on event`
+# SHOWS   : `event alarm` declares something that can happen. A scene `fire`s
+#           it, and a rule with `on event alarm` reacts once the scene's
+#           change settles.
+# WHY     : the scene does not have to know who cares. Add a reaction by
+#           adding a rule, never by editing the scene.
+# =============================================================================
+event alarm
+
+rule siren
+  on event alarm
+    "(the siren wails)"
+
+scene ring
+  when true
+  once
+  priority 5
+  "Someone pulls the lever."
+  fire alarm
+  continue
+
+scene bye
+  when true
+  priority 1
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no events or reactions. The consequence is written at the place the
+# thing happens (a `*gosub` for each listener you remember to add).
+#
+#   Someone pulls the lever.
+#   *gosub siren
+#   *ending
+#   *label siren
+#   (the siren wails)
+#   *return

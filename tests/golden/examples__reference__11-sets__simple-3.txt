@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+tag c
+tag a
+tag b
+picked a
+[stop=finished ending='Done' scenes=1]

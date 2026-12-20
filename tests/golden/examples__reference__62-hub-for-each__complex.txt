@@ -1,0 +1,5 @@
+--- travel (tick 1) ---
+  > Go to The Docks
+You walk to The Docks. 5 gold left.
+  > Go home
+[stop=finished ending='Home again, after 1 visits.' scenes=1]

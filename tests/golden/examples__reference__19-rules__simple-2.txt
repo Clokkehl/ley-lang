@@ -1,0 +1,6 @@
+--- wait (day 1) ---
+--- wait (day 2) ---
+--- wait (day 3) ---
+--- done (day 4) ---
+first, second, first, second, (two days), first, second
+[stop=finished ending='Done' scenes=4]

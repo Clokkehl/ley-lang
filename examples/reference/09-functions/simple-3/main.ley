@@ -1,0 +1,41 @@
+# =============================================================================
+# ELEMENT : a function that changes game state
+# SHOWS   : a function can read and write the game's variables and an
+#           entity's fields, then return the new value.
+# WHY     : "change trust, but keep it inside 0..100" in one place.
+# =============================================================================
+entity Npc
+  name: text
+  trust: int = 50
+
+Npc maren
+  name = "Maren"
+
+fn adjust_trust(who: Npc, amount: int) -> int
+  who.trust = clamp(who.trust + amount, 0, 100)
+  return who.trust
+
+scene s
+  when true
+  "{adjust_trust(maren, 30)}"
+  "{adjust_trust(maren, 30)}"
+  "{maren.name} now trusts you {maren.trust}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no entities, so no `who` argument; the function is written for one
+# variable, and the clamp is two `*if` lines.
+#
+#   *create maren_trust 50
+#   *gosub adjust 30
+#   *gosub adjust 30
+#   Maren now trusts you ${maren_trust}.
+#   *ending
+#   *label adjust
+#   *params amount
+#   *set maren_trust +amount
+#   *if maren_trust > 100
+#     *set maren_trust 100
+#   *return

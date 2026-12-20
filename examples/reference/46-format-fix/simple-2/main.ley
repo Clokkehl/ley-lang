@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : `ley fix` for safe rewrites (S001, S003, S004)
+# SHOWS   : the linter's suggestions that have one obvious rewrite are
+#           applied for you. Try on a COPY of this folder:
+#             python3 proto/ley.py fix PROJECT --check
+#           lists what it would do and changes nothing. Without `--check` it
+#           writes only a file that still parses, and keeps your comments.
+# WHY     : accept the checker's advice with one command.
+# =============================================================================
+entity Npc
+  name: text
+  mood: int = 5
+
+Npc ann
+  name = "Ann"
+
+poor: bool = true
+
+scene s
+  when true
+  for each n in Npc
+    if n.mood < 10
+      "{n.name} is sad."
+  if not poor
+    "You are comfortable."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no automatic fixes.
+#
+#   *create poor true
+#   Ann is sad.
+#   *ending

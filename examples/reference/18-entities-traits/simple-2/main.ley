@@ -1,0 +1,39 @@
+# =============================================================================
+# ELEMENT : `is` (a kind of) and functions on a kind
+# SHOWS   : `entity Guard is Npc` takes everything from Npc and may change
+#           defaults. A `fn` inside an entity belongs to it. A Guard is still
+#           an Npc, so `for each n in Npc` includes it.
+# WHY     : share what is common, specialise what is different.
+# =============================================================================
+entity Npc
+  name: text
+  strength: int = 1
+  fn hello()
+    return "I am " + name
+
+entity Guard is Npc
+  strength = 4                  # a new default for this kind
+
+Npc ann
+  name = "Ann"
+
+Guard rex
+  name = "Rex"
+
+scene s
+  when true
+  "{ann.hello()} / {rex.hello()}"
+  for each n in Npc
+    "{n.name} has strength {n.strength}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no kinds or inheritance. Copy every field for every person.
+#
+#   *create ann_strength 1
+#   *create rex_strength 4
+#   I am Ann. I am Rex.
+#   Ann has strength ${ann_strength}, Rex has ${rex_strength}.
+#   *ending

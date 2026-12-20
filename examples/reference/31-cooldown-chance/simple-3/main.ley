@@ -1,0 +1,48 @@
+# =============================================================================
+# ELEMENT : `cooldown` and `chance` on a rule
+# SHOWS   : a rule can cool down (`cooldown 3 days`) and a trigger can run on
+#           a share of days (`every day, chance 50%`).
+# WHY     : slow interest, occasional gossip.
+# =============================================================================
+gold: int = 0
+rumours: int = 0
+
+rule interest
+  cooldown 3 days
+  every day
+    gold += 2
+
+rule gossip
+  every day, chance 50%
+    rumours += 1
+
+scene wait
+  when day < 11
+  continue
+
+scene end
+  when day >= 11
+  "Day {day}: gold {gold}, rumours {rumours}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no rules; the daily loop does every part by hand.
+#
+#   *create day 1
+#   *create gold 0
+#   *create rumours 0
+#   *create last_interest -10
+#   *label loop
+#   *if day - last_interest >= 3
+#     *set gold +2
+#     *set last_interest day
+#   *rand r 1 100
+#   *if r <= 50
+#     *set rumours +1
+#   *set day +1
+#   *if day < 11
+#     *goto loop
+#   Day ${day}: gold ${gold}, rumours ${rumours}.
+#   *ending

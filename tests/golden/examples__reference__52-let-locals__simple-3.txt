@@ -1,0 +1,5 @@
+--- shop (tick 1) ---
+  > Buy a sword
+The sword costs 5. Gold 3.
+  > Leave
+[stop=finished ending='Done' scenes=1]

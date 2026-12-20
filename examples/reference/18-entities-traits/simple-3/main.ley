@@ -1,0 +1,38 @@
+# =============================================================================
+# ELEMENT : `trait`, `has` and `requires`
+# SHOWS   : a trait is a bundle of fields and functions added with `has`. A
+#           trait may `requires` something its users must supply, and the
+#           checker tells you what is missing if you forget.
+# WHY     : "can fight", "is hungry", "is a merchant" attach to any kind.
+# =============================================================================
+trait Armed
+  requires strength: int
+  damage: int = 3
+  fn attack()
+    return strength + damage
+
+entity Npc
+  name: text
+  strength: int = 2
+
+entity Guard is Npc has Armed
+  damage = 5
+
+Guard rex
+  name = "Rex"
+
+scene s
+  when true
+  "{rex.name} hits for {rex.attack()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no traits. The `attack` calculation is copied for each person.
+#
+#   *create rex_strength 2
+#   *create rex_damage 5
+#   *set rex_attack rex_strength+rex_damage
+#   Rex hits for ${rex_attack}.
+#   *ending

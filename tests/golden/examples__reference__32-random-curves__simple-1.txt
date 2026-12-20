@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+A flat roll: 2
+A bell curve, the middle is most common: 49
+A double range gives a double: 1.20057
+[stop=finished ending='Done' scenes=1]

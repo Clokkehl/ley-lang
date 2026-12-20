@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : `import NAME as ALIAS`
+# SHOWS   : `import combat as fight` reads `libs/combat.ley`, and everything
+#           comes in as `fight.NAME`. `import a.b` would read `libs/a/b.ley`.
+#           A typo like `fight.hpp` is an error that names the library.
+# WHY     : a short or clearer name.
+# =============================================================================
+import combat as fight
+
+scene start
+  when true
+  "The wolf has {fight.wolf.hp} hp. A blow of 2 plus 3 is {fight.damage(2, 3)}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no libraries or aliases (see simple-1).
+#
+#   *create wolf_hp 8
+#   The wolf has ${wolf_hp} hp. A blow of 2 plus 3 is 5.
+#   *ending

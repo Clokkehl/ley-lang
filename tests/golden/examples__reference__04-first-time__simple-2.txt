@@ -1,0 +1,6 @@
+--- cave (tick 1) ---
+You enter the cave.
+It is dark.
+You go deeper.
+Something drips, somewhere.
+[stop=finished ending='Out' scenes=1]

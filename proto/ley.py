@@ -18,7 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from ley_proto.analysis import build_graph  # noqa: E402
-from ley_proto.interp import Game, load_project  # noqa: E402
+from ley_proto.interp import Game, load_project, sheet_text  # noqa: E402
 from ley_proto.parser import LeyError  # noqa: E402
 
 
@@ -99,13 +99,17 @@ def interactive_with_save(project, seed):
                 continue
             if line == "quit":
                 raise SystemExit(0)
+            if line in ("stats", "sheet", "inventory"):
+                p = game.instances.get("player")
+                print(sheet_text(game, p) if p is not None else "  (this game has no player character)")
+                continue
             try:
                 k = int(line)
                 if 1 <= k <= len(texts):
                     return k - 1
             except ValueError:
                 pass
-            print("  Please type one of the numbers (or `save FILE`, or `quit`).")
+            print("  Please type one of the numbers (or `stats`, `save FILE`, or `quit`).")
     return pick
 
 
@@ -161,6 +165,9 @@ def cmd_run(a):
     print(f"\n[{g.stop}] ending: {g.ending}  ticks: {g.tick_no}  scenes: {g.scene_count}")
     for (code, msg), n in g.warnings.items():
         print(f"  {code}: {msg} (x{n})")
+    if a.sheet:
+        p = g.instances.get("player")
+        print("\n" + (sheet_text(g, p) if p is not None else "(this game has no player character; add `player Hero` to give it one)"))
     return 0
 
 
@@ -254,7 +261,7 @@ def cmd_goal(a):
     else:
         print(f"  The search stopped at the limit of {a.limit}; raise it with --limit.")
     if errors:
-        print(f"  {errors} playthroughs ended in an error and were skipped (run `ley.py test PROJECT` to see them).")
+        print(f"  {errors} playthroughs ended in an error and were skipped (run `ley test PROJECT` to see them).")
     return 1
 
 
@@ -497,6 +504,7 @@ def main():
     r.add_argument("project")
     r.add_argument("--seed", type=int)
     r.add_argument("--choices")
+    r.add_argument("--sheet", action="store_true", help="print the player's character sheet at the end")
     r.add_argument("--answer", action="append", default=[], help="a typed answer for `ask`; repeat for several")
     r.add_argument("--play", action="store_true")
     r.add_argument("--save", help="write a save file when the run ends (or when it stops with an error)")

@@ -1,0 +1,7 @@
+--- hit (tick 1) ---
+You take a hit.
+--- hit (tick 2) ---
+You take a hit.
+(alarm) hp has hit zero!
+--- end (tick 3) ---
+[stop=finished ending='Down' scenes=3]

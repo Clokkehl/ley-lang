@@ -1,0 +1,2 @@
+--- start (tick 1) ---
+[stop=finished ending='Strength 5.' scenes=1]

@@ -1,0 +1,34 @@
+# =============================================================================
+# ELEMENT : hub option `once`
+# SHOWS   : `once` removes an option for good after it has been picked. If
+#           every option is hidden, locked or used up, the game stops with a
+#           "player is stuck" error, so always leave a way out.
+# WHY     : one-off actions (open the chest, read the letter) with no flag
+#           variable.
+# =============================================================================
+scene attic
+  when true
+  hub
+    "Open the chest" once
+      "Inside: a moth-eaten coat."
+    "Read the letter" once
+      "It says only: run."
+    "Go downstairs"
+      finish_game "Down"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# `*hide_reuse` is exactly `once`. (`*disable_reuse` greys the option out
+# instead of hiding it, which is `once` + `needs`.)
+#
+#   *label attic
+#   *choice
+#     *hide_reuse #Open the chest
+#       Inside: a moth-eaten coat.
+#       *goto attic
+#     *hide_reuse #Read the letter
+#       It says only: run.
+#       *goto attic
+#     #Go downstairs
+#       *ending

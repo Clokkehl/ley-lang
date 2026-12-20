@@ -1,8 +1,13 @@
---- s (tick 1) ---
-front was 1; now deque(2, 3); back is 3
-first job: fire!
-then: cook
-then: feed
-then: sweep
-stack empty? true  popping it with a default: 0
-[stop=finished ending='Done' scenes=1]
+--- open_up (tick 1) ---
+The tavern opens.
+--- work (tick 2) ---
+You unlock the door.
+--- work (tick 3) ---
+You greet a farmer.
+--- work (tick 4) ---
+You light the fire.
+--- work (tick 5) ---
+You sweep.
+--- closing (tick 6) ---
+Last thing you did: sweep. Total 4.
+[stop=finished ending='Closed' scenes=6]

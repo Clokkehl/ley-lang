@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+[the Old lighthouse] 18 letters; THE OLD LIGHTHOUSE / the old lighthouse / The Old lighthouse
+the new lighthouse; starts with the? true; ends with house? true
+[the, Old, lighthouse] 3 words; joined with dashes: the-Old-lighthouse; [a, b, c]
+[stop=finished ending='Done' scenes=1]

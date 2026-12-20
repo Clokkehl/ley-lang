@@ -1,0 +1,9 @@
+--- flirt (day 1) ---
+You flirt.
+--- flirt (day 2) ---
+You flirt.
+--- brawl (day 3) ---
+You fight.
+--- end (day 4) ---
+Romance seen: 2. Combat seen: 1.
+[stop=finished ending='Done' scenes=4]

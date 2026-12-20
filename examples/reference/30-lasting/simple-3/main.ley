@@ -1,0 +1,50 @@
+# =============================================================================
+# ELEMENT : `lasting` with a percentage on an entity field
+# SHOWS   : `ann.hp += 50% lasting 3 days` is 50% MORE than the value at that
+#           moment, for three days. The base hp stays 20.
+# WHY     : buffs that scale with the target.
+# =============================================================================
+entity Hero
+  name: text
+  hp: int = 20
+
+Hero ann
+  name = "Ann"
+
+scene bless
+  once
+  when true
+  ann.hp += 50% lasting 3 days
+  "Ann is blessed: hp {ann.hp}."
+  continue
+
+scene watch
+  when day < 6
+  "Day {day}: hp {ann.hp}."
+  continue
+
+scene end
+  priority 10
+  when day >= 6
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no temporary effects. The raise and the drop are both written by
+# hand, with the same amount remembered.
+#
+#   *create hp 20
+#   *create day 1
+#   *create bonus 0
+#   *set bonus round(hp*0.5)
+#   *set hp +bonus
+#   Ann is blessed: hp ${hp}.
+#   *label watch
+#   *set day +1
+#   *if day = 4
+#     *set hp -bonus
+#   Day ${day}: hp ${hp}.
+#   *if day < 6
+#     *goto watch
+#   *ending

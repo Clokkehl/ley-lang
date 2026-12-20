@@ -1,0 +1,9 @@
+# This library imports another one itself; nested imports work and stay inside the library.
+import base
+
+enum Mood = calm | angry
+mood: Mood = calm
+lucky: int = 7
+
+fn bonus_for(n)
+  return base.plus_step(n) + lucky

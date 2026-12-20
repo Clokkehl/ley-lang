@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+{cellar, attic}: 2; cellar? true; roof? false
+{cellar}
+[stop=finished ending='Done' scenes=1]

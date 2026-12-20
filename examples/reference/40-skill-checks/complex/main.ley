@@ -1,26 +1,21 @@
-# check(skill, difficulty) is true or false. The chance is shown by check_chance(skill, difficulty).
-# Linear by default: 50% when skill equals difficulty, 5% more for each point above, 5% less below, never under 5% or over 95%.
-# Set  [checks] model = "d20"  in ley.toml for "roll a d20, add your skill, beat the difficulty".
-# A list means "best of": check([strength, wits], 12) uses whichever is higher.
+# =============================================================================
+# ELEMENT : checks combined: odds shown in a hub, hints, bonus and best-of
+# SHOWS   : each choice shows its own chance, then rolls it. Three wins end
+#           the game. A charm adds a bonus.
+# WHY     : the player sees the risk before choosing.
+# =============================================================================
 strength: int = 12
 wits: int = 9
 luck: int = 2
 wins: int = 0
-
-scene odds
-  once
-  priority 5
-  when true
-  "Door (difficulty 14): {check_chance(strength, 14)}%.  Riddle (12): {check_chance(wits, 12)}%.  Either (12): {check_chance([strength, wits], 12)}%."
-  "With a lucky charm (+{luck}): {check_chance(strength, 14, bonus=luck)}%."
-  "Hopeless (difficulty 99): {check_chance(strength, 99)}%.  Trivial (0): {check_chance(strength, 0)}%."
-  continue
+tries: int = 0
 
 scene try_things
   when true
   hub
     "Force the door ({check_chance(strength, 14)}%)"
       hint "Brute strength."
+      tries += 1
       if check(strength, 14)
         wins += 1
         "The door breaks. Wins {wins}."
@@ -28,39 +23,45 @@ scene try_things
         "The door holds."
       return
     "Answer the riddle ({check_chance(wits, 12, bonus=luck)}%)"
+      tries += 1
       if check(wits, 12, bonus=luck)
         wins += 1
         "You solve it. Wins {wins}."
       else
         "You are stumped."
       return
+    "Do either, your best way ({check_chance([strength, wits], 13)}%)"
+      tries += 1
+      if check([strength, wits], 13)
+        wins += 1
+        "It works. Wins {wins}."
+      else
+        "It does not."
+      return
 
 scene done
   priority 10
   when wins >= 3
-  finish_game "Done"
+  finish_game "Done after {tries} tries"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment ChoiceScript has *rand and nothing else. The maths, the capping, and the shown percentage are all hand-written for every skill.
-#   *create strength 12
-#   *create wits 9
-#   *create luck 2
-#   *rand r 1 100
-#   *set chance 50+((strength-14)*5)
-#   *if (chance > 95)
-#     *set chance 95
-#   *if (chance < 5)
-#     *set chance 5
-#   *if (r <= chance)
-#     The door breaks.
-#   *else
-#     The door holds.
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: the odds cannot be inserted from a function: each option's label
+# must be a fixed string or text with `${var}` (so compute the numbers first).
 #
-#   What differs from Ley:
-#   - `check_chance` never changes the game or uses the dice, so you can show it as often as you like.
-#   - Only `check` rolls, and it uses the `dice` random stream, so a seed always replays the same way.
-#   - The model is chosen once per project in `ley.toml`, so every check in the game follows the same rule.
+#   *create strength 12
+#   *create wins 0
+#   *label menu
+#   *set odds 50+((strength-14)*5)
+#   *choice
+#     #Force the door (${odds}%)
+#       *rand roll 1 100
+#       *if roll <= odds
+#         *set wins +1
+#         The door breaks.
+#       *else
+#         The door holds.
+#       *if wins >= 3
+#         *ending
+#       *goto menu

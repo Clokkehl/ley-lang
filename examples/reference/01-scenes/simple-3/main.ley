@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : scene with values, played only by `call`
+# SHOWS   : a scene with no `when` never plays by itself. It takes values
+#           (`scene weather(sky, degrees)`), and `call` passes them in order
+#           or by name.
+# WHY     : small reusable scenes (a description, a shop, a fight) that other
+#           scenes call, so you write the text once.
+# =============================================================================
+scene start
+  when true
+  call weather("sunny", 20)               # values in order
+  call weather(degrees=4, sky="snowy")    # or by name, in any order
+  finish_game "Weather"
+
+scene weather(sky, degrees)               # no `when`: only played by `call`
+  "The sky is {sky} and it is {degrees} degrees."
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no by-name arguments: `call weather(degrees=4, sky="snowy")` has no equivalent, so the second call passes them in the declared order.
+# `*gosub` + `*params` is the same idea. ChoiceScript has no by-name
+# arguments, so the second call must pass them in the declared order.
+#
+#   *gosub weather "sunny" 20
+#   *gosub weather "snowy" 4
+#   *ending
+#   *label weather
+#   *params sky degrees
+#   The sky is ${sky} and it is ${degrees} degrees.
+#   *return

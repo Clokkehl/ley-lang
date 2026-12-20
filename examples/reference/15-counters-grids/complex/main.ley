@@ -1,35 +1,82 @@
-votes: counter[text] = counter()
-board: grid[int] = grid(3, 3, 0)          # 3 wide, 3 high, every cell 0. (0, 0) is top-left.
+# =============================================================================
+# ELEMENT : grid and counter combined: a dungeon you walk, collecting loot
+# SHOWS   : a 4 by 3 cells of text cells. Walls are "#". Each step reads a
+#           neighbour; found loot goes into a counter.
+# WHY     : a small tile game in a few lines.
+# =============================================================================
+cells: grid[text] = grid(4, 3, ".")
+loot: counter[text] = counter()
+x: int = 0
+y: int = 0
 
-scene s
+scene build
   when true
-  votes.add("red", 5)                      # add several at once
-  votes.add("blue", 2)
-  votes.add("green", 2)
-  votes.remove("red", 1)                   # never goes below 0
-  "top two: {votes.most_common(2)}"        # ties keep first-seen order
-  board[1, 1] = 5
-  board[0, 0] += 2
-  "centre {board[1, 1]}, corner {board[0, 0]}, size {board.width()} x {board.height()}, (5, 5) real? {board.in_bounds(5, 5)}"
-  "next to the centre: {board.neighbours(1, 1)}"
-  "with diagonals: {length(board.neighbours(1, 1, diagonals=true))} cells"
-  board.fill(1)
-  for each x, y in board.neighbours(0, 0)
-    board[x, y] += 10
-  "corner's neighbours now: {board[1, 0]} {board[0, 1]}; the corner itself: {board[0, 0]}"
-  finish_game "Done"
+  once
+  priority 9
+  cells[1, 0] = "#"
+  cells[1, 1] = "#"
+  cells[2, 1] = "gold"
+  cells[3, 2] = "gem"
+  cells[0, 2] = "gold"
+  "You enter the dungeon."
+  continue
 
+scene walk
+  when true
+  hub
+    "Go east" if cells.in_bounds(x + 1, y) and cells[x + 1, y] != "#"
+      x += 1
+      return
+    "Go south" if cells.in_bounds(x, y + 1) and cells[x, y + 1] != "#"
+      y += 1
+      return
+    "Go west" if cells.in_bounds(x - 1, y) and cells[x - 1, y] != "#"
+      x -= 1
+      return
+    "Go north" if cells.in_bounds(x, y - 1) and cells[x, y - 1] != "#"
+      y -= 1
+      return
 
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment startup.txt: *create cell_0_0 0 *create cell_1_1 0 ... (nine variables for a 3x3 grid)
-#   *set cell_1_1 5
-#   *set cell_0_0 +2
-#   centre ${cell_1_1}, corner ${cell_0_0}
-#   *comment neighbours(), width(), in_bounds(): you work them out with *if on the numbers.
-#   *ending
+scene pickup
+  when cells[x, y] == "gold" or cells[x, y] == "gem"
+  priority 5
+  "You find some {cells[x, y]} at {x}, {y}."
+  loot.add(cells[x, y])
+  cells[x, y] = "."
+  continue
+
+scene escape
+  when loot.total() >= 2
+  priority 8
+  for each item, n in loot.most_common(5)
+    "You carry {n} x {item}."
+  finish_game "Out with {loot.total()} loot"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no grid, counter or neighbour lookups. Position is two
+# variables and each cell is an `*if` on x and y; loot is a variable per kind.
 #
-# What differs from Ley:
-#  - Every cell is a separate variable you must create ahead of time. A 20 by 20 map
-#    would be 400 `*create` lines.
+#   *create x 0
+#   *create y 0
+#   *create gold 0
+#   *create gem 0
+#   *label walk
+#   *choice
+#     *if x < 3
+#       #Go east
+#         *set x +1
+#         *goto check
+#     *if y < 2
+#       #Go south
+#         *set y +1
+#         *goto check
+#   *label check
+#   *if (x = 2) and (y = 1)
+#     You find gold.
+#     *set gold +1
+#   *if gold + gem >= 2
+#     You leave with loot.
+#     *ending
+#   *goto walk

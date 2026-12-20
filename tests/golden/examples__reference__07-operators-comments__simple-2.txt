@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+abab!: has ab true, starts with a true
+true true
+true
+big
+[stop=finished ending='Done' scenes=1]

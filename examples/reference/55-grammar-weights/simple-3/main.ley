@@ -1,0 +1,40 @@
+# =============================================================================
+# ELEMENT : checking the odds by sampling
+# SHOWS   : draw 1000 times with `let t = "{door}"` and count. About 30% of the
+#           draws add " slowly" (the exact number depends on the seed).
+# WHY     : check your own weights before players do.
+# =============================================================================
+grammar door
+  start = "The door opens{style}."
+  style = "" 70% | " slowly" 30%
+
+slow: int = 0
+
+scene sample
+  when true
+  once
+  repeat 1000 times
+    let t = "{door}"
+    if " slowly" in t
+      slow += 1
+  "Slow openings: {slow} of 1000 (aim: about 300)."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: nothing can sample text. The same test is a loop with counters
+# (this shows the odds only; the text is not produced).
+#
+#   *create slow 0
+#   *temp n 0
+#   *temp r 0
+#   *label again
+#   *rand r 1 100
+#   *if r <= 30
+#     *set slow +1
+#   *set n +1
+#   *if n < 1000
+#     *goto again
+#   Slow openings: ${slow} of 1000.
+#   *ending

@@ -1,0 +1,5 @@
+--- start (tick 1) ---
+How should the guide refer to you?
+  > she/her
+The guide sees Sam and says: She has arrived. Chosen: she/her.
+[stop=finished ending='Done' scenes=1]

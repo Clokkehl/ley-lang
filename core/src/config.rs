@@ -10,6 +10,7 @@ pub enum Tv {
     Bool(bool),
     Str(String),
     Table(Vec<(String, Tv)>),
+    List(Vec<Tv>),
 }
 
 fn strip_comment(line: &str) -> &str {
@@ -32,6 +33,31 @@ fn parse_value(s: &str) -> R<Tv> {
     }
     if s == "true" || s == "false" {
         return Ok(Tv::Bool(s == "true"));
+    }
+    if s.starts_with('[') && s.ends_with(']') {
+        let inner = &s[1..s.len() - 1];
+        let (mut depth, mut start, mut in_str) = (0, 0, false);
+        let mut parts = Vec::new();
+        for (i, c) in inner.char_indices() {
+            match c {
+                '"' => in_str = !in_str,
+                '{' | '[' if !in_str => depth += 1,
+                '}' | ']' if !in_str => depth -= 1,
+                ',' if !in_str && depth == 0 => {
+                    parts.push(&inner[start..i]);
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        parts.push(&inner[start..]);
+        let mut out = Vec::new();
+        for p in parts {
+            if !p.trim().is_empty() {
+                out.push(parse_value(p)?);
+            }
+        }
+        return Ok(Tv::List(out));
     }
     if s.starts_with('{') && s.ends_with('}') {
         let inner = &s[1..s.len() - 1];

@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+Sad: Ann and Cy
+Total gold 57, average 19, median 12
+By mood, best first: Bob, Cy and Ann
+Nobody that rich: 0
+[stop=finished ending='Done' scenes=1]

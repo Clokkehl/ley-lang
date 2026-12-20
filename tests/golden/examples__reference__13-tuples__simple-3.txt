@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+true false; 1 tile
+iron armour: 40
+true true
+[stop=finished ending='Done' scenes=1]

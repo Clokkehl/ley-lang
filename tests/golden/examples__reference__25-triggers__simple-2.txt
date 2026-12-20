@@ -1,0 +1,4 @@
+--- brawl (tick 1) ---
+Bo faints.
+--- over (tick 2) ---
+[stop=finished ending='Brawl over' scenes=2]

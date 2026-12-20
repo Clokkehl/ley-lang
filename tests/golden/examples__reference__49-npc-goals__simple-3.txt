@@ -1,0 +1,10 @@
+--- s (tick 1) ---
+Ann sulks.
+Ann did: sulk
+Bo pockets something.
+Bo did: steal
+Ann sulks.
+Ann did: sulk
+Bo pockets something.
+Bo did: steal
+[stop=finished ending='Done' scenes=1]

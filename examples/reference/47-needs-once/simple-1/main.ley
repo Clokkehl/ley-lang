@@ -1,0 +1,40 @@
+# =============================================================================
+# ELEMENT : hub option `needs`
+# SHOWS   : `needs COND` shows the option but LOCKS it until the condition is
+#           true. In interactive play the player sees `(locked) Open the
+#           vault  [needs rusty key]`, so they know something is missing.
+#           (`if` is different: it hides the option completely.)
+# WHY     : tell the player a door exists even if they cannot open it yet.
+# =============================================================================
+bag: list[text] = []
+
+scene vault
+  when true
+  hub
+    "Pick up the rusty key" once
+      bag gains "rusty key"
+      "You pocket the key."
+    "Open the vault" needs "rusty key" in bag
+      "The door swings open."
+      finish_game "Opened"
+    "Give up"
+      finish_game "Gave up"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# `*selectable_if (cond) #Option` shows the option greyed out until true.
+# (ChoiceScript shows no reason; Ley's prompt adds `[needs ...]`.)
+#
+#   *create has_key false
+#   *label vault
+#   *choice
+#     *hide_reuse #Pick up the rusty key
+#       *set has_key true
+#       You pocket the key.
+#       *goto vault
+#     *selectable_if (has_key) #Open the vault
+#       The door swings open.
+#       *ending
+#     #Give up
+#       *ending

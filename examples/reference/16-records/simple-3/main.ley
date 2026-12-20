@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : records in maps and records with functions
+# SHOWS   : a map of records, a function that takes a record, and the fact a
+#           record is saved with the game with no extra work.
+# WHY     : recipes, spells and other data tables.
+# =============================================================================
+record Spell
+  cost: int
+  power: int
+
+book: map[text, Spell] = {"spark": Spell(1, 3), "bolt": Spell(4, 10)}
+mana: int = 5
+
+fn cast(name)
+  let sp = book[name]
+  if mana < sp.cost
+    return "not enough mana for {name}"
+  mana -= sp.cost
+  return "{name} hits for {sp.power}"
+
+scene s
+  when true
+  "{cast("bolt")}"
+  "{cast("bolt")}"
+  "{cast("spark")}; mana {mana}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no records or maps. A spell is a pair of variables, and the cast
+# routine is copied for each spell or driven by `*params`.
+#
+#   *create mana 5
+#   *gosub cast "bolt" 4 10
+#   *gosub cast "bolt" 4 10
+#   *ending
+#   *label cast
+#   *params name cost power
+#   *if mana < cost
+#     Not enough mana for ${name}.
+#     *return
+#   *set mana -cost
+#   ${name} hits for ${power}.
+#   *return

@@ -1,0 +1,6 @@
+[project]
+name = "asserts"
+seed = 1
+
+[time]
+tick = "day"

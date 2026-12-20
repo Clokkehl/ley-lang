@@ -1,0 +1,35 @@
+# =============================================================================
+# ELEMENT : sorting, slicing and chance on a list
+# SHOWS   : `sort`, `reverse`, slices, `sorted(... by ...)`, `shuffle` and `pick`,
+#           which use the seeded `dice` stream: the same seed gives the same
+#           shuffle every time.
+# WHY     : card decks, loot tables, "pick one at random".
+# =============================================================================
+xs: list[int] = [5, 3, 8, 1]
+fruit: list[text] = ["pear", "fig", "banana"]
+chosen: int = 0
+
+scene s
+  when true
+  xs.sort()
+  "sorted {xs}"
+  xs.reverse()
+  "reversed {xs}; the middle {xs[1:3]}; from 2 on {xs[2:]}"
+  "shortest word first: {sorted(w in fruit by length(w))}"
+  xs.shuffle()
+  chosen = xs.pick()
+  "{xs} (shuffled); one at random: {chosen}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no sort, shuffle or slice. The one thing ChoiceScript has is a
+# random number, so "pick one" means `*rand` and a chain of `*if`.
+#
+#   *create_array deck 4 0
+#   *rand pick 1 4
+#   *if pick = 1
+#     You draw ${deck[1]}.
+#   ...
+#   *ending

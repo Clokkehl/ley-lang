@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Who knows? Ann and Cy.
+Who knows the secret door? []
+[stop=finished ending='Done' scenes=1]

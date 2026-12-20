@@ -1,0 +1,50 @@
+# =============================================================================
+# ELEMENT : `fire EVENT after N days`
+# SHOWS   : an event that arrives later. The scene `sow` fires `harvest` three
+#           days ahead, and a scene started by that event plays on day 4.
+# WHY     : consequences that take time: a harvest, a letter, a plague.
+# =============================================================================
+gold: int = 0
+event harvest
+
+scene sow
+  once
+  when true
+  "You plant the seeds."
+  fire harvest after 3 days
+  continue
+
+scene wait
+  when day < 6
+  "Day {day}: still waiting."
+  continue
+
+scene reap
+  on event harvest
+  gold += 10
+  "Day {day}: the harvest comes in. Gold {gold}."
+
+scene end
+  priority 10
+  when gold > 0
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no queue of future things. A due-day variable, checked at every
+# day.
+#
+#   *create day 1
+#   *create gold 0
+#   *create harvest_day 0
+#   You plant the seeds.
+#   *set harvest_day day+3
+#   *label wait
+#   *set day +1
+#   *if day = harvest_day
+#     *set gold +10
+#     Day ${day}: the harvest comes in. Gold ${gold}.
+#     *ending
+#   Day ${day}: still waiting.
+#   *goto wait

@@ -1,0 +1,13 @@
+--- start (tick 1) ---
+What is your name?
+  > Mara
+Which pronouns do you use?
+  > he/him
+Mara stumbles in the dark.
+== Mara (Hero) ==
+pronouns: he/him
+strength: 3  (0..10)
+luck: 5  (0..10)
+skills: lockpick: 2
+inventory: lamp
+[stop=finished ending='Done' scenes=1]

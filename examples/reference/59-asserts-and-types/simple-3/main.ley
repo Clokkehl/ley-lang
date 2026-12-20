@@ -1,0 +1,31 @@
+# =============================================================================
+# ELEMENT : `assert` as a test of your own functions
+# SHOWS   : a scene that checks a function against known answers every time it
+#           runs. Use it to guard the maths that the rest of the game
+#           trusts.
+# WHY     : a bug in `damage()` is caught in the first test run.
+# =============================================================================
+fn damage(base: int, armor: int) -> int
+  return max(base - armor, 0)
+
+scene selftest
+  when true
+  once
+  assert(damage(5, 2) == 3, "damage(5, 2) should be 3")
+  assert(damage(2, 5) == 0, "damage never goes below 0")
+  assert(type_of(damage(1, 1)) == "int", "damage gives a whole number")
+  "All checks passed."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no assertions or functions that return values. A `*bug` guard on
+# each known answer is the nearest.
+#
+#   *create damage 0
+#   *set damage 5-2
+#   *if damage != 3
+#     *bug damage(5, 2) should be 3
+#   All checks passed.
+#   *ending

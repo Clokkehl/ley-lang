@@ -1,5 +1,27 @@
---- s (tick 1) ---
-x=3 y=4
-swapped (4, 3)
-treasure at (3, 4)  same? true
-[stop=finished ending='Done' scenes=1]
+--- walk (tick 1) ---
+You are at start (0, 0).
+  > East
+--- walk (tick 2) ---
+You are at forest (1, 0).
+  > West
+--- walk (tick 3) ---
+You are at start (0, 0).
+  > South
+--- walk (tick 4) ---
+You are at lake (0, 1).
+  > North
+--- walk (tick 5) ---
+You are at start (0, 0).
+  > East
+--- walk (tick 6) ---
+You are at forest (1, 0).
+  > West
+--- walk (tick 7) ---
+You are at start (0, 0).
+  > South
+--- walk (tick 8) ---
+You are at lake (0, 1).
+  > East
+--- found (tick 9) ---
+Under the ruin you find a chest.
+[stop=finished ending='Treasure' scenes=9]

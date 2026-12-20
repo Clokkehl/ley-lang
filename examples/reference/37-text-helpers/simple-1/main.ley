@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : `plural`, `article` and `the`
+# SHOWS   : `plural(n, "coin")` gives coin or coins (and handles "ies" and
+#           "es"). `article("umbrella")` gives "an umbrella" and `article
+#           ("map")` "a map", by how the word SOUNDS. `the("king")` gives "the
+#           king".
+# WHY     : grammatical text without if-chains. (See 53 for article's rules.)
+# =============================================================================
+coins: int = 3
+
+scene s
+  when true
+  "You have {coins} {plural(coins, "coin")}, and {1} {plural(1, "coin")}."
+  "{plural(2, "berry")} {plural(2, "box")} {plural(2, "mouse", "mice")}"
+  "You find {article("umbrella")} and {article("map")}."
+  "{capitalize(the("king"))} nods."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has `@{coins coin|coins}` for the plural of a known
+# count, but no automatic plurals and no a/an by sound.
+#
+#   *create coins 3
+#   You have ${coins} @{(coins = 1) coin|coins}.
+#   You find an umbrella and a map.
+#   *ending

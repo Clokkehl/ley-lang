@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : `deque[T]` (both ends) and `pqueue[T]` (best first)
+# SHOWS   : a deque adds and takes at the front and the back. A priority queue
+#           gives the HIGHEST priority first (like scene priority); equal
+#           priorities come out in the order they went in.
+# WHY     : a day's to-do list where urgent jobs jump the line.
+# =============================================================================
+ends: deque[int] = deque()
+jobs: pqueue[text] = pqueue()
+
+scene s
+  when true
+  ends.push_back(2)
+  ends.push_front(1)
+  ends.push_back(3)
+  "{ends}: front {ends.peek_front()}, back {ends.peek_back()}"
+  "took {ends.pop_front()} and {ends.pop_back()}; left {ends}"
+  jobs.push("sweep", 1)
+  jobs.push("fire!", 9)
+  jobs.push("cook", 5)
+  jobs.push("feed", 5)               # same priority as cook: comes out after it
+  "first {jobs.pop()}, then {jobs.pop()}, then {jobs.pop()}, then {jobs.pop()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no deque or priority queue. The nearest is a list of numbered flags
+# checked from the most urgent job downward.
+#
+#   *create fire_job false
+#   *create cook_job true
+#   *if fire_job
+#     Put out the fire!
+#   *elseif cook_job
+#     Cook.
+#   *ending

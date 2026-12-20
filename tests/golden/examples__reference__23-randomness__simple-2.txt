@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+A number from 5 to 9: 9
+The goblin is calm.
+[stop=finished ending='Done' scenes=1]

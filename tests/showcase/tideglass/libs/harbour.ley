@@ -1,0 +1,46 @@
+# ======================================================================
+# FILE: libs/harbour.ley  (a library that imports another library)
+# ----------------------------------------------------------------------
+# WHAT THIS SHOWS
+#   * `import harbour as port` (in world/setup.ley) brings this file in behind the alias `port`:
+#     `port.clerk`, `port.toll(...)`, `port.tolls_paid`. A typo like `port.tols_paid` is an error that names
+#     the library.
+#   * A library can hold variables, an entity kind with an instance, functions, an event and a scene.
+#   * A library scene is a normal scene: `pell_rounds` below plays by itself when its `when` is true. (Ley does
+#     not let you `call` a library scene by name yet; see the report. `when` works.)
+#   * `import charts.tide as tides` shows a library importing a library, with its own alias.
+#
+# CHOICESCRIPT
+#   Not possible. The closest thing is a separate scene file that you reach with `*gosub_scene harbour`, which
+#   shares every variable with the main game and cannot hand anything back except by writing to a global.
+# ======================================================================
+import charts.tide as tides
+
+tolls_paid: int = 0
+dues_owed: int = 0
+
+entity Official
+  name: text
+  pronouns: text = "he/him"
+
+Official clerk
+  name = "Mr Pell"
+
+# The charge for carrying parcels over the water. Typed in, typed out.
+fn toll(weight: int) -> int
+  tolls_paid += 1
+  return 2 + weight * 2
+
+# A library may call its own imports. `tides.tide_on(d)` is the other library's function.
+fn berth_fee(d: int) -> int
+  if tides.tide_on(d) == tides.low
+    return 1
+  return 3
+
+# A library scene with its own `when`. It reads the game clock, `day`, like any other code.
+scene pell_rounds
+  when tolls_paid >= 1 and day >= 4
+  once
+  "{clerk.name} rows out in a boat as flat as a tray. {clerk.They} collect{clerk.s} the dues: {berth_fee(day)} coin for the berth."
+  dues_owed += berth_fee(day)
+  continue

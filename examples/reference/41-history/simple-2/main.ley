@@ -1,0 +1,40 @@
+# =============================================================================
+# ELEMENT : `.last` and `.since` (when, and how long ago)
+# SHOWS   : `.last` is the clock value when it last happened (0 if never) and
+#           `.since` is how many clock units ago.
+# WHY     : "the guard last passed 2 days ago": conditions based on how long
+#           it has been.
+# =============================================================================
+scene guard
+  when day < 7 and guard.since >= 2
+  "Day {day}: the guard passes. Last time was day {guard.last}."
+  continue
+
+scene idle
+  when true
+  priority -1
+  "Day {day}: nothing. The guard was {guard.since} {plural(guard.since, "day")} ago."
+  continue
+
+scene end
+  priority 10
+  when day >= 7
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no history: a `last_guard` variable updated by hand.
+#
+#   *create day 1
+#   *create last_guard -9
+#   *label loop
+#   *if (day - last_guard) >= 2
+#     Day ${day}: the guard passes.
+#     *set last_guard day
+#   *else
+#     Day ${day}: nothing.
+#   *set day +1
+#   *if day < 7
+#     *goto loop
+#   *ending

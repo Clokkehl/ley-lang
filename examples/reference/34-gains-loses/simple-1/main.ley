@@ -1,0 +1,36 @@
+# =============================================================================
+# ELEMENT : `gains` and `loses` on numbers (and `gain` / `lose`)
+# SHOWS   : `gold gains 5` is `gold += 5`. `gold loses 20%` takes a share of
+#           the current value. `gain 3 gold` and `lose 10% mood` say it the
+#           other way round. All do the same sum; pick the one that reads best
+#           in your story.
+# WHY     : story-flavoured changes. (Plain `+=` is for plain maths.)
+# =============================================================================
+gold: int = 10
+mood: int = 50
+
+scene s
+  when true
+  gold gains 5
+  "Gold {gold}."
+  gold loses 20%
+  "Gold {gold}."
+  gain 3 gold
+  lose 10% mood
+  "Gold {gold}, mood {mood}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `gains` / `loses` and no percentage: a percentage is a multiplication with `round()`.
+#   *create gold 10
+#   *create mood 50
+#   *set gold +5
+#   Gold ${gold}.
+#   *set gold round(gold*0.8)
+#   Gold ${gold}.
+#   *set gold +3
+#   *set mood round(mood*0.9)
+#   Gold ${gold}, mood ${mood}.
+#   *ending

@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+at 3, 4; Ann is 30
+now (4, 4)
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,6 @@
+--- s (tick 1) ---
+Guests: Ann, Bob and Cy. You may go north or east.
+Nobody: []. One name: Ann.
+That is the 1st, 2nd, 3rd, 11th, 21st and 112th time.
+Numbers: zero, thirteen, forty-two, one hundred and one, one thousand two hundred and thirty-four.
+[stop=finished ending='Done' scenes=1]

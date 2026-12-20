@@ -1,0 +1,4 @@
+--- start (tick 1) ---
+The sky is sunny and it is 20 degrees.
+The sky is snowy and it is 4 degrees.
+[stop=finished ending='Weather' scenes=1]

@@ -1,0 +1,32 @@
+# =============================================================================
+# ELEMENT : `[limits] loop_rounds`
+# SHOWS   : `repeat` and `while` stop with an error that names the setting if
+#           they run more than `loop_rounds` rounds (100000 by default; this
+#           folder's ley.toml lowers it to 50). Here the loop runs 40 times,
+#           so it is fine. At 60 the game would stop with:
+#             this `while` has run 50 times; does its condition ever become
+#             false? (... raise `loop_rounds` under [limits] in ley.toml)
+# WHY     : a mistake never hangs the game or the tester.
+# =============================================================================
+n: int = 0
+
+scene s
+  when true
+  while n < 40
+    n += 1
+  "Counted to {n}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has fixed engine limits (it stops a runaway `*goto`
+# loop after many iterations) that an author cannot configure.
+#
+#   *create n 0
+#   *label again
+#   *set n +1
+#   *if n < 40
+#     *goto again
+#   Counted to ${n}.
+#   *ending

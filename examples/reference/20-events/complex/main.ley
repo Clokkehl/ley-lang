@@ -1,62 +1,64 @@
-event hit(who, amount)                 # events can carry details
-event fainted(who)
+# =============================================================================
+# ELEMENT : events combined: delayed events (`fire ... after`), chains, scenes
+#           started by events, and rules with details
+# SHOWS   : a fire starts, spreads (event fires event), and a town toll scene
+#           interrupts when it reaches the market.
+# WHY     : a cascade you write as small independent reactions.
+# =============================================================================
+event fire_at(place)
+event toll
 
-entity Npc
+entity Place
   name: text
-  hp: int = 5
+  burning: bool = false
 
-Npc ann
-  name = "Ann"
-Npc bo
-  name = "Bo"
+Place barn
+  name = "the barn"
+Place market
+  name = "the market"
 
-rule take_damage
-  on event hit(who, amount)            # name the details you want
-    who.hp -= amount
-    "{who.name} takes {amount}."
-    if who.hp <= 0
-      fire fainted(who)                # an event can fire another event
+rule spread
+  on event fire_at(place)
+    place.burning = true
+    "{place.name} catches fire."
+    if place == barn
+      fire fire_at(market) after 2 days
+    else
+      fire toll
 
-rule gloat
-  priority 2
-  on event fainted(who)
-    "(everyone looks at {who.name})"
-
-scene collapse(who)                    # a SCENE can start from an event too
-  on event fainted
-  "{who.name} collapses."
-  finish_game "Down"
-
-scene fight
+scene spark
   when true
   once
   priority 5
-  fire hit(ann, 2)
-  fire hit(bo, 9)
+  "A lantern falls in the barn."
+  fire fire_at(barn)
   continue
+
+scene ring_bell
+  on event toll
+  "The town bell rings."
+  finish_game "Alarm"
 
 scene wait
   when true
-  priority 1
+  priority -1
+  "Day {day}: smoke on the wind."
   continue
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment every place that 'fires hit' must call these routines by hand, and nothing finds them for you
-#   *comment startup.txt: *create ann_hp 5 *create bo_hp 5
-#   *set ann_hp -2
-#   Ann takes 2.
-#   *set bo_hp -9
-#   Bo takes 9.
-#   *if (bo_hp <= 0)
-#     (everyone looks at Bo)
-#     Bo collapses.
-#     *ending
-#   *ending
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no events, no delay, no clock. A hand-made day counter and checks.
 #
-# What differs from Ley:
-#  - Reactions are glued to each call site. If a new rule should react to 'someone
-#    fainted', you hunt down every place it can happen. In Ley you add a rule and nothing
-#    else changes.
+#   *create day 1
+#   *create fire_day 3
+#   A lantern falls in the barn.
+#   The barn catches fire.
+#   *label wait
+#   *set day +1
+#   *if day < fire_day
+#     Day ${day}: smoke on the wind.
+#     *goto wait
+#   The market catches fire.
+#   The town bell rings.
+#   *ending

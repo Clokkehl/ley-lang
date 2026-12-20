@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Odd numbers up to 7 add to 16.
+First sad person: Bob.
+[stop=finished ending='Done' scenes=1]

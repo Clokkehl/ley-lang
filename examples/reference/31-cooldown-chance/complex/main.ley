@@ -1,21 +1,26 @@
-# `cooldown` and `chance` on scenes, and on rules. `chance` uses its own random stream, so changing it
-# never changes the result of your dice rolls elsewhere.
+# =============================================================================
+# ELEMENT : cooldown and chance combined, on scenes and rules
+# SHOWS   : a town week: interest on a cooldown, rumours by chance, and a
+#           brawl that is both chancy and on a 2-day cooldown. A quiet fallback
+#           scene fills the other days.
+# WHY     : a living town with no hand-written timetable.
+# =============================================================================
 gold: int = 0
 rumours: int = 0
 fights: int = 0
 
 rule interest
-  cooldown 3 days                         # a rule can cool down too
+  cooldown 3 days
   every day
     gold += 2
 
 rule gossip
-  every day, chance 50%                   # run on about half of the days
+  every day, chance 50%
     rumours += 1
 
 scene brawl
   when gold >= 0
-  chance 40%                              # eligible only on about 40% of days
+  chance 40%
   cooldown 2 days
   fights += 1
   "Day {day}: a brawl breaks out! (fights {fights})"
@@ -33,36 +38,31 @@ scene end
   "Final: gold {gold}, rumours {rumours}, fights {fights}."
   finish_game "Done"
 
-
-# ----------------------------------------------------------------------
-# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
-# ----------------------------------------------------------------------
-#   *comment Random events in ChoiceScript use *rand and by-hand cooldowns.
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no rules or scene picking: one loop with three `*rand`s and three
+# last-played days.
+#
+#   *create day 1
 #   *create gold 0
 #   *create rumours 0
 #   *create fights 0
-#   *create day 1
-#   *create last_brawl -99
-#   *create last_interest -99
+#   *create last_fight -10
 #   *label loop
-#   *if (day-last_interest >= 3)
-#     *set gold gold+2
-#     *set last_interest day
-#   *rand r 1 100
-#   *if (r <= 50)
-#     *set rumours rumours+1
-#   *rand b 1 100
-#   *if ((b <= 40) and (day-last_brawl >= 2))
-#     *set fights fights+1
-#     *set last_brawl day
-#     Day ${day}: a brawl breaks out!
+#   *set gold +2
+#   *rand g 1 100
+#   *if g <= 50
+#     *set rumours +1
+#   *rand f 1 100
+#   *if (f <= 40) and (day - last_fight >= 2)
+#     *set fights +1
+#     *set last_fight day
+#     Day ${day}: a brawl breaks out! (fights ${fights})
 #   *else
 #     Day ${day}: calm. Gold ${gold}, rumours ${rumours}.
-#   *set day day+1
-#   *if (day < 12)
+#   *set day +1
+#   *if day < 12
 #     *goto loop
+#   Final: gold ${gold}, rumours ${rumours}, fights ${fights}.
 #   *ending
-#
-#   What differs from Ley:
-#   - Each cooldown is a `last_...` variable that you must set and compare by hand.
-#   - Ley's `chance 40%` and `cooldown 2 days` are one line each, and `ley test` can see them.

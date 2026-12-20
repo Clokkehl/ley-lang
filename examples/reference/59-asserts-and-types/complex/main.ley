@@ -1,0 +1,46 @@
+# =============================================================================
+# ELEMENT : assert and type_of combined: guard rails for a trading economy
+# SHOWS   : a rule runs every day, and an invariant is asserted after each
+#           change: coins never go negative and the stock map keeps its keys.
+#           Run `ley test PROJECT --runs 50` and a violation would be
+#           reported with the replay line.
+# WHY     : catch the broken state where it happens, not ten scenes later.
+# =============================================================================
+coins: int = 10
+stock: map[text, int] = {"bread": 3, "ale": 2}
+
+rule market
+  every day
+    coins += 2
+    stock["bread"] += 1
+    assert(coins >= 0, "coins must never be negative")
+    assert(length(stock) == 2, "the market always sells two goods")
+
+scene wait
+  when day < 5
+  "Day {day}: coins {coins}, bread {stock["bread"]} ({type_of(stock["bread"])})."
+  continue
+
+scene end
+  when day >= 5
+  finish_game "Stable"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no rules, no maps, no assert. `*bug` after each change is the
+# nearest.
+#
+#   *create coins 10
+#   *create bread 3
+#   *create day 1
+#   *label loop
+#   *set coins +2
+#   *set bread +1
+#   *if coins < 0
+#     *bug coins must never be negative
+#   Day ${day}: coins ${coins}, bread ${bread}.
+#   *set day +1
+#   *if day < 5
+#     *goto loop
+#   *ending

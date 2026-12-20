@@ -1,0 +1,45 @@
+# =============================================================================
+# ELEMENT : saves and replays combined with randomness, rules and time
+# SHOWS   : a game with dice, a clock and a rule. Replaying the same seed and
+#           choices gives the same journey, byte for byte; `run_reference.py`
+#           plays every example twice and demands identical output.
+#             python3 proto/ley.py run PROJECT --seed 7 --save a.leysave
+#             python3 proto/ley.py run PROJECT --load a.leysave
+#           A save of a CHANGED game is refused unless you add `--force-load`,
+#           because the old choices might mean something else now.
+# WHY     : deterministic play is what makes tests, bug reports and saves work.
+# =============================================================================
+gold: int = 0
+
+rule upkeep
+  every day
+    gold -= 1
+
+scene travel
+  when day < 6
+  let found = roll(1, 6)
+  gold += found
+  "Day {day}: you find {found} gold. Total {gold}."
+  continue
+
+scene end
+  when day >= 6
+  finish_game "Home with {gold}"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript's randomness is unseeded in play, so a replay cannot
+# be exact (`randomtest` accepts `seed=N` to repeat its random runs only).
+#
+#   *create gold 0
+#   *create day 1
+#   *label travel
+#   *rand found 1 6
+#   *set gold +found
+#   *set gold -1
+#   Day ${day}: you find ${found} gold. Total ${gold}.
+#   *set day +1
+#   *if day < 6
+#     *goto travel
+#   *ending

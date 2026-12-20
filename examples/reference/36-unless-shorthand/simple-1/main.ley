@@ -1,0 +1,47 @@
+# =============================================================================
+# ELEMENT : `unless`
+# SHOWS   : `unless COND` with an indented block is `if not COND`, with an
+#           optional `else`. As a scene header with NO block under it, it is a
+#           condition ("and not"). On a hub option it hides the option.
+# WHY     : say "unless poisoned" the way you would say it aloud.
+# =============================================================================
+gold: int = 3
+sick: bool = false
+
+scene shop
+  when true
+  unless gold > 5
+    "Too poor to buy the sword."
+  else
+    "You buy the sword."
+  hub
+    "Rest" unless sick
+      "You rest."
+      finish_game "Rested"
+    "Lie down"
+      finish_game "Lay down"
+
+scene sickbed
+  when true
+  unless sick                    # no block: a scene condition ("and not sick")
+  priority -9
+  finish_game "Never"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# `*if not(...)` is `unless`.
+#
+#   *create gold 3
+#   *create sick false
+#   *if not(gold > 5)
+#     Too poor to buy the sword.
+#   *else
+#     You buy the sword.
+#   *choice
+#     *if not(sick)
+#       #Rest
+#         You rest.
+#         *ending
+#     #Lie down
+#       *ending

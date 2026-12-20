@@ -1,0 +1,37 @@
+# =============================================================================
+# ELEMENT : checking what was typed (ordinary code around `ask`)
+# SHOWS   : `ask` gives text. Repeat until acceptable with a `while`; turn a
+#           number into a number with `int(...)`. Empty answers are asked again
+#           in live play, and a bad number is an error that names the text.
+# WHY     : the game, not the language, decides what a good answer is.
+# =============================================================================
+hero: text = "nobody"
+age: int = 0
+
+scene start
+  when true
+  once
+  hero = ask("What is your name?", ["Mara", "Bartholomew-Alexander-Longname"])
+  while length(hero) > 12
+    hero = ask("That is long. A shorter name, please?", ["Mara"])
+  age = int(ask("How old are you?", ["30", "41"]))
+  "{hero}, {age}, steps off the boat. Next year: {age + 1}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# `*input_number var min max` reads a number and re-asks until it is in range.
+#
+#   *create hero ""
+#   *create age 0
+#   *label ask_name
+#   What is your name?
+#   *input_text hero
+#   *if length(hero) > 12
+#     That is long. A shorter name, please?
+#     *goto ask_name
+#   How old are you?
+#   *input_number age 1 120
+#   ${hero}, ${age}, steps off the boat.
+#   *ending

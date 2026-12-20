@@ -1,0 +1,11 @@
+--- s (tick 1) ---
+The lamp flickers.
+A bird sings loudly.
+It is a nice day.
+The lamp dims.
+A bird sings loudly.
+It is a nice day.
+The lamp goes out.
+A bird sings loudly.
+It is a nice day.
+[stop=finished ending='Done' scenes=1]

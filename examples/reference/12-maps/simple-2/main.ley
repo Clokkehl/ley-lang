@@ -1,0 +1,40 @@
+# =============================================================================
+# ELEMENT : map methods: `get`, `keys`, `values`, `items`, `merge`, `remove`,
+#           `discard`, `clear`, and `??`
+# SHOWS   : `m.get(k, default)` and `m[k] ?? default` both answer a missing
+#           key. `for each k, v in m.items()` loops with two names.
+# WHY     : a missing key is an error that names the key, unless you ask for a
+#           default.
+# =============================================================================
+stock: map[text, int] = {"apples": 4, "pears": 0}
+extra: map[text, int] = {"plums": 7, "pears": 2}
+
+scene s
+  when true
+  "{stock.get("figs", 0)} {stock["figs"] ?? -1}"
+  stock.merge(extra)
+  "{stock.keys()} {stock.values()}"
+  for each k, v in stock.items()
+    "{k}: {v}"
+  stock.remove("pears")
+  stock.discard("kiwis")          # absent: quiet
+  "{stock}"
+  stock.clear()
+  "empty: {length(stock)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no maps and no loops. Each entry is its own variable and every
+# "loop" is written out.
+#
+#   *create apples 4
+#   *create pears 0
+#   *create plums 0
+#   *set pears 2
+#   *set plums 7
+#   apples: ${apples}
+#   pears: ${pears}
+#   plums: ${plums}
+#   *ending

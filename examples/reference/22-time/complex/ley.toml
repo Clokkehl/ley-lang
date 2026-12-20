@@ -1,5 +1,5 @@
 [project]
-name = "example"
+name = "time"
 seed = 1
 
 [time]

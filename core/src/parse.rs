@@ -54,7 +54,10 @@ pub fn parse_parts(s: &[char], line: usize) -> R<Vec<Part>> {
                 Some('{') => lit.push('{'),
                 Some('}') => lit.push('}'),
                 Some('|') => lit.push('|'),
-                _ => {}
+                other => {
+                    let shown = other.map(|c| c.to_string()).unwrap_or_default();
+                    return err(format!("unknown escape `\\{}`", shown), line);
+                }
             }
             i += 2;
         } else if c == '{' {
@@ -72,12 +75,17 @@ pub fn parse_parts(s: &[char], line: usize) -> R<Vec<Part>> {
                 depth += (s[j] == '{') as i64 - (s[j] == '}') as i64;
                 j += 1;
             }
+            if depth != 0 {
+                return err("a `{` in this text is never closed", line);
+            }
             if !lit.is_empty() {
                 parts.push(Part::Lit(std::mem::take(&mut lit)));
             }
             let end = j.saturating_sub(1).max(i + 1);
             parts.push(interpolation_node(&s[i + 1..end.min(s.len())], line)?);
             i = j;
+        } else if c == '}' {
+            return err("a `}` in this text has no matching `{` (write `\\}` for a literal brace)", line);
         } else {
             lit.push(c);
             i += 1;
@@ -234,6 +242,15 @@ impl Parser {
         }
         self.next();
         Ok(v)
+    }
+    fn scene_ref(&mut self) -> R<String> {
+        let mut name = self.ident()?;
+        while self.is_op(".") {
+            self.next();
+            name.push('.');
+            name.push_str(&self.ident()?);
+        }
+        Ok(name)
     }
     fn newline(&mut self) -> R {
         self.expect_kind(Kind::Newline).map(|_| ())
@@ -399,8 +416,13 @@ impl Parser {
 
     fn instance(&mut self) -> R<Item> {
         let line = self.line();
-        let typ = self.ident()?;
-        let name = self.ident()?;
+        let mut typ = self.ident()?;
+        let mut name = self.ident()?;
+        if typ == "player" {
+            // `player Hero` declares the player character, always called `player`
+            typ = name;
+            name = "player".to_string();
+        }
         self.newline()?;
         let mut values = Vec::new();
         if self.kind(0) == Kind::Indent {
@@ -1052,7 +1074,7 @@ impl Parser {
         match v.as_str() {
             "call" | "fire" => {
                 self.next();
-                let name = self.ident()?;
+                let name = self.scene_ref()?;
                 let args = if self.is_op("(") { self.args()? } else { vec![] };
                 let mut after = None;
                 let mut at = None;
@@ -1144,7 +1166,7 @@ impl Parser {
             "force" => {
                 self.next();
                 self.expect_kw("next")?;
-                let name = self.ident()?;
+                let name = self.scene_ref()?;
                 let args = if self.is_op("(") { self.args()? } else { vec![] };
                 self.newline()?;
                 return Ok(Stmt::Force { name, args, line });
@@ -1267,46 +1289,79 @@ impl Parser {
         }
         let mut options = Vec::new();
         while self.kind(0) != Kind::Dedent {
-            if self.kind(0) != Kind::Text {
-                return self.fail(format!("a hub option starts with quoted text, found {}", self.describe()));
-            }
-            let t = self.next();
-            let mut guard = None;
-            if self.is_kw("if") {
+            if self.is_kw("for") {
                 self.next();
-                guard = Some(self.expr()?);
-            } else if self.is_kw("unless") {
-                self.next();
-                guard = Some(Expr::Not(Box::new(self.expr()?), t.line));
-            }
-            let mut needs = None;
-            if self.is_kw("needs") {
-                self.next();
-                needs = Some(self.expr()?);
-            }
-            let mut once = false;
-            if self.is_kw("once") {
-                self.next();
-                once = true;
-            }
-            self.newline()?;
-            self.expect_kind(Kind::Indent)?;
-            let mut hint = None;
-            if self.is_kw("hint") && self.kind(1) == Kind::Text {
-                self.next();
-                let h = self.next();
-                hint = Some(make_text(&h.val, h.line)?);
+                self.expect_kw("each")?;
+                let mut names = vec![self.ident()?];
+                while self.is_op(",") {
+                    self.next();
+                    names.push(self.ident()?);
+                }
+                self.expect_kw("in")?;
+                let iter = self.expr()?;
+                let mut wher = None;
+                if self.is_kw("where") {
+                    self.next();
+                    wher = Some(self.expr()?);
+                }
                 self.newline()?;
+                self.expect_kind(Kind::Indent)?;
+                if self.kind(0) == Kind::Dedent {
+                    return self.fail("`for each` in a hub needs at least one option under it");
+                }
+                let each = Rc::new(HubEach { names, iter, wher });
+                while self.kind(0) != Kind::Dedent {
+                    let mut o = self.hub_option()?;
+                    o.each = Some(each.clone());
+                    options.push(o);
+                }
+                self.next();
+            } else {
+                options.push(self.hub_option()?);
             }
-            let mut body = Vec::new();
-            while self.kind(0) != Kind::Dedent {
-                body.push(self.stmt()?);
-            }
-            self.next();
-            options.push(HubOption { text: make_text(&t.val, t.line)?, guard, body: blk(body), hint, needs, once });
         }
         self.next();
         Ok(Stmt::Hub { options, line })
+    }
+
+    fn hub_option(&mut self) -> R<HubOption> {
+        if self.kind(0) != Kind::Text {
+            return self.fail(format!("a hub option starts with quoted text or `for each`, found {}", self.describe()));
+        }
+        let t = self.next();
+        let mut guard = None;
+        if self.is_kw("if") {
+            self.next();
+            guard = Some(self.expr()?);
+        } else if self.is_kw("unless") {
+            self.next();
+            guard = Some(Expr::Not(Box::new(self.expr()?), t.line));
+        }
+        let mut needs = None;
+        if self.is_kw("needs") {
+            self.next();
+            needs = Some(self.expr()?);
+        }
+        let mut once = false;
+        if self.is_kw("once") {
+            self.next();
+            once = true;
+        }
+        self.newline()?;
+        self.expect_kind(Kind::Indent)?;
+        let mut hint = None;
+        if self.is_kw("hint") && self.kind(1) == Kind::Text {
+            self.next();
+            let h = self.next();
+            hint = Some(make_text(&h.val, h.line)?);
+            self.newline()?;
+        }
+        let mut body = Vec::new();
+        while self.kind(0) != Kind::Dedent {
+            body.push(self.stmt()?);
+        }
+        self.next();
+        Ok(HubOption { text: make_text(&t.val, t.line)?, guard, body: blk(body), hint, needs, once, each: None })
     }
 
     // ---- expressions

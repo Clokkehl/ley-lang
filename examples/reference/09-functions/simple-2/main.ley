@@ -1,0 +1,30 @@
+# =============================================================================
+# ELEMENT : typed `fn` parameters and a return type
+# SHOWS   : `fn name(x: int, y: int = ...) -> int`: optional types, checked by
+#           `ley check`; a call can name its arguments.
+# WHY     : types document the function and catch a wrong call early.
+# =============================================================================
+fn area(w: int, h: int) -> int
+  return w * h
+
+fn label(item: text, count: int) -> text
+  return item + " x" + text(count)
+
+scene s
+  when true
+  "{area(3, 4)} {area(h=5, w=2)} {label("rope", 3)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no types, no named arguments, and no return values.
+#
+#   *create area 0
+#   *gosub area 3 4
+#   ${area}
+#   *ending
+#   *label area
+#   *params w h
+#   *set area w*h
+#   *return

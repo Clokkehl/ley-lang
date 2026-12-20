@@ -1,75 +1,86 @@
 # Reference examples
 
-One **simple** and one **complex** example of every feature in Ley, each a small project you can run:
+For every element of Ley there is a folder with **three simple examples and one complex one**. Each example is a whole, runnable project (a `main.ley`, a `ley.toml`, and sometimes extra files for imports or folders). Every one runs to an ending, always the same way for a given seed.
 
 ```
-python3 proto/ley.py run examples/reference/10-lists/simple
+python3 proto/ley.py run examples/reference/10-lists/simple-1
 python3 proto/ley.py run examples/reference/25-triggers/complex
-python3 tools/run_reference.py            # checks all of them: parse, play to an ending, replay identically
+python3 -I tools/run_reference.py          # checks all of them: parse, play to an ending, replay identically
 ```
 
-Every example file ends with a comment block showing the same thing in ChoiceScript (untested, from its documented syntax; where ChoiceScript has no equivalent, it says so).
+- **simple-1, simple-2, simple-3** each show one small facet of the element.
+- **complex** combines the element with others, the way a real game would.
+- Each `main.ley` starts with a comment block: `ELEMENT` (what it is), `SHOWS` (what this example shows) and `WHY` (when an author would use it).
+- Each `main.ley` ends with a `# THE SAME THING IN ChoiceScript:` block. It says **1:1** when ChoiceScript can really do the same thing (real ChoiceScript: `*create`, `*set`, `*if`, `*choice`, `*selectable_if`, `*hide_reuse`, `*gosub`, `*input_text` ...), or **NOT 1:1** with a `WHY NOT:` line that says what ChoiceScript lacks, followed by the closest workaround. The ChoiceScript is written from its documentation and is not run here.
+- Games that ask for typed text (`ask`, `choose_pronouns`) use automatic players in tests: they pick one of the samples with the seeded `player` stream, so they run on their own.
 
-Each folder is a whole project (every `.ley` file in it belongs together). The comments in the files explain each line. Read the **simple** one first.
+| # | Element | What it shows | Examples |
+|---|---|---|---|
+| 01 | [Scenes](01-scenes) | `scene`, `when`, `priority`, `once`, `takes`, call-only scenes with values | [simple-1](01-scenes/simple-1) [simple-2](01-scenes/simple-2) [simple-3](01-scenes/simple-3) [complex](01-scenes/complex) |
+| 02 | [Hubs](02-hubs) | menus that come back, `if` / `unless` on an option, `hint`, a time cost on a choice | [simple-1](02-hubs/simple-1) [simple-2](02-hubs/simple-2) [simple-3](02-hubs/simple-3) [complex](02-hubs/complex) |
+| 03 | [Flow](03-flow) | `call`, `return`, `continue`, `finish_game`, `force next` | [simple-1](03-flow/simple-1) [simple-2](03-flow/simple-2) [simple-3](03-flow/simple-3) [complex](03-flow/complex) |
+| 04 | [first_time](04-first-time) | text or steps that happen only the first time, with `else` | [simple-1](04-first-time/simple-1) [simple-2](04-first-time/simple-2) [simple-3](04-first-time/simple-3) [complex](04-first-time/complex) |
+| 05 | [Variables and types](05-variables-types) | `int`, `double`, `bool`, `text`, ranges, optional typing, unpacking, conversions | [simple-1](05-variables-types/simple-1) [simple-2](05-variables-types/simple-2) [simple-3](05-variables-types/simple-3) [complex](05-variables-types/complex) |
+| 06 | [Text](06-text) | `{ }` values, `{a|b|c}`, `cycle:`, `stick:`, `{if ...}` chains, escapes | [simple-1](06-text/simple-1) [simple-2](06-text/simple-2) [simple-3](06-text/simple-3) [complex](06-text/complex) |
+| 07 | [Operators and comments](07-operators-comments) | maths, comparisons, `and`/`or`/`not`, `in`, slices, `if else` values, `#` comments | [simple-1](07-operators-comments/simple-1) [simple-2](07-operators-comments/simple-2) [simple-3](07-operators-comments/simple-3) [complex](07-operators-comments/complex) |
+| 08 | [Control flow](08-control) | `if` / `else if` / `else`, `for each ... where`, `match` with values and ranges | [simple-1](08-control/simple-1) [simple-2](08-control/simple-2) [simple-3](08-control/simple-3) [complex](08-control/complex) |
+| 09 | [Functions](09-functions) | `fn`, parameters, named arguments, return values, recursion, state changes | [simple-1](09-functions/simple-1) [simple-2](09-functions/simple-2) [simple-3](09-functions/simple-3) [complex](09-functions/complex) |
+| 10 | [Lists](10-lists) | `list[T]`: every operation, sorting, slices, shuffle and pick | [simple-1](10-lists/simple-1) [simple-2](10-lists/simple-2) [simple-3](10-lists/simple-3) [complex](10-lists/complex) |
+| 11 | [Sets](11-sets) | `set[T]`: add, remove, union, intersect, minus, `is_subset` | [simple-1](11-sets/simple-1) [simple-2](11-sets/simple-2) [simple-3](11-sets/simple-3) [complex](11-sets/complex) |
+| 12 | [Maps](12-maps) | `map[K, V]`: get, keys, items, merge, `??`, tuple and enum keys | [simple-1](12-maps/simple-1) [simple-2](12-maps/simple-2) [simple-3](12-maps/simple-3) [complex](12-maps/complex) |
+| 13 | [Tuples](13-tuples) | fixed groups, unpacking, swaps, tuples as keys | [simple-1](13-tuples/simple-1) [simple-2](13-tuples/simple-2) [simple-3](13-tuples/simple-3) [complex](13-tuples/complex) |
+| 14 | [Stacks and queues](14-stacks-queues) | `stack`, `queue`, `deque`, `pqueue` | [simple-1](14-stacks-queues/simple-1) [simple-2](14-stacks-queues/simple-2) [simple-3](14-stacks-queues/simple-3) [complex](14-stacks-queues/complex) |
+| 15 | [Counters and grids](15-counters-grids) | `counter` (a bag), `grid` (a 2D board) and `neighbours` | [simple-1](15-counters-grids/simple-1) [simple-2](15-counters-grids/simple-2) [simple-3](15-counters-grids/simple-3) [complex](15-counters-grids/complex) |
+| 16 | [Records](16-records) | `record`: plain bundles of data | [simple-1](16-records/simple-1) [simple-2](16-records/simple-2) [simple-3](16-records/simple-3) [complex](16-records/complex) |
+| 17 | [Enums](17-enums) | `enum`: a fixed set of named choices, `match` on them | [simple-1](17-enums/simple-1) [simple-2](17-enums/simple-2) [simple-3](17-enums/simple-3) [complex](17-enums/complex) |
+| 18 | [Entities and traits](18-entities-traits) | kinds, instances, `is`, `has`, `requires`, rules inside a kind | [simple-1](18-entities-traits/simple-1) [simple-2](18-entities-traits/simple-2) [simple-3](18-entities-traits/simple-3) [complex](18-entities-traits/complex) |
+| 19 | [Rules](19-rules) | `rule`, `every`, `priority`, `for each`, rules on a kind | [simple-1](19-rules/simple-1) [simple-2](19-rules/simple-2) [simple-3](19-rules/simple-3) [complex](19-rules/complex) |
+| 20 | [Events](20-events) | `event`, `fire`, `on event`, scenes started by events | [simple-1](20-events/simple-1) [simple-2](20-events/simple-2) [simple-3](20-events/simple-3) [complex](20-events/complex) |
+| 21 | [Relations](21-relations) | a value per pair, `symmetric`, `related()` | [simple-1](21-relations/simple-1) [simple-2](21-relations/simple-2) [simple-3](21-relations/simple-3) [complex](21-relations/complex) |
+| 22 | [Time](22-time) | the game clock, units, `elapsed`, `every_nth`, `takes`, `start` | [simple-1](22-time/simple-1) [simple-2](22-time/simple-2) [simple-3](22-time/simple-3) [complex](22-time/complex) |
+| 23 | [Randomness](23-randomness) | `roll`, `chance`, `random_int`, `weighted_pick`, `shuffle`, seeds and streams | [simple-1](23-randomness/simple-1) [simple-2](23-randomness/simple-2) [simple-3](23-randomness/simple-3) [complex](23-randomness/complex) |
+| 24 | [Percentages](24-percentages) | `10%`, `-= 10%`, `% of`, `chance(25%)`, rounding | [simple-1](24-percentages/simple-1) [simple-2](24-percentages/simple-2) [simple-3](24-percentages/simple-3) [complex](24-percentages/complex) |
+| 25 | [Triggers](25-triggers) | `whenever`: state-based triggers, scenes started by a state, chain reactions | [simple-1](25-triggers/simple-1) [simple-2](25-triggers/simple-2) [simple-3](25-triggers/simple-3) [complex](25-triggers/complex) |
+| 26 | [Modifiers](26-modifiers) | `modifier ... while`: continuous effects, priority order | [simple-1](26-modifiers/simple-1) [simple-2](26-modifiers/simple-2) [simple-3](26-modifiers/simple-3) [complex](26-modifiers/complex) |
+| 27 | [Sequences](27-sequences) | `sequence`: fixed chains of scenes | [simple-1](27-sequences/simple-1) [simple-2](27-sequences/simple-2) [simple-3](27-sequences/simple-3) [complex](27-sequences/complex) |
+| 28 | [Projects](28-projects) | several files and folders, `ley.toml` settings | [simple-1](28-projects/simple-1) [simple-2](28-projects/simple-2) [simple-3](28-projects/simple-3) [complex](28-projects/complex) |
+| 29 | [Delayed events](29-after) | `fire ... after N days`, `fire ... at day N`, an `after` block | [simple-1](29-after/simple-1) [simple-2](29-after/simple-2) [simple-3](29-after/simple-3) [complex](29-after/complex) |
+| 30 | [Temporary effects](30-lasting) | `lasting N days`, `until <condition>` | [simple-1](30-lasting/simple-1) [simple-2](30-lasting/simple-2) [simple-3](30-lasting/simple-3) [complex](30-lasting/complex) |
+| 31 | [Cooldown and chance](31-cooldown-chance) | `cooldown` and `chance` on scenes and rules | [simple-1](31-cooldown-chance/simple-1) [simple-2](31-cooldown-chance/simple-2) [simple-3](31-cooldown-chance/simple-3) [complex](31-cooldown-chance/complex) |
+| 32 | [Random curves](32-random-curves) | `rand`, `bell`, `normal`, `poisson`, `exponential`, `triangle`, `rand_low`, `rand_high` | [simple-1](32-random-curves/simple-1) [simple-2](32-random-curves/simple-2) [simple-3](32-random-curves/simple-3) [complex](32-random-curves/complex) |
+| 33 | [Queries](33-queries) | `where`, `by`, `count`, `any`, `all`, `none`, `max`, `min`, `sum`, `average`, `median`, `sorted`, comprehensions | [simple-1](33-queries/simple-1) [simple-2](33-queries/simple-2) [simple-3](33-queries/simple-3) [complex](33-queries/complex) |
+| 34 | [gains and loses](34-gains-loses) | `ann gains 10 gold`, `loses 10% mood`, lists, sets, counters, traits | [simple-1](34-gains-loses/simple-1) [simple-2](34-gains-loses/simple-2) [simple-3](34-gains-loses/simple-3) [complex](34-gains-loses/complex) |
+| 35 | [Loops](35-loops) | `repeat`, `while`, ranges `1..5`, `stop`, `skip` | [simple-1](35-loops/simple-1) [simple-2](35-loops/simple-2) [simple-3](35-loops/simple-3) [complex](35-loops/complex) |
+| 36 | [unless and shorthand](36-unless-shorthand) | `unless`, `a if cond else b`, `a ?? b` | [simple-1](36-unless-shorthand/simple-1) [simple-2](36-unless-shorthand/simple-2) [simple-3](36-unless-shorthand/simple-3) [complex](36-unless-shorthand/complex) |
+| 37 | [Text helpers](37-text-helpers) | `plural`, `article`, `the`, `join_and`, `join_or`, `words`, `ordinal`, `capitalize` | [simple-1](37-text-helpers/simple-1) [simple-2](37-text-helpers/simple-2) [simple-3](37-text-helpers/simple-3) [complex](37-text-helpers/complex) |
+| 38 | [Pronouns](38-pronouns) | `pronouns` field, `{n.they}`, `{n.them}`, `{n.are}`, `{n.s}`, custom sets | [simple-1](38-pronouns/simple-1) [simple-2](38-pronouns/simple-2) [simple-3](38-pronouns/simple-3) [complex](38-pronouns/complex) |
+| 39 | [Tags](39-tags) | `tag "romance"`, `scenes("romance")`, `.tags` | [simple-1](39-tags/simple-1) [simple-2](39-tags/simple-2) [simple-3](39-tags/simple-3) [complex](39-tags/complex) |
+| 40 | [Skill checks](40-skill-checks) | `check`, `check_chance`, `bonus=`, best-of lists, `[checks]` model | [simple-1](40-skill-checks/simple-1) [simple-2](40-skill-checks/simple-2) [simple-3](40-skill-checks/simple-3) [complex](40-skill-checks/complex) |
+| 41 | [History](41-history) | `.times`, `.last`, `.since` on scenes, events and rules | [simple-1](41-history/simple-1) [simple-2](41-history/simple-2) [simple-3](41-history/simple-3) [complex](41-history/complex) |
+| 42 | [todo](42-todo) | `todo "..."` placeholders counted by the checker (N001) | [simple-1](42-todo/simple-1) [simple-2](42-todo/simple-2) [simple-3](42-todo/simple-3) [complex](42-todo/complex) |
+| 43 | [Suggestions](43-suggestions) | the checker's shorter-way hints (S001 to S004, T020) | [simple-1](43-suggestions/simple-1) [simple-2](43-suggestions/simple-2) [simple-3](43-suggestions/simple-3) [complex](43-suggestions/complex) |
+| 44 | [Goal testing](44-goal-testing) | `ley test --goal ending:NAME`, `scene:NAME`, `tag:NAME` | [simple-1](44-goal-testing/simple-1) [simple-2](44-goal-testing/simple-2) [simple-3](44-goal-testing/simple-3) [complex](44-goal-testing/complex) |
+| 45 | [import](45-import) | `import lib as name`, libraries in `libs/`, nested imports | [simple-1](45-import/simple-1) [simple-2](45-import/simple-2) [simple-3](45-import/simple-3) [complex](45-import/complex) |
+| 46 | [format and fix](46-format-fix) | `ley format`, `ley fix`, `--check` | [simple-1](46-format-fix/simple-1) [simple-2](46-format-fix/simple-2) [simple-3](46-format-fix/simple-3) [complex](46-format-fix/complex) |
+| 47 | [needs and once](47-needs-once) | hub options that lock (`needs`) or vanish after use (`once`) | [simple-1](47-needs-once/simple-1) [simple-2](47-needs-once/simple-2) [simple-3](47-needs-once/simple-3) [complex](47-needs-once/complex) |
+| 48 | [Who knows what](48-who-knows-what) | `knows` on every entity, `who_knows`, `tell` | [simple-1](48-who-knows-what/simple-1) [simple-2](48-who-knows-what/simple-2) [simple-3](48-who-knows-what/simple-3) [complex](48-who-knows-what/complex) |
+| 49 | [NPC goals](49-npc-goals) | `want_X()` / `do_X()`, `act`, `best_action`, `scores` | [simple-1](49-npc-goals/simple-1) [simple-2](49-npc-goals/simple-2) [simple-3](49-npc-goals/simple-3) [complex](49-npc-goals/complex) |
+| 50 | [Achievements](50-achievements) | `[achievements]` in `ley.toml`, `achieve`, `achieved`, `achievements` | [simple-1](50-achievements/simple-1) [simple-2](50-achievements/simple-2) [simple-3](50-achievements/simple-3) [complex](50-achievements/complex) |
+| 51 | [Testing tools](51-testing-tools) | `ley words`, `ley test --every-option`, `ley test --runs` | [simple-1](51-testing-tools/simple-1) [simple-2](51-testing-tools/simple-2) [simple-3](51-testing-tools/simple-3) [complex](51-testing-tools/complex) |
+| 52 | [let (local values)](52-let-locals) | `let x = ...` inside a scene, a function, a loop or a hub option | [simple-1](52-let-locals/simple-1) [simple-2](52-let-locals/simple-2) [simple-3](52-let-locals/simple-3) [complex](52-let-locals/complex) |
+| 53 | [a or an](53-a-or-an) | `article(word)` by sound; lint S005 for a hard-coded "a" before `{value}` | [simple-1](53-a-or-an/simple-1) [simple-2](53-a-or-an/simple-2) [simple-3](53-a-or-an/simple-3) [complex](53-a-or-an/complex) |
+| 54 | [grammar](54-grammar) | `grammar` blocks that write varied text; lint S006 suggests them | [simple-1](54-grammar/simple-1) [simple-2](54-grammar/simple-2) [simple-3](54-grammar/simple-3) [complex](54-grammar/complex) |
+| 55 | [Grammar weights](55-grammar-weights) | `"text" 30%` odds on grammar alternatives | [simple-1](55-grammar-weights/simple-1) [simple-2](55-grammar-weights/simple-2) [simple-3](55-grammar-weights/simple-3) [complex](55-grammar-weights/complex) |
+| 56 | [ask](56-ask) | `ask("question", samples)`: the player types text; saved so replays match | [simple-1](56-ask/simple-1) [simple-2](56-ask/simple-2) [simple-3](56-ask/simple-3) [complex](56-ask/complex) |
+| 57 | [Pronoun picker](57-pronoun-picker) | `choose_pronouns(who)` and custom `/plural` sets | [simple-1](57-pronoun-picker/simple-1) [simple-2](57-pronoun-picker/simple-2) [simple-3](57-pronoun-picker/simple-3) [complex](57-pronoun-picker/complex) |
+| 58 | [Text and maths functions](58-text-and-maths) | `trim`, `split`, `join`, `replace`, slices, `int()`, `min`, `clamp`, `round`, `sqrt`, `pow` | [simple-1](58-text-and-maths/simple-1) [simple-2](58-text-and-maths/simple-2) [simple-3](58-text-and-maths/simple-3) [complex](58-text-and-maths/complex) |
+| 59 | [assert and type_of](59-asserts-and-types) | `assert(cond, message)`, `type_of(x)` | [simple-1](59-asserts-and-types/simple-1) [simple-2](59-asserts-and-types/simple-2) [simple-3](59-asserts-and-types/simple-3) [complex](59-asserts-and-types/complex) |
+| 60 | [Saves and replays](60-saves-and-replays) | `--save`, `--load`, `--seed`, `--choices`, `--answer` | [simple-1](60-saves-and-replays/simple-1) [simple-2](60-saves-and-replays/simple-2) [simple-3](60-saves-and-replays/simple-3) [complex](60-saves-and-replays/complex) |
+| 61 | [Safety limits](61-limits) | `[limits]` in `ley.toml`: `loop_rounds`, `hub_rounds`, `call_depth`, `scenes`, ... | [simple-1](61-limits/simple-1) [simple-2](61-limits/simple-2) [simple-3](61-limits/simple-3) [complex](61-limits/complex) |
+| 62 | [hub options from data](62-hub-for-each) | `for each` inside a `hub` | [simple-1](62-hub-for-each/simple-1) [simple-2](62-hub-for-each/simple-2) [simple-3](62-hub-for-each/simple-3) [complex](62-hub-for-each/complex) |
+| 63 | [choose](63-choose) | `choose(items, question[, labels])` | [simple-1](63-choose/simple-1) [simple-2](63-choose/simple-2) [simple-3](63-choose/simple-3) [complex](63-choose/complex) |
+| 64 | [the player character](64-player) | `player Kind`, `sheet()`, `--sheet`, `choose_pronouns()` | [simple-1](64-player/simple-1) [simple-2](64-player/simple-2) [simple-3](64-player/simple-3) [complex](64-player/complex) |
+| 65 | [sort by a field](65-sort-by) | `xs.sort(by="field", reverse=true)` | [simple-1](65-sort-by/simple-1) [simple-2](65-sort-by/simple-2) [simple-3](65-sort-by/simple-3) [complex](65-sort-by/complex) |
+| 66 | [call a library scene](66-call-library) | `call alias.scene` | [simple-1](66-call-library/simple-1) [simple-2](66-call-library/simple-2) [simple-3](66-call-library/simple-3) [complex](66-call-library/complex) |
 
-| # | Feature | What it shows |
-|---|---|---|
-| 01 | [scenes](01-scenes) | `when`, `priority`, `once`, `takes`, scenes with values, call-only scenes |
-| 02 | [hubs](02-hubs) | menus, `if` on an option, `hint` flavour text, time cost on a choice |
-| 03 | [flow](03-flow) | `call`, `return`, `continue`, `finish_game`, `force next` |
-| 04 | [first_time](04-first-time) | text or steps that happen only the first time |
-| 05 | [variables and types](05-variables-types) | `int`, `double`, `bool`, `text`, ranges, optional typing, unpacking |
-| 06 | [text](06-text) | `{ }` values, `{a|b|c}`, `cycle:`, `stick:`, `{if ...}` chains, escapes |
-| 07 | [operators and comments](07-operators-comments) | maths, comparisons, `and`/`or`/`not`, `in`, slices, comments |
-| 08 | [control](08-control) | `if`/`else if`/`else`, `for each`, `match` |
-| 09 | [functions](09-functions) | `fn`, parameters, return values, recursion |
-| 10 | [lists](10-lists) | every list operation |
-| 11 | [sets](11-sets) | unique items, union, intersect, minus |
-| 12 | [maps](12-maps) | key/value (hash map) |
-| 13 | [tuples](13-tuples) | fixed groups, unpacking, tuples as keys |
-| 14 | [stacks and queues](14-stacks-queues) | `stack`, `queue`, `deque`, `pqueue` |
-| 15 | [counters and grids](15-counters-grids) | `counter`, `grid` |
-| 16 | [records](16-records) | plain bundles of data |
-| 17 | [enums](17-enums) | a fixed set of named choices |
-| 18 | [entities and traits](18-entities-traits) | kinds, instances, `is`, `has`, `requires`, functions on kinds |
-| 19 | [rules](19-rules) | `every`, `priority`, `for each`, rules on a kind |
-| 20 | [events](20-events) | `event`, `fire`, `on event`, scenes started by events |
-| 21 | [relations](21-relations) | values between pairs, `symmetric`, `related()` |
-| 22 | [time](22-time) | the game clock (`day`), units, `elapsed`, `every_nth`, `takes` |
-| 23 | [randomness](23-randomness) | dice, chances, weighted picks, shuffles, seeds |
-| 24 | [percentages](24-percentages) | `10%`, `-= 10%`, `% of`, `chance(25%)` |
-| 25 | [triggers](25-triggers) | `whenever`: state-based triggers and chain reactions |
-| 26 | [modifiers](26-modifiers) | `modifier ... while`: continuous effects |
-| 27 | [sequences](27-sequences) | fixed chains of scenes |
-| 28 | [projects](28-projects) | several files and folders, `ley.toml` |
-| 29 | [after](29-after) | `fire event after 3 days`, `fire event at day 10`, an `after 3 days` block |
-| 30 | [lasting](30-lasting) | temporary effects: `lasting 3 days`, `until <condition>` |
-| 31 | [cooldown and chance](31-cooldown-chance) | `cooldown 3 days` and `chance 40%` on scenes and rules |
-| 32 | [random curves](32-random-curves) | `rand`, `bell`, `normal`, `poisson`, `exponential`, `triangle`, `rand_low`, `rand_high` |
-| 33 | [queries](33-queries) | `where`, `by`, `count`, `any`, `all`, `none`, `max`, `min`, `sum`, `average`, `median`, `sorted`, list comprehensions |
-| 34 | [gains and loses](34-gains-loses) | `ann gains 10 gold`, `loses 10% mood`, lists, sets, counters, traits |
-| 35 | [loops](35-loops) | `repeat`, `while`, ranges `1..5`, `stop`, `skip` |
-| 36 | [unless and shorthand](36-unless-shorthand) | `unless`, `a if cond else b`, `a ?? b` |
-| 37 | [text helpers](37-text-helpers) | `plural`, `article`, `the`, `join_and`, `join_or`, `words`, `ordinal`, `capitalize` |
-| 38 | [pronouns](38-pronouns) | `{n.they}`, `{n.them}`, `{n.their}`, `{n.They}`, `{n.are}`, `{n.s}` |
-| 39 | [tags](39-tags) | `tag "romance"`, `scenes("romance")` |
-| 40 | [skill checks](40-skill-checks) | `check`, `check_chance`, `bonus=`, best-of lists, the `[checks]` model |
-| 41 | [history](41-history) | `.times`, `.last`, `.since` on scenes, events and rules |
-| 42 | [todo](42-todo) | `todo "..."` placeholders |
-| 43 | [suggestions](43-suggestions) | the checker's shorter-way hints (S001 to S004, T020) |
-| 44 | [goal testing](44-goal-testing) | `ley test --goal ending:NAME`, `scene:NAME`, `tag:NAME` |
-| 45 | [import](45-import) | `import lib as name`, libraries in `libs/`, nested imports |
-| 46 | [format and fix](46-format-fix) | `ley format`, `ley fix` |
-| 47 | [needs and once](47-needs-once) | hub options that lock (`needs`) or vanish after use (`once`) |
-| 48 | [who knows what](48-who-knows-what) | `knows` on every entity, `who_knows`, `tell` |
-| 49 | [NPC goals](49-npc-goals) | `want_X()` / `do_X()`, `act`, `best_action`, `scores` |
-| 50 | [achievements](50-achievements) | `[achievements]` in `ley.toml`, `achieve`, `achieved`, `achievements` |
-| 51 | [testing tools](51-testing-tools) | `ley words`, `ley test --every-option` |
-| 52 | [let (local values)](52-let-locals) | `let x = ...` inside a scene or function |
-| 53 | [a or an](53-a-or-an) | `article(word)` by sound; lint S005 for a hard-coded "a" before `{value}` |
-| 54 | [grammar](54-grammar) | `grammar` blocks that write varied text; lint S006 suggests them |
-| 55 | [grammar weights](55-grammar-weights) | `"text" 30%` odds on grammar alternatives |
-| 56 | [ask](56-ask) | `ask("question")` lets the player type a name; saved so replays match |
-| 57 | [pronoun picker](57-pronoun-picker) | `choose_pronouns(who)` and custom `/plural` sets |
-
-Not covered yet because the prototype does not run it: the tool `ley build-rules` (see [PROTOTYPE-NOTES.md](../../PROTOTYPE-NOTES.md)). For a full small game, see [hollowmere](../hollowmere).
+Not covered because it is not built yet: `ley build-rules` and the custom-rules inbox (see [PROTOTYPE-NOTES.md](../../PROTOTYPE-NOTES.md)), and the `[stats]` screen settings. For larger games, see `tests/showcase`.

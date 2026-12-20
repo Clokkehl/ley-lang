@@ -1,0 +1,5 @@
+--- s (tick 1) ---
+centre 5, corner 2; 3 wide, 2 high
+(5, 5) is a real cell? false; (2, 1)? true
+after fill: 1
+[stop=finished ending='Done' scenes=1]

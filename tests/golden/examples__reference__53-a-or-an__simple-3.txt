@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Written safely: an owl
+Left as it was: a owl
+[stop=finished ending='Done' scenes=1]

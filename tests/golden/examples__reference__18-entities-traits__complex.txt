@@ -1,8 +1,7 @@
---- s (tick 1) ---
-I am Ann
-I am Rex and hits for 7
-I am Mara and hits for 10
-Ann has strength 1
-Rex has strength 4
-Mara has strength 4
-[stop=finished ending='Done' scenes=1]
+--- watch (day 1) ---
+Day 1: Rex 1, Grey 0.
+--- watch (day 2) ---
+Day 2: Rex 2, Grey 1.
+--- hungry (day 3) ---
+Someone is starving on day 3.
+[stop=finished ending='Starved' scenes=3]

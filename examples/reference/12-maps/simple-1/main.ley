@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : `map[K, V]`: a hash map of key and value pairs
+# SHOWS   : `{"a": 1}`, reading `m[k]` (an error if the key is missing),
+#           setting and adding `m[k] = v`, `k in m`, `length`.
+# WHY     : look things up by name: prices, reputations, counts.
+# =============================================================================
+prices: map[text, int] = {"sword": 10, "torch": 2}
+
+scene s
+  when true
+  prices["rope"] = 3                # adds a new key
+  prices["torch"] = 1               # changes an existing key (keeps its place)
+  "sword {prices["sword"]}, torch {prices["torch"]}; {length(prices)} things; has rope? {"rope" in prices}"
+  "{prices}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no maps. One variable per key, named by hand (or `*create_array`
+# when the keys are numbers).
+#
+#   *create sword_price 10
+#   *create torch_price 2
+#   *create rope_price 3
+#   *set torch_price 1
+#   A sword costs ${sword_price}, a torch ${torch_price}.
+#   *ending

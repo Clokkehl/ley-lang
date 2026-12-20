@@ -1,0 +1,25 @@
+# =============================================================================
+# ELEMENT : `triangle`, `rand_low`, `rand_high`
+# SHOWS   : `triangle(10, 100, 20)` is mostly near 20. `rand_low(1, 100)` is
+#           the lower of two flat rolls (leans low); `rand_high` the higher.
+# WHY     : "usually cheap, sometimes dear" and luck that leans one way.
+# =============================================================================
+scene s
+  when true
+  "A price: {round(triangle(10, 100, 20))}"
+  "Leaning low: {rand_low(1, 100)}; leaning high: {rand_high(1, 100)}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: no `rand_low` / `rand_high`: two `*rand`s and an `*if`.
+#   *rand a 1 100
+#   *rand b 1 100
+#   *set low a
+#   *set high b
+#   *if b < a
+#     *set low b
+#     *set high a
+#   Leaning low: ${low}; leaning high: ${high}
+#   *ending

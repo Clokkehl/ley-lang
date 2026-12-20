@@ -1,7 +1,10 @@
---- start (day 1) ---
-How should the guide refer to you?
-  > she/her
-Sam arrives. Lio greets her and says she is early; she has the key.
-Ze is sure of it. Ze hands over a map.
-She thanks zir and takes her bag. It is hers, after all.
-[stop=finished ending='Done' scenes=1]
+--- board (tick 1) ---
+What is your name?
+  > Mara
+Which pronouns do you use?
+  > he/him
+Wren looks up. 'Welcome aboard, Mara.' She has been told he is coming.
+  > Say yes
+He nods. She smiles at him.
+  > Cast off
+[stop=finished ending='Under way' scenes=1]
