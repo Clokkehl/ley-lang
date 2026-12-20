@@ -9,19 +9,21 @@ ChoiceScript block (1:1 where possible, otherwise the reason); and each finished
 
 | Step | Gap | What | Done when |
 |---|---|---|---|
-| A1 | 1 | `choice` block: one pick, then the story continues after it. Same option words as `hub` (`if unless needs once hint takes for each`). A choice whose options only print is a fake choice. | A scene can fork and rejoin without splitting; `ley test --every-option` covers each branch; example `67-choice`. |
+| A1 | 1 | `choice` block (with a keyword-combination test matrix, below): one pick, then the story continues after it. Same option words as `hub` (`if unless needs once hint takes for each`). A choice whose options only print is a fake choice. | A scene can fork and rejoin without splitting; `ley test --every-option` covers each branch; example `67-choice`. |
 | A2 | 11b | `else` fallback option for `hub` and `choice` (shown only when nothing else can be picked; body must leave the menu). Removes the "player is stuck" error for the normal case. | Lint says "else must leave"; example. |
 | A3 | 12 | `once greyed` (used option stays listed, locked) and `hub once each`. | Example; Python/Rust equal. |
 | A4 | 6 | `pause` and `pause "Button text"`. Costs no time or dice. | Tester presses it; saves record nothing extra; example. |
 | A5 | 2 | `restart_game` (and the rule that every player offers "Play again" after `finish_game`). Keeps achievements. | Works in `run`, `test`, saves; example. |
 | A6 | 7 | `ask_number(q, lo, hi)` and `ask(q, allow_blank=true)`. Answers saved with the choices like `ask`. | Re-asks until valid in live mode; samples in range; example. |
 
+**A1 test matrix.** Before A1 is called done, a generated test runs a `choice` with every combination of option words (`if`, `unless`, `needs`, `once`, `hint`, `takes`, `for each ... where`) and every way an option can end (falls through, `return`, `continue`, `finish_game`, `call`, `force next`), inside a scene, a `sequence`, a function-called scene and a `whenever` scene, and checks Python and Rust agree and that the text after the choice runs exactly when it should. Rules to settle and write in SPEC: all options hidden is an error unless there is an `else`; `once` remembers across replays of the scene; `needs` shows the locked line without letting it be picked; `takes` charges time only for the picked option; `hint` shows only on offered options; `for each` entries are ordered, and nested `choice` inside an option is allowed to any depth.
+
 ## Phase B: text and numbers
 
 | Step | Gap | What |
 |---|---|---|
 | B1 | 5 | `{bold: ...}` and `{italic: ...}` in text; plain output prints no marks. |
-| B2 | 4 | `x gains 20% toward 100` / `toward max` (fairmath add), `loses ... toward 0`; one rounding rule. |
+| B2 | 4 | **Fairmath, per use and as a project default.** `x gains 20% toward 100` / `toward max` / `loses 20% toward 0` for one line. `[project] percent_mode = "plain"` (today: a share of the current value) or `"fairmath"`: then EVERY percentage `+=`, `-=`, `gains`, `loses` on a number uses fairmath, with no `toward` needed. Raising moves a share of the way to the top of the declared range, lowering a share of the way to the bottom (`int[0..100]`; `x += 20%` is `x + (hi - x) * 20%`, `x -= 20%` is `x - (x - lo) * 20%`). A value with no declared range is an error in fairmath mode ("give it a range, or say `toward N`"), so a gold counter is never silently treated as 0..100. `25% of base`, `chance(30%)` and `*=` are not affected. Both implementations read the mode from `ley.toml`; `ley importer` maps `%+` / `%-`. One rounding rule. |
 | B3 | 14 | `{option n: a|b|c}`, `{in order: a|b|c}`, `{once: ...}`. |
 | B4 | 17 | `log`, `ln`, enum `next`/`previous`. |
 | B5 | 15, 13 | `{link "text": "https://..."}` and `show image "file" alt "..."` (alt required). |
@@ -44,6 +46,7 @@ ChoiceScript block (1:1 where possible, otherwise the reason); and each finished
 
 ## Phase E: the player and distribution
 
+0. **Variables table and project-wide rename (VS Code).** New tool commands first, so any editor can use them: `ley symbols PROJECT --json` (every global variable, plus entity fields, enum values, scenes, functions, instances: name, kind, type, declared range, start value, file and line, how many scenes read it and write it, and flags such as "never read" and "only used in one scene") and `ley rename PROJECT OLD NEW [--dry-run] [--json]` (AST-aware: it changes declarations, uses, `{interpolations}` inside text, `call`/`force next`/`when` references, `needs`, grammar rule names, and `ley.toml` entries such as achievements; it refuses a new name that clashes or is reserved, and reports every edit). A field rename is scoped to its kind (`Hero.gold` does not touch `Shop.gold`). Then the extension: a **Variables** panel (a sortable, filterable table of all globals with click-to-jump, usage counts and warnings) and F2 rename through VS Code's rename provider using `ley rename --dry-run --json`, so it shows a preview of every file touched and undo works. Needs the Rust core as the editor backend (item 3 below), so do 3 first or run the Python tool until then.
 1. WASM build of the Rust core; a browser player that offers Stats, Back, Restart, saves, Play again.
 2. `ley build web`: one `.html` file (gap 16).
 3. VS Code extension talks to the Rust core (colours, errors, branch map) and is tried in a real VS Code.
