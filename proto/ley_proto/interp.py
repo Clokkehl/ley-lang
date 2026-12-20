@@ -2031,6 +2031,8 @@ def uses_an(w):
 
 def b_a(g, a, k, line):
     w = a[0]
+    if not isinstance(w, str):
+        raise LeyError(f"`article` needs text, not {fmt(w)}", line)
     return ("an " if uses_an(w) else "a ") + w
 
 
