@@ -188,6 +188,9 @@ impl Parser {
                 let v = self.val(0).to_string();
                 self.text(&v)?;
                 self.next();
+                if self.kind(0) == Kind::Percent {
+                    self.next();
+                }
                 if !self.is_op("|") {
                     break;
                 }

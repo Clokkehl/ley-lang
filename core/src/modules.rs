@@ -271,7 +271,7 @@ impl<'a> Tx<'a> {
             Item::Enum(e) => Item::Enum(EnumDecl { name: self.s(&e.name), values: e.values.iter().map(|v| self.s(v)).collect(), line: e.line }),
             Item::Grammar(g) => Item::Grammar(Rc::new(GrammarDecl {
                 name: self.s(&g.name),
-                rules: g.rules.iter().map(|r| GrammarRule { name: r.name.clone(), alts: r.alts.iter().map(|a| self.text(a)).collect(), line: r.line }).collect(),
+                rules: g.rules.iter().map(|r| GrammarRule { name: r.name.clone(), alts: r.alts.iter().map(|a| self.text(a)).collect(), line: r.line, weights: r.weights.clone() }).collect(),
                 line: g.line,
             })),
             Item::Var(v) => Item::Var(VarDecl { name: self.s(&v.name), typ: v.typ.as_ref().map(|t| self.typ(t)), value: self.expr(&v.value), line: v.line }),

@@ -50,7 +50,16 @@ impl Game {
         let n = r.alts.len();
         let key = (gname.to_string(), rule.to_string());
         let last = self.gram_last.get(&key).copied();
-        let k = if n > 1 && last.is_some() {
+        let table = self.gram_table.get(&key).cloned();
+        let k = if let Some(t) = table {
+            let mut roll = self.rngs.get_mut("text").unwrap().below(10000) as i64;
+            let mut k = 0;
+            while roll >= t[k] {
+                roll -= t[k];
+                k += 1;
+            }
+            k
+        } else if n > 1 && last.is_some() {
             let mut k = self.rngs.get_mut("text").unwrap().below((n - 1) as u64) as usize;
             if k >= last.unwrap() {
                 k += 1;

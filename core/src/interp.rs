@@ -152,6 +152,7 @@ pub struct Game {
     pub enums: HashMap<String, Rc<EnumDecl>>,
     pub grammars: HashMap<String, Rc<GrammarDecl>>,
     pub gram_last: HashMap<(String, String), usize>,
+    pub gram_table: HashMap<(String, String), Vec<i64>>,
     pub enum_vals: HashMap<String, Value>,
     pub types: HashMap<String, TypeInfo>,
     pub type_order: Vec<String>,
@@ -260,6 +261,7 @@ impl Game {
             enums: HashMap::new(),
             grammars: HashMap::new(),
             gram_last: HashMap::new(),
+            gram_table: HashMap::new(),
             enum_vals: HashMap::new(),
             types: HashMap::new(),
             type_order: vec![],
@@ -321,6 +323,11 @@ impl Game {
                 Item::Grammar(g) => {
                     if !g.rules.iter().any(|r| r.name == "start") {
                         return err(format!("grammar `{}` needs a rule called `start`, which is what `{{{}}}` writes", g.name, g.name), g.line);
+                    }
+                    for r in &g.rules {
+                        if let Some(t) = weight_table(&g.name, r)? {
+                            self.gram_table.insert((g.name.clone(), r.name.clone()), t);
+                        }
                     }
                     self.grammars.insert(g.name.clone(), g);
                 }
@@ -1308,4 +1315,36 @@ pub fn parse_pronouns(raw: &str, line: usize) -> R<(Vec<String>, bool)> {
         ),
         line,
     ))
+}
+
+fn pct_text(bp: i64) -> String {
+    if bp % 100 == 0 {
+        format!("{}", bp / 100)
+    } else {
+        format!("{}.{}", bp / 100, format!("{:02}", bp % 100).trim_end_matches('0'))
+    }
+}
+
+/// Shares (out of 10000) for each alternative of a rule with weights, or None for a plain rule.
+fn weight_table(gname: &str, r: &GrammarRule) -> X<Option<Vec<i64>>> {
+    if r.weights.is_empty() {
+        return Ok(None);
+    }
+    let given: i64 = r.weights.iter().flatten().sum();
+    let free: Vec<usize> = (0..r.weights.len()).filter(|i| r.weights[*i].is_none()).collect();
+    if given > 10000 {
+        return err(format!("the weights in rule `{}` of grammar `{}` add up to {}%, which is more than 100%", r.name, gname, pct_text(given)), r.line);
+    }
+    if free.is_empty() && given != 10000 {
+        return err(format!("the weights in rule `{}` of grammar `{}` add up to {}%. They must add up to 100%, or leave some alternatives without a weight to share the rest", r.name, gname, pct_text(given)), r.line);
+    }
+    let mut table: Vec<i64> = r.weights.iter().map(|w| w.unwrap_or(0)).collect();
+    if !free.is_empty() {
+        let rest = 10000 - given;
+        let n = free.len() as i64;
+        for (j, i) in free.iter().enumerate() {
+            table[*i] = rest / n + if (j as i64) < rest % n { 1 } else { 0 };
+        }
+    }
+    Ok(Some(table))
 }

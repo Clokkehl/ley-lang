@@ -8,13 +8,13 @@ Mr Pell stamps your ticket. He charges 8 gold for your 3 bundles.
 The gangway groans. Rin and Kit are already aboard.
 Two passengers, a lamp and the silk.
 --- cast_off (day 3) ---
-The ferry casts off. Day 3. The water is green and slow and the sky is bright with gulls.
+The ferry casts off. Day 3. The water is green and slow and the sky a cloud bank gathering.
 ** Achievement unlocked: first_voyage - Cast off from the dock
 --- voyage (day 4) ---
 Day 4. The weather is clear. 45 hull, speed 10, food 7.
 Ann is steady; Bo is steady.
   > Play dice with Rin
-You roll: 1 and 1. A gust makes the dice c.
+You roll: 1 and 1. A gust makes the dice a.
 Rin grins.
 Luck of the draw: false; a bell curve gives 40; a skewed one 22.
 --- after (day 5) ---
@@ -60,7 +60,7 @@ Day 10. The weather is fog. 45 hull, speed 10, food 3.
 Ann is steady; Bo is steady.
 The larder is thin.
   > Play dice with Rin
-You roll: 5 and 3. A gust makes the dice a.
+You roll: 5 and 3. A gust makes the dice c.
 You win! Wins 1.
 Luck of the draw: false; a bell curve gives 82; a skewed one 22.
 --- voyage (day 11) ---

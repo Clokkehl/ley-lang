@@ -270,6 +270,8 @@ pub struct GrammarRule {
     pub name: String,
     pub alts: Vec<Rc<Text>>,
     pub line: usize,
+    /// Per alternative: share in hundredths of a percent, or None (the rest is shared out). Empty when no alternative has one.
+    pub weights: Vec<Option<i64>>,
 }
 
 #[derive(Debug)]

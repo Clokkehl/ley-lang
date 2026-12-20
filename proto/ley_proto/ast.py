@@ -281,6 +281,7 @@ class GrammarRule:
     name: str
     alts: list           # list of Text
     line: int
+    weights: Any = None  # per alternative: share in hundredths of a percent, or None (the rest is shared out)
 
 
 @dataclass

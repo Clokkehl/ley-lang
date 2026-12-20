@@ -238,17 +238,21 @@ class Parser:
             rline = self.line()
             rname = self.ident()
             self.expect_op("=")
-            alts = []
+            alts, weights = [], []
             while True:
                 if self.kind() != "TEXT":
                     self.fail(f"a grammar rule is quoted text, or several joined with `|`, found {self.describe()}")
                 _, raw, ln = self.next()
                 alts.append(make_text(raw, ln))
+                if self.kind() == "PERCENT":
+                    weights.append(int(float(self.next()[1]) * 100 + 0.5))
+                else:
+                    weights.append(None)
                 if not self.is_op("|"):
                     break
                 self.next()
             self.newline()
-            rules.append(A.GrammarRule(rname, alts, rline))
+            rules.append(A.GrammarRule(rname, alts, rline, weights if any(w is not None for w in weights) else None))
         self.next()
         return A.GrammarDecl(name, rules, line)
 

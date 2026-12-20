@@ -332,19 +332,29 @@ impl Parser {
             let rname = self.ident()?;
             self.expect_op("=")?;
             let mut alts = vec![];
+            let mut weights: Vec<Option<i64>> = vec![];
             loop {
                 if self.kind(0) != Kind::Text {
                     return self.fail(format!("a grammar rule is quoted text, or several joined with `|`, found {}", self.describe()));
                 }
                 let t = self.next();
                 alts.push(make_text(&t.val, t.line)?);
+                if self.kind(0) == Kind::Percent {
+                    let w = self.next();
+                    weights.push(Some((w.val.parse::<f64>().unwrap() * 100.0 + 0.5).floor() as i64));
+                } else {
+                    weights.push(None);
+                }
                 if !self.is_op("|") {
                     break;
                 }
                 self.next();
             }
             self.newline()?;
-            rules.push(GrammarRule { name: rname, alts, line: rline });
+            if weights.iter().all(|w| w.is_none()) {
+                weights.clear();
+            }
+            rules.push(GrammarRule { name: rname, alts, line: rline, weights });
         }
         self.next();
         Ok(Item::Grammar(Rc::new(GrammarDecl { name, rules, line })))

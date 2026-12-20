@@ -1,0 +1,27 @@
+# Rules with percentages follow their odds exactly, so the same alternative can come up twice in a row.
+# Rules without percentages never repeat the last pick. Mix both: the unweighted ones split the rest equally.
+# Rule weights must add up to 100% when every alternative has one, and may not go over 100% otherwise.
+#   "x" 10% | "y" | "z"       gives x 10%, y 45%, z 45%
+grammar weather
+  start = "The sky is {sky} and the wind is {wind}."
+  sky = "clear" 50% | "grey" 30% | "stormy" 20%
+  wind = "calm" | "gusty" | "bitter" 10%
+
+scene morning
+  when true
+  once
+  repeat 6 times
+    "{weather}"
+  finish_game "Done"
+
+# ----------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript (complex example). Not run: written from its documented syntax.
+# ----------------------------------------------------------------------
+#   *rand sky_roll 1 100
+#   *if sky_roll <= 50
+#     *set sky "clear"
+#   *elseif sky_roll <= 80
+#     *set sky "grey"
+#   *else
+#     *set sky "stormy"
+#   (the wind needs a second ladder; every rule adds another one)

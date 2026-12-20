@@ -405,6 +405,7 @@ class Game:
         self.seq = {}
         self.grammars = {}            # name -> {rule name: GrammarRule}
         self.gram_last = {}           # (grammar, rule) -> index of the alternative used last time
+        self.gram_table = {}          # (grammar, rule) -> shares of 10000 per alternative, for rules that have weights
         self._build(items)
 
     # ------------------------------------------------------------ build
@@ -415,6 +416,8 @@ class Game:
         self.check_names(items)
         for gd in by["GrammarDecl"]:
             self.grammars[gd.name] = {r.name: r for r in gd.rules}
+            for r in gd.rules:
+                self.gram_table[(gd.name, r.name)] = self._weight_table(gd.name, r)
             if "start" not in self.grammars[gd.name]:
                 raise LeyError(f"grammar `{gd.name}` needs a rule called `start`, which is what `{{{gd.name}}}` writes", gd.line)
         for e in by["EnumDecl"]:
@@ -587,6 +590,29 @@ class Game:
                 + list(BUILTINS))
         raise LeyError(f"I don't know the name `{name}`; {self._hint(name, pool)}", line)
 
+    @staticmethod
+    def _pct_text(bp):
+        s = str(bp // 100)
+        return s if bp % 100 == 0 else s + "." + f"{bp % 100:02d}".rstrip("0")
+
+    def _weight_table(self, gname, r):
+        """Shares (out of 10000) for each alternative of a rule with weights, or None for a plain rule."""
+        if r.weights is None:
+            return None
+        given = sum(w for w in r.weights if w is not None)
+        free = [i for i, w in enumerate(r.weights) if w is None]
+        if given > 10000:
+            raise LeyError(f"the weights in rule `{r.name}` of grammar `{gname}` add up to {self._pct_text(given)}%, which is more than 100%", r.line)
+        if not free and given != 10000:
+            raise LeyError(f"the weights in rule `{r.name}` of grammar `{gname}` add up to {self._pct_text(given)}%. "
+                           f"They must add up to 100%, or leave some alternatives without a weight to share the rest", r.line)
+        table = [w if w is not None else 0 for w in r.weights]
+        if free:
+            rest = 10000 - given
+            for n, i in enumerate(free):
+                table[i] = rest // len(free) + (1 if n < rest % len(free) else 0)
+        return table
+
     def expand(self, gname, rule, fr, line, depth):
         """Write one piece of text from a grammar: pick an alternative of `rule` (never the one used last time, when there is a
         choice) and fill in any rule it mentions."""
@@ -595,7 +621,14 @@ class Game:
         rules = self.grammars[gname]
         alts = rules[rule].alts
         last = self.gram_last.get((gname, rule))
-        if len(alts) > 1 and last is not None:
+        table = self.gram_table[(gname, rule)]
+        if table is not None:                 # weighted: follow the odds exactly, repeats allowed
+            roll = self.rngs["text"].randrange(10000)
+            k = 0
+            while roll >= table[k]:
+                roll -= table[k]
+                k += 1
+        elif len(alts) > 1 and last is not None:
             k = self.rngs["text"].randrange(len(alts) - 1)
             if k >= last:
                 k += 1

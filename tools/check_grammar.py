@@ -284,6 +284,8 @@ class Parser:
                     self.fail(f"a grammar rule is quoted text, or several joined with `|`, found {self.describe()}")
                 self.text(self.val())
                 self.next()
+                if self.kind() == "PERCENT":
+                    self.next()
                 if not self.is_op("|"):
                     break
                 self.next()
@@ -1214,6 +1216,7 @@ GOOD = {
 "percentages": 'scene s\n  when chance(30%)\n  gold -= 10%\n  gold += 25% of base\n  gold = 50% of (a + b)\n  "{gold}%"\n  continue\n',
 "modulo still works": 'x = 7 % 3\ny = 10%3\nz = x % y\n',
 "grammar": 'grammar g\n  start = "a {b}" | "c"\n  b = "x"\n',
+"grammar weights": 'grammar g\n  start = "a" 70% | "b"\n',
 "let local": 'scene s\n  let x = 3\n  x += 1\n',
 "hub needs once": 'scene s\n  hub\n    "Open" if x > 1 needs "key" in bag once\n      return\n    "Leave"\n      return\n',
 "hub hint": 'scene s\n  hub\n    "Rest"\n      hint "A cold bed, but a bed."\n      takes 1 days\n    "Leave"\n      return\n',
