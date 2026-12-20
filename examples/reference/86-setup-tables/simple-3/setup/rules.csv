@@ -1,0 +1,3 @@
+name,when,do
+hunger_grows,every day,hunger += 1
+starve,whenever hunger > 1,hp -= 5

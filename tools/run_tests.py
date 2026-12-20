@@ -458,6 +458,58 @@ def suite_tools():
         print(f"  FAIL rename: dry={dry.returncode} same={same} real={real.returncode} clash={clash.stdout.strip()[:80]}")
         bad += 1
     shutil.rmtree(tmp)
+    # build-rules: setup tables become the same rules in Python and Rust; cells stay plain data; errors name the file and row
+    exe = rust_cli()
+    sp = tempfile.mkdtemp()
+    os.makedirs(os.path.join(sp, "setup"))
+    open(os.path.join(sp, "ley.toml"), "w").write('[project]\nname = "s"\nseed = 1\n[time]\ntick = "day"\n')
+    open(os.path.join(sp, "main.ley"), "w").write(
+        'hunger: int = 0\nhp: int = 20\n\nscene wait\n  when day < 5\n  "Day {day}: {lamp.label} {lamp.price} {cave.danger} {lamp.weight}"\n  continue\n\n'
+        'scene done\n  when day >= 5\n  "hp {hp}"\n  finish_game "Done"\n')
+    open(os.path.join(sp, "setup", "Item.csv"), "w").write('id,price,label,magic,weight\nlamp,10,"A lamp, {gold} | \\\\ ""q""",true,1.5\nrope,4,Rope,false,\n')
+    open(os.path.join(sp, "setup", "Place.toml"), "w").write('[harbour]\ndanger = 2\n\n[cave]\ndanger = 7\n')
+    open(os.path.join(sp, "setup", "rules.csv"), "w").write('name,when,do\nhunger_grows,every day,hunger += 1\nstarve,whenever hunger > 2,hp -= 5\nstarve,whenever hunger > 2,"""You starve."""\n')
+    open(os.path.join(sp, "setup", "config.toml"), "w").write('[project]\nseed = 9\n')
+    outs, gens = [], []
+    for cmd in (ley, [exe] if exe else None):
+        if cmd is None:
+            continue
+        shutil.rmtree(os.path.join(sp, "generated"), ignore_errors=True)
+        r1 = subprocess.run(cmd + ["build-rules", sp], capture_output=True, text=True)
+        gens.append(open(os.path.join(sp, "generated", "rules.ley")).read() if r1.returncode == 0 else r1.stderr)
+        r2 = subprocess.run(cmd + ["run", sp], capture_output=True, text=True)
+        outs.append(r2.stdout)
+    n += 1
+    if "{gold}" not in outs[0] or "You starve." not in outs[0] or "hp 15" not in outs[0] or "\\{gold\\}" not in gens[0]:
+        print("  FAIL build-rules: the rules or the plain-text cells did not come out right")
+        bad += 1
+    if len(outs) == 2:
+        n += 1
+        if outs[0] != outs[1] or gens[0] != gens[1]:
+            print("  FAIL build-rules: Python and Rust differ")
+            bad += 1
+    # the generated folder is a preview: loading ignores it, and editing it changes nothing
+    open(os.path.join(sp, "generated", "rules.ley"), "a").write("scene junk\n  when true\n  finish_game \"junk\"\n")
+    n += 1
+    if subprocess.run(ley + ["run", sp], capture_output=True, text=True).stdout != outs[0]:
+        print("  FAIL build-rules: the generated folder was read when the project loaded")
+        bad += 1
+    for fname, body, want in (("Item.csv", "id,price\nlamp,1\nlamp,2\n", "used twice"), ("Item.csv", "name,price\nlamp,1\n", "must be called `id`"),
+                              ("Item.csv", "id,if\nlamp,1\n", "a word Ley uses"), ("Item.csv", "id,price:int\nlamp,ten\n", "is not a int"),
+                              ("rules.csv", "name,when,do\nr,sometimes,x += 1\n", "must start with `every`"),
+                              ("rules.csv", "name,when,do\nr,every day,hunger +=\n", "do not read as Ley")):
+        for f in os.listdir(os.path.join(sp, "setup")):
+            os.remove(os.path.join(sp, "setup", f))
+        open(os.path.join(sp, "setup", fname), "w").write(body)
+        for cmd in (ley, [exe] if exe else None):
+            if cmd is None:
+                continue
+            n += 1
+            r3 = subprocess.run(cmd + ["run", sp], capture_output=True, text=True)
+            if want not in r3.stderr or r3.returncode == 0:
+                print(f"  FAIL build-rules error `{want}` ({os.path.basename(cmd[-1])}): {r3.stderr.strip()[:90]}")
+                bad += 1
+    shutil.rmtree(sp)
     # import: errors and name safety
     tmp = tempfile.mkdtemp()
     os.makedirs(os.path.join(tmp, "libs"))

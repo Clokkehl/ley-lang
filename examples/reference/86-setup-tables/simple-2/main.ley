@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : `setup/Place.toml`: the same as TOML
+# SHOWS   : A `.toml` file lists entities as `[id]` tables. Use whichever you find friendlier.
+# WHY     : small tables are easy to read as TOML.
+# =============================================================================
+scene s
+  when true
+  once
+  "{harbour.name} has danger {harbour.danger}; {cave.name} has {cave.danger}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript keeps starting values in `*create` lines inside startup.txt; there are no tables, and no entities to fill.
+# Workaround: one `*create` per value, written by hand.

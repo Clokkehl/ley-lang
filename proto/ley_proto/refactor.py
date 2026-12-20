@@ -28,8 +28,9 @@ class RefactorError(Exception):
 def project_files(path):
     if os.path.isdir(path):
         libdir = os.path.join(os.path.abspath(path), "libs") + os.sep
+        gen = os.path.join(os.path.abspath(path), "generated") + os.sep
         return sorted(f for f in glob.glob(os.path.join(path, "**", "*.ley"), recursive=True)
-                      if not os.path.abspath(f).startswith(libdir))
+                      if not os.path.abspath(f).startswith(libdir) and not os.path.abspath(f).startswith(gen))
     return [path]
 
 

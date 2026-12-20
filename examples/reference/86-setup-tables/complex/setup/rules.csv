@@ -1,0 +1,2 @@
+name,when,do
+hunger_grows,every day,hunger += 2

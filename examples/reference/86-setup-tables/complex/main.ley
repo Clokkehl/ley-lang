@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : Tables, rules and config together
+# SHOWS   : Entity tables, a rules table and `setup/config.toml` (defaults for ley.toml; ley.toml wins where both set a value). Text from a table is plain text: braces and bars are shown as typed.
+# WHY     : one place for a game's numbers.
+# =============================================================================
+hunger: int = 0
+
+scene wait
+  when day < 4
+  "Day {day}: {sword.label} (damage {sword.damage}); {gold.label}."
+  continue
+
+scene done
+  when day >= 4
+  "Hunger is {hunger}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript keeps starting values in `*create` lines inside startup.txt; there are no tables, and no entities to fill.
+# Workaround: one `*create` per value, written by hand.

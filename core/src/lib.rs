@@ -17,6 +17,7 @@ pub mod modules;
 pub mod project;
 pub mod rng;
 pub mod save;
+pub mod setup;
 pub mod value;
 
 use std::fmt;

@@ -91,7 +91,7 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     for e in rd.flatten() {
         let p = e.path();
         let name = e.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') {
+        if name.starts_with('.') || (name == "generated" && e.path().is_dir()) {
             continue;
         }
         if p.is_dir() {
@@ -111,6 +111,11 @@ pub fn program_fingerprint(project: &str) -> String {
         walk(path, &mut v);
         v.sort_by(|a, b| a.to_string_lossy().cmp(&b.to_string_lossy()));
         v.push(path.join("ley.toml"));
+        if let Ok(rd) = fs::read_dir(path.join("setup")) {
+            let mut s: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.extension().map(|x| x == "csv" || x == "toml").unwrap_or(false)).collect();
+            s.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+            v.extend(s);
+        }
         (v, path.to_path_buf())
     } else {
         let dir = path.parent().map(|p| p.to_path_buf()).filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| PathBuf::from("."));

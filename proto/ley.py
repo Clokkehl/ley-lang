@@ -50,7 +50,12 @@ def program_fingerprint(path):
     import hashlib
     h = hashlib.sha256()
     if os.path.isdir(path):
-        files = sorted(glob.glob(os.path.join(path, "**", "*.ley"), recursive=True)) + [os.path.join(path, "ley.toml")]
+        gen = os.path.abspath(os.path.join(path, "generated")) + os.sep
+        files = sorted(f for f in glob.glob(os.path.join(path, "**", "*.ley"), recursive=True) if not os.path.abspath(f).startswith(gen))
+        files += [os.path.join(path, "ley.toml")]
+        sd = os.path.join(path, "setup")
+        if os.path.isdir(sd):
+            files += [os.path.join(sd, f) for f in sorted(os.listdir(sd)) if f.endswith((".csv", ".toml"))]
     else:
         files = [path, os.path.join(os.path.dirname(path) or ".", "ley.toml")]
     for fp in files:
@@ -653,8 +658,14 @@ def main():
     rn.add_argument("new")
     rn.add_argument("--dry-run", action="store_true", help="show what would change and change nothing")
     rn.add_argument("--json", action="store_true")
+    br = sub.add_parser("build-rules", help="turn the tables in setup/ into game rules (writes generated/rules.ley)")
+    br.add_argument("project")
     a = ap.parse_args()
     try:
+        if a.cmd == "build-rules":
+            from ley_proto.setup import build_rules
+            print(build_rules(a.project))
+            return 0
         if a.cmd == "symbols":
             from ley_proto.refactor import run_symbols
             return run_symbols(a.project, a.json)

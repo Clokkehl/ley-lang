@@ -1,0 +1,5 @@
+[project]
+name = "86-setup-tables"
+seed = 1
+[time]
+tick = "day"

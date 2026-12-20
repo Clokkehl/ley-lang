@@ -1,0 +1,22 @@
+# =============================================================================
+# ELEMENT : `setup/rules.csv`: rules in a table
+# SHOWS   : Columns `name,when,do`. `when` starts with `every` or `whenever`; `do` is one line of Ley. Rows with the same name join into one rule.
+# WHY     : a designer can tune rules without touching the story files.
+# =============================================================================
+hunger: int = 0
+hp: int = 20
+
+scene wait
+  when day < 4
+  "Day {day}: hunger {hunger}, hp {hp}."
+  continue
+
+scene done
+  when day >= 4
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has no rules that run by themselves; every change is written where time passes.
+# Workaround: see the `every day` example (19).

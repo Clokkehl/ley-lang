@@ -104,8 +104,12 @@ Commit as the owner: name `Clokkehl`, email `105637406+Clokkehl@users.noreply.gi
 
 ## Typed input is data (security rule)
 
-Whatever a player types (`ask`, `ask_number`, `ask_text`, save names, `--answer`) is plain text: never evaluate it, never use it as a template, never use it in a file path. Typed answers go through `clean_answer` (Python `interp.py`, Rust `exec.rs`); save names go through `slot_path` (letters, digits, `-`, `_`). Keep both in step when adding any new way to type.
+Whatever a player types (`ask`, `ask_number`, `ask_text`, save names, `--answer`) is plain text: never evaluate it, never use it as a template, never use it in a file path. Typed answers go through `clean_answer` (Python `interp.py`, Rust `exec.rs`); setup table cells go through `proto/ley_proto/setup.py` / `core/src/setup.rs` (names checked, text escaped); save names go through `slot_path` (letters, digits, `-`, `_`). Keep both in step when adding any new way to type.
+
+## Setup tables
+
+`setup/*.csv|toml` build entities, rules and config in memory on every load (`proto/ley_proto/setup.py`, `core/src/setup.rs`; change them together). `generated/` is a preview written by `ley build-rules` and is never loaded or fingerprinted. Examples: 86.
 
 ## Still open
 
-Range clamp versus warn (PROTOTYPE-NOTES B); `ley build-rules` is not built (`import`, `ley format` and `ley fix` work: `proto/ley_proto/modules.py`, `formatter.py`); copy-on-assign for collections is not implemented.
+Range clamp versus warn (PROTOTYPE-NOTES B); (`import`, `ley format` and `ley fix` work: `proto/ley_proto/modules.py`, `formatter.py`); copy-on-assign for collections is not implemented.

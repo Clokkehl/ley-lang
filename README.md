@@ -135,3 +135,7 @@ Apache 2.0. See [LICENSE](LICENSE).
 ## Saving, going back and checkpoints
 
 At any choice you can type `save castle`, `load castle`, `saves`, `back` (undo the last choice), `checkpoints` and `back NAME`. Authors mark safe points with `checkpoint("name")`, and can switch `back` off with `allow_back = false` under `[project]`. Saves are kept in `.ley-saves/` and survive edits to the story: options are matched by their text, and `[renamed]` in `ley.toml` maps old text to new text. Whatever a player types is treated as plain text only, never as code.
+
+## Tables instead of code (`ley build-rules`)
+
+Put spreadsheets in a `setup/` folder: `Item.csv` (a header row `id,price,label`, then one row per thing) makes a kind of thing called `Item`; `rules.csv` (`name,when,do`, such as `hunger_grows,every day,hunger += 1`) makes rules; `config.toml` gives defaults for `ley.toml`. They are read every time the game loads, so there is nothing to rebuild. `ley build-rules PROJECT` writes the Ley they turn into to `generated/rules.ley` so you can read it. Cells are plain data: braces and quotes in a label show as typed.

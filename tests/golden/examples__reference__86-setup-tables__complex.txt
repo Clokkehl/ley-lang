@@ -1,0 +1,9 @@
+--- wait (day 1) ---
+Day 1: A sword, sharp {1|2} (damage 7); A purse of gold.
+--- wait (day 2) ---
+Day 2: A sword, sharp {1|2} (damage 7); A purse of gold.
+--- wait (day 3) ---
+Day 3: A sword, sharp {1|2} (damage 7); A purse of gold.
+--- done (day 4) ---
+Hunger is 6.
+[stop=finished ending='Done' scenes=4]

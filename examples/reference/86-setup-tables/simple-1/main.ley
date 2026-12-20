@@ -1,0 +1,21 @@
+# =============================================================================
+# ELEMENT : `setup/Item.csv`: one entity per row
+# SHOWS   : A CSV file named after the kind turns each row into an entity. The first column is `id`; the others become fields, typed from their cells (whole numbers, decimals, true/false, or text).
+# WHY     : fill a table in a spreadsheet instead of writing code.
+# =============================================================================
+scene s
+  when true
+  once
+  "The lamp costs {lamp.price} and is called {lamp.label}."
+  "The rope costs {rope.price}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript keeps starting values in `*create` lines inside startup.txt; there are no tables, and no entities to fill.
+# Workaround: one `*create` per value, written by hand.
+#
+# *create lamp_price 10
+# *create lamp_label "a brass lamp"
+# *create rope_price 4

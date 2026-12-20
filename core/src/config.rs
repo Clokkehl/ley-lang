@@ -13,7 +13,7 @@ pub enum Tv {
     List(Vec<Tv>),
 }
 
-fn strip_comment(line: &str) -> &str {
+pub fn strip_comment(line: &str) -> &str {
     let mut in_str = false;
     for (i, c) in line.char_indices() {
         match c {
@@ -25,7 +25,7 @@ fn strip_comment(line: &str) -> &str {
     line
 }
 
-fn parse_value(s: &str) -> R<Tv> {
+pub fn parse_value(s: &str) -> R<Tv> {
     let s = s.trim();
     let bad = || LeyError::new(format!("ley.toml: I cannot read the value `{}`", s), 0);
     if s.starts_with('"') && s.ends_with('"') && s.len() >= 2 {

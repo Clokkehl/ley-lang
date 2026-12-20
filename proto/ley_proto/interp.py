@@ -348,8 +348,9 @@ def load_project(path):
     """Return (config, items) for a project directory or a single .ley file."""
     if os.path.isdir(path):
         libdir = os.path.join(path, "libs") + os.sep
+        genroot = os.path.abspath(os.path.join(path, "generated")) + os.sep
         files = sorted(f for f in glob.glob(os.path.join(path, "**", "*.ley"), recursive=True)
-                       if not os.path.abspath(f).startswith(os.path.abspath(libdir)))
+                       if not os.path.abspath(f).startswith(os.path.abspath(libdir)) and not os.path.abspath(f).startswith(genroot))
         cfg_path = os.path.join(path, "ley.toml")
     else:
         files = [path]
@@ -359,6 +360,22 @@ def load_project(path):
         with open(cfg_path, "rb") as f:
             cfg = tomllib.load(f)
     items = []
+    root_dir = path if os.path.isdir(path) else os.path.dirname(path) or "."
+    from .setup import generate, merge_config
+    gen_src, gen_cfg, _ = generate(root_dir) if os.path.isdir(path) else (None, {}, None)
+    if gen_cfg:
+        cfg = merge_config(cfg, gen_cfg)
+    if gen_src:
+        try:
+            parsed = parse_source(gen_src, "setup")
+        except LeyError as e:
+            raise LeyError(f"the rules built from setup/ do not read as Ley: {e.args[0].split(': ', 1)[-1]} "
+                           "(run `ley build-rules PROJECT` and look at generated/rules.ley, line " + str(e.line) + ")", 0) from None
+        for it in parsed:
+            if isinstance(it, list):
+                items.extend(it)
+            else:
+                items.append(it)
     for fp in files:
         with open(fp, encoding="utf-8") as f:
             try:

@@ -10,6 +10,18 @@ fn main() {
 
 fn real_main() -> i32 {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(|s| s.as_str()) == Some("build-rules") && args.len() >= 2 {
+        return match ley_core::setup::build_rules(&args[1]) {
+            Ok(m) => {
+                println!("{}", m);
+                0
+            }
+            Err(e) => {
+                eprintln!("error: {}", e);
+                2
+            }
+        };
+    }
     if args.first().map(|s| s.as_str()) == Some("fix") && args.len() >= 2 {
         return cmd_fix(&args);
     }
@@ -26,7 +38,7 @@ fn real_main() -> i32 {
         return cmd_test(&args);
     }
     if args.first().map(|s| s.as_str()) != Some("run") || args.len() < 2 {
-        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]\n       ley graph PROJECT [--out FILE]\n       ley words PROJECT\n       ley fix PROJECT [--check]");
+        eprintln!("usage: ley run PROJECT [--seed N] [--choices 1,2,3] [--transcript]\n       ley test PROJECT [--runs N]\n       ley format PROJECT [--check]\n       ley graph PROJECT [--out FILE]\n       ley words PROJECT\n       ley fix PROJECT [--check]\n       ley build-rules PROJECT");
         return 2;
     }
     let project = &args[1];

@@ -1,0 +1,8 @@
+--- wait (day 1) ---
+Day 1: hunger 0, hp 20.
+--- wait (day 2) ---
+Day 2: hunger 1, hp 20.
+--- wait (day 3) ---
+Day 3: hunger 2, hp 15.
+--- done (day 4) ---
+[stop=finished ending='Done' scenes=4]

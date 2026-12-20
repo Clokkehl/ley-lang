@@ -1,0 +1,7 @@
+[harbour]
+name = "Harbour"
+danger = 2
+
+[cave]
+name = "Cave"
+danger = 7
