@@ -308,7 +308,20 @@ class Config:
         if self.percent_mode not in ("plain", "fairmath"):
             raise LeyError(f"`percent_mode` must be \"plain\" or \"fairmath\", not \"{self.percent_mode}\" (under [project] in ley.toml)", 0)
         self.allow_force = bool(d.get("project", {}).get("allow_force", d.get("allow_force", False)))
-        self.achievements = {str(k): str(v) for k, v in d.get("achievements", {}).items()}   # name -> description
+        self.achievements = {}          # name -> description
+        self.ach_meta = {}              # name -> (title, points, hidden)
+        ach_items = list(d.get("achievements", {}).items())
+        ach_items = [kv for kv in ach_items if not isinstance(kv[1], dict)] + sorted(kv for kv in ach_items if isinstance(kv[1], dict))
+        for k, v in ach_items:
+            if isinstance(v, dict):
+                self.achievements[str(k)] = str(v.get("description", ""))
+                self.ach_meta[str(k)] = (str(v.get("title", k)), int(v.get("points", 0)), bool(v.get("hidden", False)))
+            else:
+                self.achievements[str(k)] = str(v)
+        proj = d.get("project", {})
+        self.title = str(proj.get("title", ""))
+        self.author = str(proj.get("author", ""))
+        self.game_id = str(proj.get("id", ""))
 
 
 def load_project(path):
@@ -373,6 +386,7 @@ class Game:
         self.answers_log = []          # every answer given so far; saved next to the choices
         self.live_ask = False          # a person is typing: `ask` reads a line
         self.hub_log = None            # set by `ley test --every-option`: which hub options were declared, offered, chosen
+        self.in_stats = False
         self.restart = False           # `restart_game()` was called
         self.picked_label = ""         # label of the option last picked (`picked()`)
         self.picked_n = 0              # its number in the menu (`picked_number()`)
@@ -1903,6 +1917,8 @@ class Game:
 
     def _run(self, max_scenes):
         first = True
+        if self.cfg.title:
+            self.say(f"== {self.cfg.title}" + (f" by {self.cfg.author}" if self.cfg.author else "") + " ==")
         self.baseline()
         self.process_events()
         self.settle()
@@ -2435,7 +2451,8 @@ def b_achieve(g, a, k, line):
     if name in g.unlocked:
         return False
     g.unlocked.append(name)
-    g.say(f"** Achievement unlocked: {name} - {g.cfg.achievements[name]}")
+    title, points, _hidden = g.cfg.ach_meta.get(name, (name, 0, False))
+    g.say(f"** Achievement unlocked: {title} - {g.cfg.achievements[name]}" + (f" (+{points})" if points else ""))
     return True
 
 
@@ -2445,6 +2462,20 @@ def b_achieved(g, a, k, line):
 
 def b_achievements(g, a, k, line):
     return list(g.unlocked)
+
+
+def b_achievement_points(g, a, k, line):
+    return sum(g.cfg.ach_meta.get(n, (n, 0, False))[1] for n in g.unlocked)
+
+
+def b_bar(g, a, k, line):
+    if not 2 <= len(a) <= 3 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in a) or a[1] <= 0:
+        raise LeyError("`bar(value, most)` or `bar(value, most, width)` draws a bar like [####------]; `most` must be above 0", line)
+    width = int(a[2]) if len(a) == 3 else 10
+    if width < 1:
+        raise LeyError("the width of a `bar` must be at least 1", line)
+    n = min(max(round_half_away(a[0] / a[1] * width), 0), width)
+    return "[" + "#" * n + "-" * (width - n) + "]"
 
 
 
@@ -2485,6 +2516,25 @@ def _sheet_value(v):
     if type(v) is dict:
         return ", ".join(f"{fmt(k)}: {fmt(x)}" for k, x in v.items()) if v else "(nothing)"
     return fmt(v)
+
+
+def stats_text(g, o):
+    """What the player sees for `stats`: the game's own `fn stats_screen(who)` when it has one, else the plain sheet.
+    Showing it must never change the game, so random streams and text variants are put back afterwards."""
+    fn = g.fns.get("stats_screen")
+    if fn is not None and len(fn.params) == 1 and not g.in_stats:
+        import copy
+        saved = (copy.deepcopy(g.rngs), dict(g.sites))
+        g.in_stats = True
+        try:
+            r = g.call_fn(fn, [o], {}, Frame(), fn.line)
+        finally:
+            g.in_stats = False
+            g.rngs, g.sites = saved
+        if not isinstance(r, str):
+            raise LeyError("`stats_screen` must return the text to show (use `return \"...\"`)", fn.line)
+        return r
+    return sheet_text(g, o)
 
 
 def sheet_text(g, o):
@@ -2560,7 +2610,7 @@ def b_sheet(g, a, k, line):
                        "or give a character: `sheet(ann)`", line)
     if not isinstance(who, Obj):
         raise LeyError("`sheet` needs a character or thing, not a plain value", line)
-    return sheet_text(g, who)
+    return stats_text(g, who)
 
 
 def b_ask(g, a, k, line):
@@ -2631,7 +2681,7 @@ def b_choose_pronouns(g, a, k, line):
 
 
 BUILTINS = {
-    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "picked": b_picked, "ln": b_ln, "log": b_log, "next_value": b_next_value, "previous_value": b_previous_value, "restart_game": b_restart_game, "ask_number": b_ask_number, "picked_number": b_picked_number, "choose_pronouns": b_choose_pronouns,
+    "ask": b_ask, "choose": b_choose, "sheet": b_sheet, "picked": b_picked, "achievement_points": b_achievement_points, "bar": b_bar, "ln": b_ln, "log": b_log, "next_value": b_next_value, "previous_value": b_previous_value, "restart_game": b_restart_game, "ask_number": b_ask_number, "picked_number": b_picked_number, "choose_pronouns": b_choose_pronouns,
     "who_knows": b_who_knows, "tell": b_tell, "act": b_act, "best_action": b_best_action, "scores": b_scores,
     "achieve": b_achieve, "achieved": b_achieved, "achievements": b_achievements,
     "tick": b_tick, "elapsed": b_elapsed, "every_nth": b_every_nth,

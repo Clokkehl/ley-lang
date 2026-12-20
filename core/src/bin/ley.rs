@@ -74,7 +74,13 @@ fn real_main() -> i32 {
         cfg.seed = s;
     }
     let seed_used = cfg.seed;
+    let ach_file = if play && load_from.is_none() && save_to.is_none() && std::path::Path::new(project).is_dir() { Some(format!("{}/.ley-achievements", project.trim_end_matches('/'))) } else { None };
     let mut kept: Vec<String> = vec![];
+    if let Some(f) = &ach_file {
+        if let Ok(t) = std::fs::read_to_string(f) {
+            kept = t.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
+        }
+    }
     let mut first = Some((cfg, items));
     let mut replay_answers = replay_answers;
     let (mut g, r) = loop {
@@ -104,6 +110,11 @@ fn real_main() -> i32 {
             match ley_core::save::write_save(path, project, seed_used, &g.choice_log, &g.answers_log, g.tick_no, g.scene_count, &g.ending) {
                 Ok(()) => println!("[save written to {}]", path),
                 Err(e) => eprintln!("error: {}", e),
+            }
+        }
+        if let Some(f) = &ach_file {
+            if !g.unlocked.is_empty() {
+                let _ = std::fs::write(f, g.unlocked.join("\n") + "\n");
             }
         }
         if !play || !replay.is_empty() || transcript || r.is_err() {
@@ -158,7 +169,8 @@ fn real_main() -> i32 {
         match g.instances.get("player") {
             Some(ley_core::value::Value::Obj(p)) => {
                 let p = p.clone();
-                println!("\n{}", g.sheet_text(&p));
+                let t = match g.stats_text(&p) { Ok(t) => t, Err(_) => g.sheet_text(&p) };
+                println!("\n{}", t);
             }
             _ => println!("\n(this game has no player character; add `player Hero` to give it one)"),
         }

@@ -1,0 +1,15 @@
+# =============================================================================
+# ELEMENT : `id`
+# SHOWS   : `id` names the game for saves and achievements kept outside it.
+# WHY     : a stable name that survives a title change.
+# =============================================================================
+scene s
+  when true
+  once
+  "Hello."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript keeps this in the publisher's own settings, not in the game.

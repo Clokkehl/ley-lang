@@ -16,7 +16,7 @@ pub const BUILTIN_NAMES: &[&str] = &[
     "clamp", "round", "abs", "floor", "ceil", "sum", "sqrt", "pow", "upper", "lower", "capitalize", "trim", "replace",
     "starts_with", "ends_with", "split", "join", "text", "int", "double", "related", "assert", "type_of", "set", "stack",
     "queue", "deque", "pqueue", "counter", "grid", "who_knows", "tell", "act", "best_action", "scores", "achieve", "achieved",
-    "achievements", "ask", "choose_pronouns", "choose", "sheet", "picked", "picked_number", "ln", "log", "next_value", "previous_value", "restart_game", "ask_number",
+    "achievements", "ask", "choose_pronouns", "choose", "sheet", "picked", "picked_number", "achievement_points", "bar", "ln", "log", "next_value", "previous_value", "restart_game", "ask_number",
 ];
 
 pub fn is_builtin(n: &str) -> bool {
@@ -375,7 +375,12 @@ fn new_builtins(g: &mut Game, name: &str, a: &[Value], line: usize) -> X<Value> 
             }
             g.unlocked.push(n.clone());
             let d = g.cfg.achievements.iter().find(|(k, _)| *k == n).unwrap().1.clone();
-            g.say(format!("** Achievement unlocked: {} - {}", n, d))?;
+            let (title, points) = match g.cfg.ach_meta.iter().find(|m| m.0 == n) {
+                Some(m) => (m.1.clone(), m.2),
+                None => (n.clone(), 0),
+            };
+            let tail = if points != 0 { format!(" (+{})", points) } else { String::new() };
+            g.say(format!("** Achievement unlocked: {} - {}{}", title, d, tail))?;
             Ok(Value::Bool(true))
         }
         "achieved" => {
@@ -553,6 +558,26 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
             let j = (i + if name == "next_value" { 1 } else { -1 }).rem_euclid(len) as usize;
             Ok(Value::Enum(e, decl.values[j].as_str().into()))
         }
+        "achievement_points" => {
+            let total: i64 = g.unlocked.iter().map(|n| g.cfg.ach_meta.iter().find(|m| m.0 == *n).map(|m| m.2).unwrap_or(0)).sum();
+            Ok(Value::Int(total))
+        }
+        "bar" => {
+            let bad = || err::<Value>("`bar(value, most)` or `bar(value, most, width)` draws a bar like [####------]; `most` must be above 0", line);
+            if a.len() < 2 || a.len() > 3 {
+                return bad();
+            }
+            let (v, most) = (num(&a[0], line, name)?, num(&a[1], line, name)?);
+            let width = if a.len() == 3 { num(&a[2], line, name)? as i64 } else { 10 };
+            if most <= 0.0 {
+                return bad();
+            }
+            if width < 1 {
+                return err("the width of a `bar` must be at least 1", line);
+            }
+            let n = round_half_away(v / most * width as f64).clamp(0, width);
+            Ok(str_v(format!("[{}{}]", "#".repeat(n as usize), "-".repeat((width - n) as usize))))
+        }
         "picked" => {
             if !a.is_empty() {
                 return err("`picked()` takes nothing; it gives the label (`\"text\" as label`) of the option the player last picked, or \"\" if it had none", line);
@@ -577,7 +602,7 @@ pub fn call_builtin(g: &mut Game, name: &str, a: &[Value], k: &Kw, line: usize) 
                 },
             };
             match who {
-                Value::Obj(o) => Ok(str_v(g.sheet_text(&o))),
+                Value::Obj(o) => Ok(str_v(g.stats_text(&o)?)),
                 _ => err("`sheet` needs a character or thing, not a plain value", line),
             }
         }

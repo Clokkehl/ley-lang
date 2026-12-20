@@ -79,3 +79,14 @@ ChoiceScript block (1:1 where possible, otherwise the reason); and each finished
 A1 to A6 first (about one working session each for A1, the rest are small). Then B, then C1 and C2 (the stats screen needs
 the player sheet that already exists), then D1 (the largest piece), then E. After each phase: full `tools/run_tests.py`,
 `tools/run_reference.py`, push, check CI.
+
+
+## Status (2026-12-20)
+
+Done, in Python and Rust together, with examples 67-81 and showcase use:
+- Phase A: `choice`, `else`, `once greyed`, `hub once each`, scene/function defaults and named arguments, option labels (`as`, `picked()`, `picked_number()`), `pause`, `restart_game()`, `ask_number`, `ask(..., allow_blank=true)`.
+- Phase B: fairmath (`gains N% toward T`, `percent_mode = "fairmath"`), `{bold:}` `{italic:}` `{link:}` `{option n:}` `{once:}`, `image`, `log`/`ln`, `next_value`/`previous_value`.
+- Phase C: `title`/`author`/`id`, `[achievements.name]` tables with points, `achievement_points()`, achievements kept for people playing, `fn stats_screen(who)` and `bar()`.
+- Phase E (part): `ley symbols PROJECT [--json]`, `ley rename PROJECT OLD NEW [--dry-run] [--json]`, a Variables tab and F2 rename in the VS Code extension.
+
+Not done yet: snapshot saves with migrations, Back/undo and save slots, checkpoints (Phase D); WASM build, `ley build web`, the extension running on the Rust core, `ley build-rules`, the non-programmer author trial (Phase E).

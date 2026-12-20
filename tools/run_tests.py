@@ -442,6 +442,22 @@ def suite_tools():
             print(f"  FAIL after `ley fix`, {name} still has {left}")
             bad += 1
         shutil.rmtree(tmp)
+    # rename: same behaviour after, refuses a clash with a field, dry-run changes nothing
+    tmp = tempfile.mkdtemp()
+    dst = os.path.join(tmp, "p")
+    shutil.copytree(os.path.join(ROOT, "tests", "showcase", "tideglass"), dst)
+    before = transcript(dst)
+    ley = [sys.executable, "-I", os.path.join(ROOT, "proto", "ley.py")]
+    dry = subprocess.run(ley + ["rename", dst, "luck", "fortune", "--dry-run"], capture_output=True, text=True)
+    same = transcript(dst) == before and "fortune" not in open(os.path.join(dst, "world", "setup.ley"), encoding="utf-8").read()
+    real = subprocess.run(ley + ["rename", dst, "luck", "fortune"], capture_output=True, text=True)
+    clash = subprocess.run(ley + ["rename", dst, "coin", "gold"], capture_output=True, text=True)
+    syms = subprocess.run(ley + ["symbols", dst, "--json"], capture_output=True, text=True)
+    n += 1
+    if dry.returncode or not same or real.returncode or transcript(dst) != before or clash.returncode == 0 or "field" not in clash.stdout or '"fortune"' not in syms.stdout:
+        print(f"  FAIL rename: dry={dry.returncode} same={same} real={real.returncode} clash={clash.stdout.strip()[:80]}")
+        bad += 1
+    shutil.rmtree(tmp)
     # import: errors and name safety
     tmp = tempfile.mkdtemp()
     os.makedirs(os.path.join(tmp, "libs"))

@@ -1,3 +1,4 @@
+== The Keeper of Tideglass by The Ley team ==
 --- the_crossing (day 1) ---
 What name does the Lighthouse Board have for you?
   > Odd
@@ -28,7 +29,7 @@ You wind the clockwork.
 The sixth turn is the stiff one, and then the lens begins to sweep.
 Light spills from the lamp across the water. The water is dark and restless and the sky is low and grey.
 A gull complains.
-** Achievement unlocked: first_light - Light the lamp on your first night
+** Achievement unlocked: First Light - Light the lamp on your first night (+10)
 [TODO: write the old keeper's last log page (who took it?)]
 --- morning_round (day 1) ---
 Ann climbs the stairs with a can of oil and tops up the lamp.

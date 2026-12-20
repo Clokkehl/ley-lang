@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+** Achievement unlocked: Big Deal - Did the big thing (+10)
+Points: 10.
+[stop=finished ending='Done' scenes=1]

@@ -1,0 +1,15 @@
+# =============================================================================
+# ELEMENT : Players keep achievements between games
+# SHOWS   : When a person plays with `--play`, unlocked achievements are kept in `.ley-achievements` in the project folder, so they are not announced twice, and survive `restart_game()`. Tests start fresh each run.
+# WHY     : achievements that last.
+# =============================================================================
+scene s
+  when true
+  once
+  achieve("big")
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# ChoiceScript keeps achievements per device; so does Ley (in a file beside the game).

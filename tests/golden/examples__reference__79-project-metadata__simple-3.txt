@@ -1,0 +1,4 @@
+== The Lantern by A. Writer ==
+--- s (tick 1) ---
+Hello.
+[stop=finished ending='Done' scenes=1]

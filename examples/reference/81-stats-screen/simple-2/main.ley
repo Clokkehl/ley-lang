@@ -1,0 +1,27 @@
+# =============================================================================
+# ELEMENT : `bar(value, most)`
+# SHOWS   : Draws `[#####-----]`. A third number is the width.
+# WHY     : health bars.
+# =============================================================================
+entity Hero
+  name: text
+  hp: int[0..20] = 15
+
+player Hero
+  name = "Ann"
+
+
+fn stats_screen(who)
+  return "{who.name} {bar(who.hp, 20)}"
+
+scene s
+  when true
+  once
+  "{sheet()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *stat_chart
+#   percent hp "Health"

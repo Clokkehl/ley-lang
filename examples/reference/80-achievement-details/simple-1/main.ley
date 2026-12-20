@@ -1,0 +1,18 @@
+# =============================================================================
+# ELEMENT : `[achievements.name]` with `title`
+# SHOWS   : A table gives an achievement a display title.
+# WHY     : friendly names.
+# =============================================================================
+scene s
+  when true
+  once
+  achieve("big")
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript declares *achievement id visible points "Title" "pre-text" "post-text" in startup.txt.
+# *achievement big visible 10 Big Deal
+#   Before text.
+#   Did the big thing

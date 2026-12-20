@@ -1,0 +1,4 @@
+== The Lantern by A. Writer ==
+--- s (tick 1) ---
+The lantern is lit.
+[stop=finished ending='Lit' scenes=1]

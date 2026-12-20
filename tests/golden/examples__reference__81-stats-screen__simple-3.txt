@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+== Ann ==
+Health [####-]
+[stop=finished ending='Done' scenes=1]

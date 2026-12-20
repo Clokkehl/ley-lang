@@ -1,0 +1,4 @@
+--- s (tick 1) ---
+Ann: 15 [########--]
+Ann: 10 [#####-----]
+[stop=finished ending='Done' scenes=1]

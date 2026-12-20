@@ -16,6 +16,9 @@
 
 [project]
 name = "tideglass"
+title = "The Keeper of Tideglass"
+author = "The Ley team"
+id = "tideglass"
 seed = 7
 allow_force = true
 
@@ -30,9 +33,14 @@ model = "d20"
 hub_rounds = 300
 
 [achievements]
-first_light = "Light the lamp on your first night"
 gossip = "Pass a secret to someone who did not know it"
 good_catch = "Win at dice against Rin"
 bookworm = "Read every chapter of the old almanac"
 all_hands = "Bring every boat home before the storm"
 bargain = "Strike a deal with Mr Pell"
+
+# the long form: a title, points and a hidden flag (ChoiceScript: `*achievement id visible points "Title" ...`)
+[achievements.first_light]
+title = "First Light"
+description = "Light the lamp on your first night"
+points = 10

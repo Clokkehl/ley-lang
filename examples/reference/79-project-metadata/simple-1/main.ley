@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : `title` and `author` in ley.toml
+# SHOWS   : Under [project], `title` and `author` print a header line when the game starts.
+# WHY     : a game that says what it is.
+# =============================================================================
+scene s
+  when true
+  once
+  "Hello."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *title The Lantern
+# *author A. Writer

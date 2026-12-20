@@ -1,0 +1,26 @@
+# =============================================================================
+# ELEMENT : Several lines
+# SHOWS   : Use `\n` for new lines, and `{if ...}` to hide a line.
+# WHY     : a page with sections.
+# =============================================================================
+entity Hero
+  name: text
+  hp: int[0..20] = 15
+
+player Hero
+  name = "Ann"
+
+
+fn stats_screen(who)
+  return "== {who.name} ==\nHealth {bar(who.hp, 20, 5)}{if who.hp < 5:  (critical!)}"
+
+scene s
+  when true
+  once
+  "{sheet()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript stat charts are a fixed list of rows, with no conditions inside.

@@ -1,0 +1,6 @@
+[project]
+name = "79-project-metadata"
+seed = 1
+title = "The Lantern"
+author = "A. Writer"
+id = "lantern-1"

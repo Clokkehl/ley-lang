@@ -392,3 +392,12 @@ rich = "Pick up the gold"
 Text forms: `{bold: ...}`, `{italic: ...}`, `{link: words | address}`, `{option n: a|b|c}`, `{once: ...}`.
 
 Percent changes: `x gains 20% toward T`, `x loses 20% toward T`, `toward max`, `toward min`; `percent_mode = "fairmath"` in `[project]`.
+
+## 13f. Stats screens, bars, achievement points
+
+| Function | What it does |
+|---|---|
+| `bar(value, most)` / `bar(value, most, width)` | A text bar such as `[####------]`. |
+| `achievement_points()` | The points of the achievements unlocked so far (`[achievements.name] points = 10`). |
+
+`fn stats_screen(who)` (one parameter, returns text) is shown by `sheet()` and the `stats` command instead of the plain sheet.

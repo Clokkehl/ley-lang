@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : `points`
+# SHOWS   : Points are added up by `achievement_points()`.
+# WHY     : a score for the whole game.
+# =============================================================================
+scene s
+  when true
+  once
+  achieve("big")
+  "Points: {achievement_points()}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *achievement big visible 10 Big Deal

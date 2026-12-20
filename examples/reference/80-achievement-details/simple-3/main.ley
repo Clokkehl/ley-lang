@@ -1,0 +1,17 @@
+# =============================================================================
+# ELEMENT : Mixing the short and long form
+# SHOWS   : `name = "description"` still works next to tables.
+# WHY     : start simple, add detail later.
+# =============================================================================
+scene s
+  when true
+  once
+  achieve("first")
+  achieve("big")
+  "Points: {achievement_points()}."
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: NOT 1:1
+# -----------------------------------------------------------------------------
+# WHY NOT: ChoiceScript has only the long form.

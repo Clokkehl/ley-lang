@@ -18,7 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from ley_proto.analysis import build_graph  # noqa: E402
-from ley_proto.interp import Game, load_project, sheet_text  # noqa: E402
+from ley_proto.interp import Game, load_project, sheet_text, stats_text  # noqa: E402
 from ley_proto.parser import LeyError  # noqa: E402
 
 
@@ -101,7 +101,7 @@ def interactive_with_save(project, seed):
                 raise SystemExit(0)
             if line in ("stats", "sheet", "inventory"):
                 p = game.instances.get("player")
-                print(sheet_text(game, p) if p is not None else "  (this game has no player character)")
+                print(stats_text(game, p) if p is not None else "  (this game has no player character)")
                 continue
             try:
                 k = int(line)
@@ -151,7 +151,10 @@ def cmd_run(a):
             recap(game)
         return base(texts, game)
 
+    ach_file = os.path.join(a.project, ".ley-achievements") if a.play and not a.load and not a.save and os.path.isdir(a.project) else None
     kept = []
+    if ach_file and os.path.exists(ach_file):
+        kept = [l.strip() for l in open(ach_file, encoding="utf-8") if l.strip()]
     while True:
         g = make_game(a.project, seed, chooser, echo=None if replay else print)
         g.answer_queue = replay_answers + list(a.answer)
@@ -163,6 +166,9 @@ def cmd_run(a):
             if a.save:
                 write_save(a.save, a.project, g, seed)
                 print(f"[save written to {a.save}]")
+        if ach_file and g.unlocked:
+            with open(ach_file, "w", encoding="utf-8") as f:
+                f.write("\n".join(g.unlocked) + "\n")
         if not a.play or replay:
             break
         if g.restart and not g.choice_log and not g.answers_log:
@@ -186,7 +192,7 @@ def cmd_run(a):
         print(f"  {code}: {msg} (x{n})")
     if a.sheet:
         p = g.instances.get("player")
-        print("\n" + (sheet_text(g, p) if p is not None else "(this game has no player character; add `player Hero` to give it one)"))
+        print("\n" + (stats_text(g, p) if p is not None else "(this game has no player character; add `player Hero` to give it one)"))
     return 0
 
 
@@ -549,8 +555,23 @@ def main():
     fx = sub.add_parser("fix")
     fx.add_argument("project")
     fx.add_argument("--check", action="store_true")
+    sy = sub.add_parser("symbols", help="list every global variable with where it is used")
+    sy.add_argument("project")
+    sy.add_argument("--json", action="store_true")
+    rn = sub.add_parser("rename", help="rename a global variable everywhere in the project")
+    rn.add_argument("project")
+    rn.add_argument("old")
+    rn.add_argument("new")
+    rn.add_argument("--dry-run", action="store_true", help="show what would change and change nothing")
+    rn.add_argument("--json", action="store_true")
     a = ap.parse_args()
     try:
+        if a.cmd == "symbols":
+            from ley_proto.refactor import run_symbols
+            return run_symbols(a.project, a.json)
+        if a.cmd == "rename":
+            from ley_proto.refactor import run_rename
+            return run_rename(a.project, a.old, a.new, a.dry_run, a.json)
         return {"run": cmd_run, "test": cmd_test, "graph": cmd_graph, "words": cmd_words, "format": cmd_format, "fix": cmd_fix}[a.cmd](a)
     except LeyError as e:
         print(f"error: {e}", file=sys.stderr)

@@ -6,6 +6,7 @@ const cp = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const panel = require("./panel");
+const refactor = require("./refactor");
 
 let diagnostics;
 const timers = new Map();
@@ -74,6 +75,7 @@ function activate(context) {
     })
   );
   panel.register(context);
+  refactor.register(context);
   vscode.workspace.textDocuments.forEach(check);
 }
 

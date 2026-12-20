@@ -157,6 +157,11 @@ Person you
   pronouns = "they/them"
   role = pilgrim
 
+# `fn stats_screen(who)` replaces the plain character sheet (for `sheet(who)` and the `stats` command).
+# CHOICESCRIPT: `*stat_chart` in choicescript_stats.txt, a fixed list of rows (`text`, `percent`, `opposed_pair`).
+fn stats_screen(who)
+  return "== {who.name}, keeper ==\nStrength {bar(who.strength, 10)}  Mood {bar(who.mood, 100)}"
+
 Keeper ann
   name = "Ann"
 

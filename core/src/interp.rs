@@ -197,6 +197,7 @@ pub struct Game {
     pub live_ask: bool,
     pub locked: Vec<(String, String)>,
     pub restart: bool,
+    pub in_stats: bool,
     pub picked_label: String,
     pub picked_n: i64,
 }
@@ -356,6 +357,7 @@ impl Game {
             live_ask: false,
             locked: vec![],
             restart: false,
+            in_stats: false,
             picked_label: String::new(),
             picked_n: 0,
         };

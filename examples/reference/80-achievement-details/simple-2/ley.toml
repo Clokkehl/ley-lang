@@ -1,0 +1,8 @@
+[project]
+name = "80-achievement-details"
+seed = 1
+
+[achievements.big]
+title = "Big Deal"
+description = "Did the big thing"
+points = 10

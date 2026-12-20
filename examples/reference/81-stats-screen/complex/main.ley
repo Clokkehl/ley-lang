@@ -1,0 +1,28 @@
+# =============================================================================
+# ELEMENT : Reading the screen mid-game
+# SHOWS   : The screen is a pure view: showing it never changes the game (random streams and text variants are put back).
+# WHY     : a stats page you can open any time.
+# =============================================================================
+entity Hero
+  name: text
+  hp: int[0..20] = 15
+
+player Hero
+  name = "Ann"
+
+
+fn stats_screen(who)
+  return "{who.name}: {who.hp} {bar(who.hp, 20)}"
+
+scene s
+  when true
+  once
+  "{sheet()}"
+  player.hp -= 5
+  "{sheet()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *stat_chart

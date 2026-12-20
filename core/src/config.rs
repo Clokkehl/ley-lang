@@ -132,6 +132,10 @@ pub struct Config {
     pub allow_force: bool,
     pub percent_mode: String,
     pub achievements: Vec<(String, String)>,
+    pub ach_meta: Vec<(String, String, i64, bool)>,
+    pub title: String,
+    pub author: String,
+    pub game_id: String,
 }
 
 impl Config {
@@ -151,6 +155,10 @@ impl Config {
             allow_force: false,
             percent_mode: "plain".to_string(),
             achievements: vec![],
+            ach_meta: vec![],
+            title: String::new(),
+            author: String::new(),
+            game_id: String::new(),
         }
     }
 
@@ -206,6 +214,26 @@ impl Config {
                 return Err(LeyError::new(format!("`percent_mode` must be \"plain\" or \"fairmath\", not \"{}\" (under [project] in ley.toml)", s), 0));
             }
             c.percent_mode = s.clone();
+        }
+        for (key, slot) in [("title", &mut c.title), ("author", &mut c.author), ("id", &mut c.game_id)] {
+            if let Some(Tv::Str(s)) = get("project", key) {
+                *slot = s.clone();
+            }
+        }
+        let mut sections: Vec<&String> = t.keys().filter(|k| k.starts_with("achievements.")).collect();
+        sections.sort();
+        let mut order: Vec<(String, Vec<(String, Tv)>)> = vec![];
+        for s in sections {
+            order.push((s["achievements.".len()..].to_string(), t[s].clone()));
+        }
+        for (name, tab) in order {
+            let find = |k: &str| tab.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
+            let desc = match find("description") { Some(Tv::Str(s)) => s, _ => String::new() };
+            let title = match find("title") { Some(Tv::Str(s)) => s, _ => name.clone() };
+            let points = match find("points") { Some(Tv::Int(i)) => i, _ => 0 };
+            let hidden = matches!(find("hidden"), Some(Tv::Bool(true)));
+            c.achievements.push((name.clone(), desc));
+            c.ach_meta.push((name, title, points, hidden));
         }
         if let Some(Tv::Bool(b)) = get("project", "allow_force") {
             c.allow_force = b;

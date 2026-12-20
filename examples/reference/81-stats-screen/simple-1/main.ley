@@ -1,0 +1,27 @@
+# =============================================================================
+# ELEMENT : `fn stats_screen(who)`
+# SHOWS   : Define a function with this name and it replaces the plain character sheet for `sheet()`, `--sheet` and the `stats` command.
+# WHY     : a stats page that looks like your game.
+# =============================================================================
+entity Hero
+  name: text
+  hp: int[0..20] = 15
+
+player Hero
+  name = "Ann"
+
+
+fn stats_screen(who)
+  return "{who.name}: {who.hp} health"
+
+scene s
+  when true
+  once
+  "{sheet()}"
+  finish_game "Done"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *stat_chart
+#   text hp "Health"

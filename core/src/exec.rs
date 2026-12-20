@@ -784,6 +784,26 @@ impl Game {
         })
     }
 
+    /// What the player sees for `stats`: the game's own `fn stats_screen(who)` when it has one, else the plain sheet.
+    /// Showing it must never change the game, so the random streams and text variants are put back afterwards.
+    pub fn stats_text(&mut self, o: &Rc<Obj>) -> X<String> {
+        if let Some(f) = self.fns.get("stats_screen").cloned() {
+            if f.params.len() == 1 && !self.in_stats {
+                let (rngs, sites) = (self.rngs.clone(), self.sites.clone());
+                self.in_stats = true;
+                let r = self.call_fn(&f, vec![Value::Obj(o.clone())], vec![], Frame::new(), f.line);
+                self.in_stats = false;
+                self.rngs = rngs;
+                self.sites = sites;
+                return match r? {
+                    Value::Str(s) => Ok(s.to_string()),
+                    _ => err("`stats_screen` must return the text to show (use `return \"...\"`)", f.line),
+                };
+            }
+        }
+        Ok(self.sheet_text(o))
+    }
+
     fn x_assign(&mut self, s: &Rc<AssignNode>, fr: &mut Frame) -> X<()> {
         if s.is_let {
             let name = match &s.targets[0] {
@@ -1015,7 +1035,11 @@ impl Game {
                 match self.instances.get("player") {
                     Some(Value::Obj(p)) => {
                         let p = p.clone();
-                        println!("{}", self.sheet_text(&p));
+                        match self.stats_text(&p) {
+                            Ok(t) => println!("{}", t),
+                            Err(Sig::Err(e)) => println!("  error: {}", e),
+                            Err(_) => {}
+                        }
                     }
                     _ => println!("  (this game has no player character)"),
                 }
@@ -1489,6 +1513,10 @@ impl Game {
 
     fn run_inner(&mut self, max_scenes: i64) -> X<()> {
         let mut first = true;
+        if !self.cfg.title.is_empty() {
+            let by = if self.cfg.author.is_empty() { String::new() } else { format!(" by {}", self.cfg.author) };
+            self.say(format!("== {}{} ==", self.cfg.title, by))?;
+        }
         self.check_watchers(true)?;
         self.process_events()?;
         self.settle()?;

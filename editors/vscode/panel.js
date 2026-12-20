@@ -118,6 +118,30 @@ function handle(msg) {
     case "terminal":
       playInTerminal(project, msg);
       break;
+    case "variables":
+      post({ type: "busy", title: "variables" });
+      runLey(["symbols", project, "--json"], (code, out, err) => {
+        try {
+          post({ type: "variables", rows: JSON.parse(out).variables });
+        } catch (e) {
+          post({ type: "output", title: "variables", code: code || 2, text: (out + err).trim() || "Could not list the variables." });
+        }
+      });
+      break;
+    case "rename":
+      vscode.window.showInputBox({ prompt: `Rename the global variable \`${msg.name}\` everywhere in the project to:`, value: msg.name }).then((nn) => {
+        if (!nn || nn === msg.name) return;
+        runLey(["rename", project, msg.name, nn, "--json"], (code, out, err) => {
+          let text = (out + err).trim();
+          try {
+            const r = JSON.parse(out);
+            text = r.error ? "Not renamed: " + r.error : `Renamed \`${msg.name}\` to \`${nn}\` on ${r.changes.length} lines.`;
+          } catch (e) {}
+          post({ type: "output", title: "rename", code: 0, text });
+          handle({ type: "variables", project });
+        });
+      });
+      break;
     case "open": {
       const file = path.isAbsolute(msg.file) ? msg.file : path.join(workspaceRoot() || "", msg.file);
       vscode.workspace.openTextDocument(file).then((doc) =>
@@ -204,8 +228,9 @@ g.n text{pointer-events:none;font-size:12px;fill:var(--vscode-editor-foreground)
  <button id="b-fmt" class="s">Format</button><button id="b-fmtc" class="s">Format check</button>
  <button id="b-fix" class="s">Fix</button><button id="b-fixc" class="s">Fix check</button>
 </div>
-<div class="tabs"><div class="tab on" id="t-out">Output</div><div class="tab" id="t-map">Branch map</div></div>
+<div class="tabs"><div class="tab on" id="t-out">Output</div><div class="tab" id="t-map">Branch map</div><div class="tab" id="t-var">Variables</div></div>
 <pre id="out">Pick a command above. Branch map shows how your scenes connect.</pre>
+<div id="varwrap" style="display:none;flex:1;overflow:auto;padding:8px"><table id="vartable" style="border-collapse:collapse;width:100%"></table></div>
 <div id="mapwrap"><svg id="svg"></svg>
  <div class="leg" id="leg"></div><div id="warn"></div></div>
 <script nonce="${nonce}">
@@ -213,7 +238,20 @@ const vs = acquireVsCodeApi();
 const $ = (i) => document.getElementById(i);
 const proj = () => $("project").value.trim() || undefined;
 const send = (m) => vs.postMessage(Object.assign({ project: proj() }, m));
-function tab(which){ $("out").style.display = which==="out"?"block":"none"; $("mapwrap").style.display = which==="map"?"block":"none"; $("t-out").className="tab"+(which==="out"?" on":""); $("t-map").className="tab"+(which==="map"?" on":""); }
+function tab(which){ $("out").style.display = which==="out"?"block":"none"; $("mapwrap").style.display = which==="map"?"block":"none"; $("varwrap").style.display = which==="var"?"block":"none"; $("t-out").className="tab"+(which==="out"?" on":""); $("t-map").className="tab"+(which==="map"?" on":""); $("t-var").className="tab"+(which==="var"?" on":""); }
+$("t-var").onclick=()=>{tab("var"); send({type:"variables"});};
+let VARS=[], sortKey="name", sortDir=1;
+function drawVars(){
+ const rows=VARS.slice().sort((a,b)=>{const x=a[sortKey],y=b[sortKey]; return (x>y?1:x<y?-1:0)*sortDir;});
+ const cols=[["name","Name"],["type","Type"],["value","Start"],["reads","Reads"],["changes","Changes"],["file","Declared"]];
+ let h="<tr>"+cols.map(c=>"<th data-k='"+c[0]+"' style='text-align:left;cursor:pointer;padding:3px 8px;border-bottom:1px solid var(--vscode-panel-border)'>"+c[1]+(sortKey===c[0]?(sortDir>0?" ▲":" ▼"):"")+"</th>").join("")+"<th></th><th>Notes</th></tr>";
+ rows.forEach((r,i)=>{ h+="<tr>"+["name","type","value","reads","changes"].map(k=>"<td style='padding:3px 8px'>"+esc(r[k])+"</td>").join("")+"<td style='padding:3px 8px'><a href='#' data-go='"+i+"'>"+esc(r.file+":"+r.line)+"</a></td><td><button class='s' data-ren='"+i+"'>Rename…</button></td><td class='"+(r.warnings.length?"bad":"")+"' style='padding:3px 8px'>"+esc(r.warnings.join("; "))+"</td></tr>"; });
+ $("vartable").innerHTML=h; $("vartable").dataset.rows=JSON.stringify(rows.map(r=>[r.name,r.file,r.line]));
+}
+$("vartable").addEventListener("click",(e)=>{ const t=e.target; const rows=JSON.parse($("vartable").dataset.rows||"[]");
+ if(t.dataset.k){ if(sortKey===t.dataset.k) sortDir=-sortDir; else {sortKey=t.dataset.k; sortDir=1;} drawVars(); }
+ else if(t.dataset.go){ e.preventDefault(); const r=rows[+t.dataset.go]; send({type:"open",file:r[1],line:r[2]}); }
+ else if(t.dataset.ren){ const r=rows[+t.dataset.ren]; send({type:"rename",name:r[0]}); } });
 $("t-out").onclick=()=>tab("out"); $("t-map").onclick=()=>{tab("map"); if(!G) send({type:"map"});};
 $("b-check").onclick=()=>{tab("out");send({type:"check"})};
 $("b-map").onclick=()=>{tab("map");send({type:"map"})};
@@ -233,6 +271,7 @@ window.addEventListener("message",(e)=>{
  else if(m.type==="busy"){ $("out").textContent="Running "+m.title+"…"; }
  else if(m.type==="output"){ tab("out"); $("out").textContent="$ ley "+m.title+(m.code?"   (exit "+m.code+")":"")+"\\n\\n"+m.text; $("out").className=m.code?"bad":""; }
  else if(m.type==="graph"){ G=m.graph; ROOT=m.root; layout(); draw(); tab("map"); }
+ else if(m.type==="variables"){ VARS=m.rows; drawVars(); tab("var"); }
  else if(m.type==="gotoMap"){ tab("map"); send({type:"map"}); }
 });
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}

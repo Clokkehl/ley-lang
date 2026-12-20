@@ -1,0 +1,16 @@
+# =============================================================================
+# ELEMENT : All three with story
+# SHOWS   : Metadata does not change the story.
+# WHY     : separate the cover from the content.
+# =============================================================================
+scene s
+  when true
+  once
+  "The lantern is lit."
+  finish_game "Lit"
+
+# -----------------------------------------------------------------------------
+# THE SAME THING IN ChoiceScript: 1:1
+# -----------------------------------------------------------------------------
+# *title The Lantern
+# *author A. Writer
